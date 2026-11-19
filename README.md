@@ -16,7 +16,7 @@ Developed for the AI Application and Research Center (YAZEM), Süleyman Demirel 
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![React 18](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev)
 
-**First version: October 2026. Last update: October 2026.**
+**First version: October 2026. Last update: November 2026.**
 
 **Prof. Dr. Utku Köse**<br>
 Department of Computer Engineering, Süleyman Demirel University, Isparta, Türkiye<br>
@@ -45,7 +45,7 @@ Research Developer · Undergraduate Student, Süleyman Demirel University, Ispar
 
 <p align="center">
 <img src="docs/screenshots/en/twin-rose.webp" width="900" alt="The My twin screen: a rose chart of the seven areas of AI literacy, each petal with a pale halo for the uncertainty of its estimate"><br>
-<sub>The My twin screen. Each petal of the rose is one of the seven areas of AI literacy, and its pale halo shows how certain the twin is of the estimate.</sub>
+<sub>The My twin screen. Each petal of the rose is one of the seven areas of AI literacy, and its pale halo shows how certain the twin is of the estimate. The user's avatar and level sit at the centre.</sub>
 </p>
 
 ## Overview
@@ -66,6 +66,7 @@ The screenshots were taken from the platform's demonstration mode, which runs on
 | <img src="docs/screenshots/en/cases.webp" width="430" alt="The case list"><br><sub>The case list opens with the case the twin recommends and the reason for it.</sub> | <img src="docs/screenshots/en/step.webp" width="430" alt="A step of a case"><br><sub>A step: the twin's sealed prediction, then the answer and a confidence between 50% and 90%. The case text is blurred here.</sub> |
 | <img src="docs/screenshots/en/campus.webp" width="430" alt="The campus map"><br><sub>The campus map under the real sky of Isparta, with participation and the campus twin.</sub> | <img src="docs/screenshots/en/ranking.webp" width="430" alt="The ranking"><br><sub>The optional ranking lists only those who chose to join, by username, and can be narrowed by role and unit.</sub> |
 | <img src="docs/screenshots/en/admin.webp" width="430" alt="The administration panel"><br><sub>The administration panel, here adding rare marks and medals with conditions.</sub> | <img src="docs/screenshots/en/how-it-works.webp" width="430" alt="How the platform works"><br><sub>The About page explains the measurement with its formulas and references.</sub> |
+| <img src="docs/screenshots/en/contest.webp" width="430" alt="A unit contest"><br><sub>A unit contest: every solve waters the rose garden, the countdown runs and the unit's progress fills towards the goal.</sub> | <img src="docs/screenshots/en/contest-message.webp" width="430" alt="The window shown when a unit reaches the goal"><br><sub>When the goal is reached, a window tells what the scene stands for in real life.</sub> |
 
 ## The seven areas and the cases
 
@@ -129,20 +130,30 @@ The campus map shows participation on campus, the campus twin's standing in the 
 
 The sky above the map is Isparta's real sky, with the actual positions of the sun and the moon and the current weather, while the snow on Mount Davraz, the pines and the rose gardens follow the season. The map also marks where cases are set and where events take place, shows the step the campus has found hardest lately among cases whose answers have been revealed, and offers a time bar for going back to earlier days. Every day the campus twin forecasts the number of answers the campus will give, from the mean of the last seven days and the mean of the same weekday over the last four weeks. The forecast is sealed in the same way as the personal predictions and is revealed and checked against the actual count when the day is over. The administration can open the campus page to visitors who have not signed in.
 
+## Contests
+
+Contests are time-limited games that the administration opens for chosen units and roles, such as the students of one faculty or the academic staff of the whole university. A contest is played between units, where the people of a unit form a team, or individually. While it is open, a contest can greet the people it is open to with a window when they sign in, and it counts down the time left until its end. Its cases are solved step by step and graded by the platform's own graders, but no confidence is asked. Each case can be tried a set number of times and counts with its best try, which earns P · s · (1 − r)^(k − 1) points. Here P is the value of the case, s the mean outcome of the steps of the try, r the share that each later try loses and k the number of the try. A try whose s is at least 0.80 solves the case.
+
+Contest answers are kept apart from the measurement. They change neither the digital twin nor the difficulty of the steps, the confidence measures, the campus twin, the platform's points or the ranking, because a case solved against the clock, and possibly more than once, would distort the twin's estimates.
+
+Every solve moves a scene drawn in code. A rose garden comes into bloom, the sky over the campus clears, Eğirdir Lake comes back to life, a party climbs to the top of Mount Davraz, the bees of the lavender field of Kuyucak are fed or a forest grows on the slope above Gölcük. In a unit contest a scene is complete after ⌈g · V · max(n, n_min)⌉ solves, where g is the goal set by the administration, V the number of cases, n the number of people in the unit to whom the contest is open and n_min the smallest team size. A large unit therefore cannot get ahead by its size alone, nor a small unit with a handful of people. When no solve comes for a while, the scene starts to fade. A contest may also have no scene, and then a still ring fills towards the goal. A contest can carry a badge of its own, given to everyone who completes the contest, to those who finish at the top alone or with their unit, or to those who helped a unit reach the goal. The badge then appears next to the medals on the person's badge.
+
+So that a contest is more than a game, every scene carries a message about its counterpart in real life, such as the energy that AI consumes, the water of Eğirdir Lake or forest fires. A short line follows each try, whether the case is solved or not, and the message itself is given after a person's first solve. Those who reach the goal see a message of success, and when a contest ends short of its goal, those who took part see a message of encouragement. A window shows this message once more the next time they sign in. The administration can also write these messages for each contest, in Turkish and in English.
+
 ## Signing in and personal data
 
-The platform has no passwords. Users sign in with a six-digit code, valid for fifteen minutes, which is sent to their university e-mail address (@stud.sdu.edu.tr for students and @sdu.edu.tr for staff), and personal e-mail addresses are refused. E-mail addresses are stored encrypted in the database, and what users write about themselves is approved by the administration before others can see it. The fonts are served by the platform itself, so opening a page sends no request to third parties. Every result can be explained step by step, as described above.
+The platform has no passwords. Users sign in with a six-digit code, valid for fifteen minutes, which is sent to their university e-mail address (@stud.sdu.edu.tr for students and @sdu.edu.tr for staff), and personal e-mail addresses are refused. E-mail addresses are stored encrypted in the database, and what users write about themselves is approved by the administration before others can see it. Users can download everything the platform holds about them as a single file and can close their own account, in line with the rights set out in Article 11 of the KVKK. Closing an account ends all of its sessions at once. The e-mail address and the profile are deleted at the end of the retention period, while the pseudonymous record is kept so that past figures do not change. The fonts are served by the platform itself, so opening a page sends no request to third parties. Every result can be explained step by step, as described above.
 
 ## Administration and case authoring
 
-The administration panel covers publishing, announcements, the rule for revealing correct answers, a review list, people and profile approvals, problem reports from users, marks and medals, the university's units, access rights and participation reports. Solving limits per session and per week can be set from the panel, and an attempt that breaks the rules can be set aside. Editors write cases in a dedicated editor, which checks a case against the case schema, solves every variant with the best and the worst answers and keeps every published version. A rewritten text is graded by rules written as regular expressions. A rule written for Turkish has to accept the forms that a correct answer takes, such as a negated warning or the passive voice, and must not match inside another word. Case-insensitive matching treats the Turkish letters ı and i as the same letter, which the rules also take into account. Every rule in the case bank is tested against answers that careful readers would write and against answers that break it. The platform also has a demonstration mode with synthetic users on a separate database, protected by its own password.
+The administration panel covers publishing, announcements, the rule for revealing correct answers, a review list, people and profile approvals, problem reports from users, marks and medals, contests, the university's units, access rights and participation reports. Solving limits per session and per week can be set from the panel, and an attempt that breaks the rules can be set aside. Editors write cases in a dedicated editor, which checks a case against the case schema, solves every variant with the best and the worst answers and keeps every published version. A rewritten text is graded by rules written as regular expressions. A rule written for Turkish has to accept the forms that a correct answer takes, such as a negated warning or the passive voice, and must not match inside another word. Case-insensitive matching treats the Turkish letters ı and i as the same letter, which the rules also take into account. Every rule in the case bank is tested against answers that careful readers would write and against answers that break it. The platform also has a demonstration mode with synthetic users on a separate database, protected by its own password.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     subgraph B["Browser"]
-        UI["React 18 interface<br/>my twin · cases · campus · ranking<br/>case editor · administration · about"]
+        UI["React 18 interface<br/>my twin · cases · campus · ranking · contests<br/>case editor · administration · about"]
     end
     subgraph S["Python 3.12 · FastAPI"]
         API["REST API"]
@@ -151,6 +162,7 @@ flowchart LR
         NEXT["Case selection<br/>spaced review · 0.65 target"]
         BADGE["Badge<br/>levels · area levels · marks · medals"]
         CAMPUS["Campus twin<br/>unit levels · k-anonymous figures<br/>daily sealed forecast"]
+        CONTEST["Contests<br/>teams · tries · scenes<br/>contest badges"]
     end
     DB[("PostgreSQL 16<br/>identity · app · audit")]
     MAIL["University mail server<br/>one-time sign-in codes"]
@@ -161,11 +173,13 @@ flowchart LR
     API --> NEXT
     API --> BADGE
     API --> CAMPUS
+    API --> CONTEST
     TWIN --> DB
     SCORE --> DB
     NEXT --> DB
     BADGE --> DB
     CAMPUS --> DB
+    CONTEST --> DB
     API --> MAIL
     CAMPUS --> WX
 ```
@@ -199,8 +213,8 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   author    = {K{\"o}se, Utku and {\c{S}}enol, Enes},
   title     = {{AI Literacy Digital Twin: A Case-Based AI Literacy Platform with Personal and Campus Digital Twins}},
   year      = {2026},
-  month     = oct,
-  version   = {1.1.0},
+  month     = nov,
+  version   = {1.2.0},
   publisher = {GitHub},
   url       = {https://github.com/utkukose/AI-Literacy-Digital-Twin}
 }
@@ -250,7 +264,7 @@ The platform was developed for the AI Application and Research Center (YAZEM) of
 
 <p align="center">
 <img src="docs/screenshots/tr/twin-rose.webp" width="900" alt="İkizim ekranı: Yapay zekâ okuryazarlığının yedi alanını gösteren gül grafiği, her yaprağın çevresinde tahminin belirsizliğini gösteren açık renkli bir hâle"><br>
-<sub>İkizim ekranı. Gülün her yaprağı yapay zekâ okuryazarlığının yedi alanından birini gösterir, yaprağın çevresindeki açık renkli hâle ise ikizin bu tahminden ne kadar emin olduğunu belirtir.</sub>
+<sub>İkizim ekranı. Gülün her yaprağı yapay zekâ okuryazarlığının yedi alanından birini gösterir, yaprağın çevresindeki açık renkli hâle ise ikizin bu tahminden ne kadar emin olduğunu belirtir. Gülün ortasında kullanıcının avatarı ve seviyesi yer alır.</sub>
 </p>
 
 ## Genel bakış
@@ -271,6 +285,7 @@ Ekran görüntüleri, platformun sentetik kullanıcılarla dolu ayrı bir verita
 | <img src="docs/screenshots/tr/cases.webp" width="430" alt="Vaka listesi"><br><sub>Vaka listesi, ikizin önerdiği vaka ve önerinin gerekçesiyle açılır.</sub> | <img src="docs/screenshots/tr/step.webp" width="430" alt="Bir vakanın adımı"><br><sub>Bir adım: İkizin mühürlü tahmini, ardından cevap ve %50 ile %90 arasında bir güven düzeyi. Vaka metni burada bulanıklaştırılmıştır.</sub> |
 | <img src="docs/screenshots/tr/campus.webp" width="430" alt="Kampüs haritası"><br><sub>Isparta'nın gerçek gökyüzü altında katılımı ve kampüs ikizini gösteren kampüs haritası.</sub> | <img src="docs/screenshots/tr/ranking.webp" width="430" alt="Sıralama"><br><sub>İsteğe bağlı sıralamada yalnızca katılmayı seçenler kullanıcı adlarıyla yer alır. Liste rol ve birime göre daraltılabilir.</sub> |
 | <img src="docs/screenshots/tr/admin.webp" width="430" alt="Yönetim paneli"><br><sub>Yönetim paneli. Burada koşullu nadir işaretler ve madalyalar ekleniyor.</sub> | <img src="docs/screenshots/tr/how-it-works.webp" width="430" alt="Platform nasıl çalışıyor"><br><sub>Hakkında sayfası ölçmeyi formülleri ve kaynaklarıyla anlatır.</sub> |
+| <img src="docs/screenshots/tr/contest.webp" width="430" alt="Birim yarışması"><br><sub>Birim yarışması: Her çözüm gül bahçesini sular, geri sayım işler ve birimin ilerlemesi hedefe doğru dolar.</sub> | <img src="docs/screenshots/tr/contest-message.webp" width="430" alt="Birim hedefe ulaştığında açılan pencere"><br><sub>Hedefe ulaşıldığında açılan pencere, sahnenin gerçek hayattaki karşılığını anlatır.</sub> |
 
 ## Yedi alan ve vakalar
 
@@ -334,20 +349,30 @@ Kampüs haritası kampüsteki katılımı, kampüs ikizinin yedi alandaki durumu
 
 Haritanın üstündeki gökyüzü Isparta'nın gerçek gökyüzüdür. Güneş'in ve Ay'ın konumu ile hava durumu gerçektir. Davraz'daki kar, çamlar ve gül bahçeleri ise mevsime göre değişir. Haritada vakaların geçtiği yerler ve etkinlikler işaretlidir, doğru cevapları açıklanmış vakalar arasında kampüsün son günlerde en çok zorlandığı adım gösterilir ve zaman çubuğuyla geçmiş günlere gidilebilir. Kampüs ikizi her gün, son yedi günün ortalamasından ve son dört haftada haftanın aynı gününün ortalamasından yararlanarak o gün kampüste kaç cevap verileceğini tahmin eder. Bu tahmin de kişisel tahminler gibi mühürlenir, gün bittiğinde açıklanır ve gerçekleşen sayıyla karşılaştırılır. Yönetim, kampüs sayfasını giriş yapmamış ziyaretçilere de açabilir.
 
+## Yarışmalar
+
+Yarışmalar, yönetimin seçilen birimler ve roller için belirli bir süreliğine açtığı oyunlardır. Bir fakültenin öğrencileri ya da üniversitenin bütün akademik personeli için açılan yarışmalar buna örnektir. Yarışma birimler arasında ya da bireysel olarak oynanır. Birim yarışmasında bir birimin kişileri bir takım oluşturur. Yarışma açık olduğu sürece katılabilecek kişileri girişte bir pencereyle karşılayabilir ve bitişine kalan süreyi geri sayar. Yarışmanın vakaları her zamanki gibi adım adım çözülür ve platformun kendi değerlendiricileriyle puanlanır, ancak güven sorulmaz. Her vaka belirli sayıda denenebilir ve en iyi denemesiyle sayılır. Bir deneme P · s · (1 − r)^(k − 1) puan kazandırır. Burada P vakanın değeri, s denemedeki adım sonuçlarının ortalaması, r sonraki her denemede düşülen pay, k de denemenin sırasıdır. s değeri en az 0,80 olan bir deneme vakayı çözmüş sayılır.
+
+Yarışmadaki cevaplar ölçmeden ayrı tutulmaktadır. Bu cevaplar dijital ikizi, adımların zorluğunu, güven ölçümlerini, kampüs ikizini, platform puanını ve sıralamayı değiştirmez, çünkü zamana karşı ve belki birden çok kez çözülen bir vaka ikizin tahminlerini bozabilir.
+
+Her çözüm kodla çizilmiş bir sahneyi ilerletir. Gül bahçesi yeşerir, kampüsün göğü temizlenir, Eğirdir Gölü canlanır, bir ekip Davraz'ın zirvesine tırmanır, Kuyucak'ın lavanta tarlasında arılar beslenir ya da Gölcük'e bakan yamaçta bir orman büyür. Birim yarışmasında sahne ⌈g · V · max(n, n_en az)⌉ çözümle tamamlanır. Burada g yönetimin belirlediği hedef, V vaka sayısı, n yarışmanın o birimde açık olduğu kişi sayısı, n_en az da en küçük takım büyüklüğüdür. Böylece kalabalık bir birim yalnızca kalabalık olduğu için, küçük bir birim de birkaç kişiyle öne geçemez. Bir süre çözüm gelmezse sahne solmaya başlar. Yarışma sahnesiz de açılabilir, bu durumda sahnenin yerinde hareketsiz bir halka hedefe doğru dolar. Yarışmanın kendine ait bir rozeti de olabilir. Bu rozet yarışmayı tamamlayan herkese, tek başına ya da birimiyle ilk sıralara yerleşenlere ya da bir birimin hedefe ulaşmasına katkı verenlere verilir ve kişinin rozetinde madalyaların yanında görünür.
+
+Yarışmanın yalnızca bir oyun olarak kalmaması için her sahne, gerçek hayattaki karşılığına dair bir mesaj taşımaktadır. Yapay zekânın tükettiği enerji, Eğirdir Gölü'nün suyu ve orman yangınları bu mesajlara örnektir. Her denemenin ardından, vaka çözülse de çözülmese de kısa bir satır gösterilir. Mesajın kendisi kişinin ilk çözümünden sonra verilir. Hedefe ulaşanlar bir başarı mesajı görür, hedefine ulaşamadan biten bir yarışmada ise katılanlara bir teselli mesajı gösterilir. Bu mesaj, kişinin platforma bir sonraki girişinde bir pencereyle bir kez daha gösterilir. Yönetim bu mesajları her yarışma için Türkçe ve İngilizce olarak kendisi de yazabilir.
+
 ## Giriş ve kişisel veriler
 
-Platformda parola yoktur. Kullanıcılar üniversite e-posta adreslerine (öğrenciler için @stud.sdu.edu.tr, personel için @sdu.edu.tr) gönderilen ve on beş dakika geçerli olan altı haneli bir kodla giriş yapar. Kişisel e-posta adresleri kabul edilmez. E-posta adresleri veritabanında şifreli olarak saklanır ve kullanıcıların kendileri hakkında yazdıkları bilgiler, başkalarına görünmeden önce yönetimin onayından geçer. Yazı tipleri platformun kendi sunucusundan sunulur, bu nedenle bir sayfanın açılması üçüncü taraflara herhangi bir istek göndermez. Yukarıda anlatıldığı gibi her sonuç adım adım açıklanabilmektedir.
+Platformda parola yoktur. Kullanıcılar üniversite e-posta adreslerine (öğrenciler için @stud.sdu.edu.tr, personel için @sdu.edu.tr) gönderilen ve on beş dakika geçerli olan altı haneli bir kodla giriş yapar. Kişisel e-posta adresleri kabul edilmez. E-posta adresleri veritabanında şifreli olarak saklanır ve kullanıcıların kendileri hakkında yazdıkları bilgiler, başkalarına görünmeden önce yönetimin onayından geçer. Kullanıcılar, platformun kendileri hakkında tuttuğu bütün bilgileri tek bir dosya olarak indirebilir ve KVKK'nın 11. maddesinde tanınan haklar doğrultusunda hesaplarını kendileri kapatabilir. Hesap kapatıldığında bütün oturumlar hemen sona erer. E-posta adresi ve profil saklama süresinin sonunda silinir, geçmiş bilgilerin değişmemesi için takma kimlikli kayıt ise korunmaktadır. Yazı tipleri platformun kendi sunucusundan sunulur, bu nedenle bir sayfanın açılması üçüncü taraflara herhangi bir istek göndermez. Yukarıda anlatıldığı gibi her sonuç adım adım açıklanabilmektedir.
 
 ## Yönetim ve vaka yazımı
 
-Yönetim paneli yayını, duyuruları, doğru cevapların hangi koşulda açıklanacağını, inceleme listesini, kişileri ve profil onaylarını, kullanıcılardan gelen sorun bildirimlerini, işaret ve madalyaları, üniversitenin birimlerini, erişim yetkilerini ve katılım raporlarını kapsar. Oturum ve hafta başına çözme sınırları panelden ayarlanabilir, kurallara aykırı bir deneme de geçersiz sayılabilir. Editörler vakaları ayrı bir vaka editöründe yazar. Editör bir vakayı vaka şemasına göre denetler, her çeşidini en iyi ve en kötü cevaplarla çözer ve yayımlanan her sürümü saklar. Yeniden yazılan bir metin, düzenli ifade olarak yazılmış kurallarla puanlanır. Türkçe için yazılan bir kural, doğru bir cevabın alabileceği biçimleri, örneğin olumsuz bir uyarıyı ya da edilgen çatıyı kabul etmeli ve başka bir kelimenin içinde eşleşmemelidir. Büyük-küçük harfe duyarsız eşleştirme Türkçedeki ı ile i harflerini aynı harf saydığından kurallar bunu da hesaba katmaktadır. Vaka bankasındaki her kural, dikkatli bir okurun yazacağı cevaplarla ve kuralı çiğneyen cevaplarla sınanmaktadır. Platformun ayrıca kendi parolasıyla korunan ve ayrı bir veritabanında sentetik kullanıcılarla çalışan bir demo kipi bulunmaktadır.
+Yönetim paneli yayını, duyuruları, doğru cevapların hangi koşulda açıklanacağını, inceleme listesini, kişileri ve profil onaylarını, kullanıcılardan gelen sorun bildirimlerini, işaret ve madalyaları, yarışmaları, üniversitenin birimlerini, erişim yetkilerini ve katılım raporlarını kapsar. Oturum ve hafta başına çözme sınırları panelden ayarlanabilir, kurallara aykırı bir deneme de geçersiz sayılabilir. Editörler vakaları ayrı bir vaka editöründe yazar. Editör bir vakayı vaka şemasına göre denetler, her çeşidini en iyi ve en kötü cevaplarla çözer ve yayımlanan her sürümü saklar. Yeniden yazılan bir metin, düzenli ifade olarak yazılmış kurallarla puanlanır. Türkçe için yazılan bir kural, doğru bir cevabın alabileceği biçimleri, örneğin olumsuz bir uyarıyı ya da edilgen çatıyı kabul etmeli ve başka bir kelimenin içinde eşleşmemelidir. Büyük-küçük harfe duyarsız eşleştirme Türkçedeki ı ile i harflerini aynı harf saydığından kurallar bunu da hesaba katmaktadır. Vaka bankasındaki her kural, dikkatli bir okurun yazacağı cevaplarla ve kuralı çiğneyen cevaplarla sınanmaktadır. Platformun ayrıca kendi parolasıyla korunan ve ayrı bir veritabanında sentetik kullanıcılarla çalışan bir demo kipi bulunmaktadır.
 
 ## Mimari
 
 ```mermaid
 flowchart LR
     subgraph B["Tarayıcı"]
-        UI["React 18 arayüzü<br/>ikizim · vakalar · kampüs · sıralama<br/>vaka editörü · yönetim · hakkında"]
+        UI["React 18 arayüzü<br/>ikizim · vakalar · kampüs · sıralama · yarışmalar<br/>vaka editörü · yönetim · hakkında"]
     end
     subgraph S["Python 3.12 · FastAPI"]
         API["REST API"]
@@ -356,6 +381,7 @@ flowchart LR
         NEXT["Vaka seçimi<br/>aralıklı tekrar · 0,65 hedefi"]
         BADGE["Rozet<br/>seviyeler · alan seviyeleri · işaretler · madalyalar"]
         CAMPUS["Kampüs ikizi<br/>birim düzeyleri · k-anonim bilgiler<br/>mühürlü günlük tahmin"]
+        CONTEST["Yarışmalar<br/>takımlar · denemeler · sahneler<br/>yarışma rozetleri"]
     end
     DB[("PostgreSQL 16<br/>identity · app · audit")]
     MAIL["Üniversite posta sunucusu<br/>tek kullanımlık giriş kodları"]
@@ -366,11 +392,13 @@ flowchart LR
     API --> NEXT
     API --> BADGE
     API --> CAMPUS
+    API --> CONTEST
     TWIN --> DB
     SCORE --> DB
     NEXT --> DB
     BADGE --> DB
     CAMPUS --> DB
+    CONTEST --> DB
     API --> MAIL
     CAMPUS --> WX
 ```

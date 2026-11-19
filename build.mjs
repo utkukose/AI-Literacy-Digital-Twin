@@ -9,6 +9,7 @@
  * import that survives folding works in this build and breaks in that one. */
 
 import * as esbuild from "esbuild";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 
@@ -17,9 +18,10 @@ const OUT = "dist";
 const SCREENS = [
   { name: "student", entry: "StudentApp.jsx",
     shared: ["apiClient.js", "badgeArt.jsx", "avatarArt.jsx", "language.js", "theme.jsx", "credits.js",
-             "links.js", "marks.js", "sampleCases.js"] },
+             "links.js", "marks.js", "sampleCases.js", "contestArt.jsx"] },
   { name: "admin", entry: "AdminPanel.jsx",
-    shared: ["avatarArt.jsx", "badgeArt.jsx", "language.js", "theme.jsx", "credits.js"] },
+    shared: ["avatarArt.jsx", "badgeArt.jsx", "language.js", "theme.jsx", "credits.js",
+             "contestArt.jsx"] },
   { name: "editor", entry: "CaseEditor.jsx", shared: ["language.js", "theme.jsx", "credits.js"] },
   { name: "campus", entry: "CampusPlan.jsx",
     shared: ["campusGeometry.js", "language.js", "campusSky.js", "sha256.js", "credits.js"] },
@@ -54,15 +56,24 @@ const FONT_FACES = [
   face("IBM Plex Mono", "ibm-plex-mono-latin-ext-500-normal.woff2", "500", LATIN_EXT),
 ].join("");
 
-function page(title) {
+/* Light or dark before the first paint, so a dark page does not flash white. A
+   file of its own: the page's policy runs no inline script. */
+const THEME_BOOT = 'try{var p=localStorage.getItem("yazem.theme");'
+  + 'if(p==="dark"||p==="light")document.documentElement.dataset.theme=p}catch(e){}\n';
+
+/* A short fingerprint of a file's content. The page asks for its scripts with
+   it, so a browser holding last version's script fetches the new one. */
+const version = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 12);
+
+function page(title, bundleVersion) {
   return `<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F4EF">
 <title>${title}</title>
-<script>try{var p=localStorage.getItem("yazem.theme");if(p==="dark"||p==="light")document.documentElement.dataset.theme=p}catch(e){}</script>
+<script src="./theme.js?v=${version(THEME_BOOT)}"></script>
 <style>${FONT_FACES}*{box-sizing:border-box}html,body{margin:0;background:#F3F4EF}html[data-theme=dark],html[data-theme=dark] body{background:#121417}</style>
-</head><body><div id="root"></div><script src="./bundle.js"></script></body></html>`;
+</head><body><div id="root"></div><script src="./bundle.js?v=${bundleVersion}"></script></body></html>`;
 }
 
 /* The font files and their licence travel next to every page. */
@@ -97,7 +108,9 @@ createRoot(document.getElementById("root")).render(<Screen />);
     outfile: path.join(OUT, name, "bundle.js"),
     define: { "process.env.NODE_ENV": '"production"' }, logLevel: "warning", plugins,
   });
-  fs.writeFileSync(path.join(OUT, name, "index.html"), page(title));
+  const built = fs.readFileSync(path.join(OUT, name, "bundle.js"));
+  fs.writeFileSync(path.join(OUT, name, "index.html"), page(title, version(built)));
+  fs.writeFileSync(path.join(OUT, name, "theme.js"), THEME_BOOT);
   fs.unlinkSync(entry);
   return fs.statSync(path.join(OUT, name, "bundle.js")).size;
 }

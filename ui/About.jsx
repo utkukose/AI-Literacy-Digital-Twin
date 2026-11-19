@@ -103,13 +103,13 @@ const T = {
         "Üniversite e-posta adresini yaz ve “Kod gönder” düğmesine bas. E-postana gelen altı haneli kodu gir. Parola gerekmez.",
         "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır."]],
       ["sekmeler", "Sekmeler", [
-        "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama ve Hakkında.",
+        "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama ve Hakkında. Sana açık bir yarışma varsa Yarışma sekmesi de belirir.",
         "Sağdaki avatarına basınca profilin açılır, soru işareti ise bu rehberi açar. Yanlarındaki düğmelerle ekranı açık ya da koyu görünüme alabilir, dili değiştirebilirsin. Telefonda bu düğmeler ve rehberin bağlantısı profil ekranındadır."]],
       ["rozet", "İkizim: Rozet", [
         "İkizim sekmesi rozetinle açılır. Seviyeni ve bir sonraki seviyenin istediklerini burada görürsün.",
         "Alan seviyeleri, nadir işaretler ve madalyalar birer satırda toplanır, satıra basınca açılır. Henüz kazanmadıkların gri görünür."]],
       ["gul", "İkizim: Gül grafiği", [
-        "Gül grafiğinin her yaprağı bir alanı gösterir. Yaprak uzadıkça o alanda bir adımı doğru çözme olasılığın artar.",
+        "Gül grafiğinin her yaprağı bir alanı gösterir. Yaprak uzadıkça o alanda bir adımı doğru çözme olasılığın artar. Ortada avatarın ve seviyen durur.",
         "Bir yaprağa basınca o alanın ayrıntıları açılır. Grafiğin altındaki çubukla ikizinin geçmişte nasıl göründüğüne bakabilirsin."]],
       ["duyurular", "Duyurular", [
         "Okumadığın duyurular İkizim sekmesinin üstünde durur. Çarpıya basınca duyuru okundu olarak işaretlenir ve oradan kalkar.",
@@ -340,6 +340,21 @@ const T = {
         "s, kullanıcı başına farkların standart sapması, m de bu kullanıcıların sayısıdır. Fark ve güven aralığı, her iki türden adımı olan en az 20 kullanıcı olduğunda raporlanır.",
       ],
     ],
+    contestHead: "Yarışmalar",
+    contest1: "Yarışmalar, yönetimin belirli bir süre için açtığı ve dijital ikizden ayrı yürüyen oyunlardır. Bir yarışma seçilen birimlere ve kişi gruplarına açılır. Açık olduğu sürece girişte bir pencereyle duyurulur ve bitişine kalan süre geri sayılır. Yarışmanın vakaları her zamanki gibi adım adım çözülür ve platformun kendi değerlendiricileriyle puanlanır, ancak güven sorulmaz.",
+    contest2: "Yarışmadaki cevaplar dijital ikizi, adımların zorluğunu, güven ölçümünü, kampüs ikizini, platform puanını ve sıralamayı etkilemez. Yarışmada bir vaka birden çok kez denenebildiği ve zaman baskısı altında çözüldüğü için denemeler ayrı tutulmaktadır. Böylece ikizin ölçümü yarışmadan bağımsız kalır.",
+    contest3: "Her doğru çözüm bir sahneyi ilerletir: Gül bahçesi yeşerir, kampüsün göğü temizlenir, Eğirdir Gölü canlanır, ekip Davraz'ın zirvesine tırmanır, Kuyucak'ın lavanta tarlasında arılar beslenir ya da Gölcük'e bakan yamaçta bir orman büyür. Birim yarışmasında aynı birimdeki kişiler sahneyi birlikte ilerletir, bireysel yarışmada herkes kendi sahnesini ilerletir. Bir süre çözüm gelmezse sahne solmaya başlar. Yönetim sahnesiz, sade bir yarışma da açabilir. Sade yarışmada sahnenin yerinde hareketsiz bir halka hedefe doğru dolar. Yarışmanın puanı ayrı tutulur. Özel rozeti ise kazanıldığında kişinin rozetinde öteki madalyalarla birlikte görünür.",
+    contest4: "Yarışma yalnızca bir oyun olarak kalmasın diye her sahnenin bir mesajı vardır. Her denemeden sonra, vaka çözülse de çözülmese de sahneye özgü kısa bir satır gösterilir. Kişinin ilk çözümünden sonra ve yarışma bittiğinde sahnenin gerçek hayattaki karşılığı anlatılmaktadır. Örneğin karbon sahnesi yapay zekânın enerji tüketimini, göl sahnesi Eğirdir Gölü'nün suyunu, orman sahnesi de orman yangınlarını hatırlatır. Yarışma bittiğinde katılanlar hedefe ulaştılarsa bir başarı, ulaşamadılarsa bir teselli mesajı görür ve platforma bir sonraki girişlerinde bu mesaj bir pencereyle yeniden gösterilir. Yönetim bu mesajları her yarışma için kendisi de yazabilir.",
+    contestD: [
+      [
+        "Puan = P · s · (1 − r)^(k − 1)",
+        "P vakanın puanı, s denemedeki adım sonuçlarının ortalaması, r sonraki her denemede düşülen pay, k da denemenin sırasıdır. Bir vaka en iyi denemesiyle sayılır ve s en az 0,80 olduğunda çözülmüş kabul edilir. Çözülen vaka yeniden denenmez.",
+      ],
+      [
+        "Gereken çözüm = ⌈g · V · max(n, n_en az)⌉",
+        "Birim yarışmasında sahnenin tamamlanması için gereken çözüm sayısıdır. g yönetimin belirlediği hedef, V vaka sayısı, n yarışmanın o birimde açık olduğu kişi sayısı, n_en az da en küçük takım büyüklüğüdür. Sahnenin ilerlemesi, birimin çözümlerinin bu sayıya oranıdır. Böylece kalabalık bir birim yalnızca kalabalık olduğu için, küçük bir birim de birkaç kişiyle öne geçemez.",
+      ],
+    ],
     campusHead: "Kampüs ikizi ve mahremiyet",
     campus1: "Kampüs haritası katılımı, kampüsün yedi alandaki durumunu ve her birimin kampüs ortalamasına göre konumunu göstermektedir. Kampüsün gül grafiği kullanıcıların ikizlerinden oluşturulur. Giriş yapan kullanıcının kendi ikizi de bu grafiğin üzerinde bir çizgiyle gösterilir. Haritanın üstündeki zaman çubuğuyla geçmiş bir güne gidildiğinde harita da kampüs ikizi de o günün durumunu gösterir. Bugünkü durum ise gül grafiğinin üzerinde kesik çizgiyle belirir.",
     campus2: "Toplu bir bilgi ancak yeterli sayıda kişiye dayandığında yayımlanır. Birime, alana ya da güne göre ayrılmış bir veri on kişiden azına dayanıyorsa gösterilmez. Bu kadar küçük bir grubun ortalaması tek tek kişilerin sonuçlarını ele verebilir. Bu kural k-anonimlik ilkesine dayanmaktadır [10]. Birimlerin sayısal puanları ve birbirlerine göre sıraları hiçbir yerde yayımlanmaz. Bir birim kampüs ortalamasına göre yalnızca üç gruptan birinde gösterilir: Kampüsün üstünde, kampüsle aynı düzeyde ya da kampüsün altında. Tek bir cevabın saati ve birimi de hiçbir ekranda yer almaz.",
@@ -399,13 +414,13 @@ const T = {
         "Type your university e-mail address and press “Send code”. Enter the six-digit code sent to your e-mail. No password is needed.",
         "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens."]],
       ["sekmeler", "The tabs", [
-        "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking and About.",
+        "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking and About. When a contest is open to you, a Contest tab appears too.",
         "Your avatar on the right opens your profile, and the question mark opens this guide. The buttons beside them switch between the light and dark look and change the language. On a phone these buttons, and the link to this guide, are on the profile screen."]],
       ["rozet", "My twin: the badge", [
         "The My twin tab opens with your badge. It shows your level and what the next level asks for.",
         "Area levels, rare marks and medals each sit on a line of their own that opens when you press it. Those you have not earned yet are shown in grey."]],
       ["gul", "My twin: the rose", [
-        "Each petal of the rose is an area. The longer the petal, the likelier you are to get a step in that area right.",
+        "Each petal of the rose is an area. The longer the petal, the likelier you are to get a step in that area right. Your avatar and your level sit in the middle.",
         "Pressing a petal opens the area's details. The slider under the chart shows how your twin looked in the past."]],
       ["duyurular", "Announcements", [
         "Announcements you have not read sit at the top of the My twin tab. Pressing the cross marks one as read and takes it off the top.",
@@ -630,6 +645,21 @@ const T = {
         "s is the standard deviation of the per-user differences and m the number of these users. The difference and its confidence interval are reported once at least 20 users have steps of both kinds.",
       ],
     ],
+    contestHead: "Contests",
+    contest1: "Contests are games the administration opens for a while, run apart from the digital twin. A contest opens to the units and groups of people chosen for it. While it is open it greets people with a window when they sign in, and the time left until its end is counted down. Its cases are solved step by step as usual and graded by the platform's own graders, but no confidence is asked.",
+    contest2: "Answers in a contest do not change the digital twin, the difficulty of the steps, the confidence measures, the campus twin, the platform's points or the ranking. In a contest a case can be tried more than once and is solved against the clock, so its tries are kept apart. The twin's measurement therefore stays independent of the contest.",
+    contest3: "Every right answer moves a scene: the rose garden comes into bloom, the sky over the campus clears, Eğirdir Lake comes back to life, the party climbs to the top of Davraz, the bees of Kuyucak's lavender field are fed or a forest grows on the slope above Gölcük. In a unit contest the people of a unit move the scene together, in an individual contest everyone moves their own. When no answer comes for a while, the scene starts to fade. The administration may also open a plain contest with no scene, where a still ring fills towards the goal instead. A contest keeps its points apart. Its badge, once earned, shows on the person's badge with the other medals.",
+    contest4: "So that a contest is more than a game, every scene carries a message. After each try, whether the case is solved or not, a short line about the scene is shown. After a person's first solve and when the contest ends, what the scene stands for in real life is told: the carbon scene recalls the energy AI uses, the lake scene the water of Eğirdir Lake and the forest scene forest fires. When the contest ends, those who took part see a message of success if they reached the goal and one of encouragement if they did not, and a window shows it again the next time they sign in. The administration may also write these messages itself for each contest.",
+    contestD: [
+      [
+        "Points = P · s · (1 − r)^(k − 1)",
+        "P is the case's points, s the mean of the step outcomes of the try, r the share each later try loses and k the try's number. A case counts with its best try and is solved when s is at least 0.80. A case solved is not tried again.",
+      ],
+      [
+        "Solves needed = ⌈g · V · max(n, n_min)⌉",
+        "The number of solves a unit's scene needs to be complete. g is the goal the administration sets, V the number of cases, n the number of people in the unit the contest is open to and n_min the smallest team size. A scene's progress is the unit's solves over this number, so a large unit cannot get ahead by its size alone, nor a small one with a handful of people.",
+      ],
+    ],
     campusHead: "The campus twin and privacy",
     campus1: "The campus map shows participation on campus, where the campus stands in the seven areas and where each unit stands against the campus average. The campus rose chart is built from the users' twins, and a signed-in user's own twin is drawn over it as a line. When the time bar above the map goes back to an earlier day, both the map and the campus twin show that day, and today's levels appear on the rose chart as a dashed line.",
     campus2: "A combined figure is published only when it rests on enough people. No breakdown by unit, area or day is shown when it rests on fewer than ten people, because the average of so small a group can give individuals away. This rule rests on the principle of k-anonymity [10]. Numeric scores of units and any ranking of units are never published. A unit is shown against the campus average in only one of three groups: above the campus, level with the campus or below the campus. The time and the unit of a single answer appear on no screen.",
@@ -679,7 +709,7 @@ const T = {
 };
 
 const SECTIONS = ["guide", "twin", "areas", "badge", "measure", "conf", "seal", "next", "hint",
-                  "campus", "forecast", "refs"];
+                  "campus", "forecast", "contest", "refs"];
 
 /* The levels and the area levels as app.level_rule and app.area_tier_rule
    set them. A threshold on θ is shown as the chance of getting a step of
@@ -969,7 +999,7 @@ function How({ t, lang, standalone }) {
                   badge: t.badgeHead,
                   measure: t.measureHead, conf: t.confHead, seal: t.sealHead,
                   next: t.nextHead, hint: t.hintHead, campus: t.campusHead,
-                  forecast: t.forecastHead, refs: t.refsHead };
+                  forecast: t.forecastHead, contest: t.contestHead, refs: t.refsHead };
   const go = (id) => document.getElementById(`bolum-${id}`)
     ?.scrollIntoView({ behavior: glide(), block: "start" });
   return (
@@ -1064,6 +1094,14 @@ function How({ t, lang, standalone }) {
         <Para text={t.forecast1} t={t} />
         <Para text={t.forecast2} t={t} />
         <Details t={t} rows={t.forecastD} />
+      </Section>
+
+      <Section id="contest" title={t.contestHead}>
+        <Para text={t.contest1} t={t} />
+        <Para text={t.contest2} t={t} />
+        <Para text={t.contest3} t={t} />
+        <Para text={t.contest4} t={t} />
+        <Details t={t} rows={t.contestD} />
       </Section>
 
       <Section id="refs" title={t.refsHead}>

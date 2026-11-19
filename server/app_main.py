@@ -42,6 +42,7 @@ PAGE_POLICY = ("default-src 'self'; script-src 'self'; "
 # file attached to a case) runs nothing. A PDF is left to the browser's reader,
 # which a policy would stop from opening.
 OTHER_POLICY = "default-src 'none'; frame-ancestors 'none'; sandbox"
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 # Request bodies. Case files are uploaded through two routes, and pictures for
 # cases and for marks and medals through two more; everything else is a form
@@ -105,6 +106,9 @@ class LimitBody:
         await send({"type": "http.response.body", "body": b'{"detail":"request too large"}'})
 
 
+UI_KINDS = {b"text/html", b"text/javascript", b"application/javascript", b"text/css"}
+
+
 class SecurityHeaders:
     """Headers every response carries."""
 
@@ -122,7 +126,13 @@ class SecurityHeaders:
                 kind = dict(headers).get(b"content-type", b"").split(b";")[0].strip()
                 extra = [(b"x-content-type-options", b"nosniff"),
                          (b"x-frame-options", b"DENY"),
-                         (b"referrer-policy", b"same-origin")]
+                         (b"referrer-policy", b"same-origin"),
+                         # No screen uses the camera, the microphone, the
+                         # location or payments, so no page may ask for them,
+                         # and a window opened from elsewhere gets no handle on
+                         # the platform's.
+                         (b"permissions-policy", PERMISSIONS_POLICY.encode()),
+                         (b"cross-origin-opener-policy", b"same-origin")]
                 # A response without a type carries no policy. That covers a 304:
                 # the browser copies its headers onto the page it already holds,
                 # so a policy here would replace the page's own.
@@ -132,6 +142,12 @@ class SecurityHeaders:
                     extra.append((b"content-security-policy", OTHER_POLICY.encode()))
                 if https:
                     extra.append((b"strict-transport-security", b"max-age=31536000"))
+                # The page and its scripts are asked about on every visit, so a
+                # new version is seen at once rather than after the browser's
+                # own guess at how long its copy stays fresh. An unchanged file
+                # costs a 304 and no download.
+                if kind in UI_KINDS:
+                    extra.append((b"cache-control", b"no-cache"))
                 present = {k.lower() for k, _ in headers}
                 headers += [(k, v) for k, v in extra if k not in present]
                 message = {**message, "headers": headers}
@@ -227,10 +243,13 @@ def build_app():
     """
     import admin_api
     import authoring_api
+    import contest_api
     from api import app as api, db
 
     api.include_router(admin_api.router)
     api.include_router(authoring_api.router)
+    api.include_router(contest_api.router)
+    api.include_router(contest_api.admin_router)
 
     @api.get("/readyz", include_in_schema=False)
     def readyz(conn: psycopg.Connection = Depends(db)) -> dict:

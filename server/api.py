@@ -601,6 +601,55 @@ def get_me(user: Principal = Depends(current_user),
     }
 
 
+@app.get("/me/export")
+def export_mine(user: Principal = Depends(current_user),
+                conn: psycopg.Connection = Depends(db)) -> Response:
+    """Everything the platform holds about this person, as one file to keep
+    (KVKK md. 11). The address is decrypted for its owner and nobody else."""
+    data = conn.execute("SELECT app.export_person(%s)", (user.person_id,)).fetchone()[0] or {}
+    row = conn.execute("SELECT email_enc FROM identity.person_email WHERE person_id = %s",
+                       (user.person_id,)).fetchone()
+    try:
+        address = mailer.decrypt_email(bytes(row[0])) if row else None
+    except ValueError:
+        address = None
+    data = {"e_posta": address, **data,
+            "olusturulma": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    body = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+    return Response(content=body.encode("utf-8"), media_type="application/json",
+                    headers={"Content-Disposition": 'attachment; filename="verilerim.json"',
+                             "Cache-Control": "no-store"})
+
+
+class CloseAccount(BaseModel):
+    # The person has read what closing means and said so.
+    confirm: Literal[True]
+
+
+@app.post("/me/close")
+def close_mine(body: CloseAccount, response: Response, user: Principal = Depends(current_user),
+               conn: psycopg.Connection = Depends(db)) -> dict:
+    """Close one's own account. Every session ends at once; the address and the
+    profile are deleted after the retention period, and the pseudonymous record
+    stays so that past figures do not change. Signing in again with a code
+    before then opens the account again. An administrator's account is not
+    closed this way: their rights are removed first."""
+    if demo.active():
+        raise HTTPException(403, "demo")
+    if _is_admin(conn, user.person_id):
+        raise HTTPException(403, {"code": "admin", "message": say(
+            user.locale, "Yöneticilerin hesabı buradan kapatılamaz. Önce yönetici yetkin"
+            " kaldırılmalı.", "An administrator's account cannot be closed here. Your"
+            " administrator rights have to be removed first.")})
+    conn.execute(
+        "UPDATE app.person SET status = 'closed', last_seen_at = now(),"
+        " sessions_from = greatest(sessions_from, date_trunc('milliseconds', now()))"
+        " WHERE id = %s", (user.person_id,))
+    conn.commit()
+    response.delete_cookie("session", path="/")
+    return {"status": "closed"}
+
+
 @app.get("/me/limits")
 def my_limits(user: Principal = Depends(current_user),
               conn: psycopg.Connection = Depends(db)) -> dict:

@@ -1,14 +1,16 @@
 import React, { useState, useMemo, useEffect, useRef, createContext, useContext } from "react";
-import { auth, me, cases, files, reports, news, awardList, ApiError, useMock, isMock,
+import { auth, me, cases, files, reports, news, awardList, contests, ApiError, useMock, isMock,
          mockScore, mockElo, mockDelay } from "./apiClient";
-import { ArtImage, AwardImage } from "./badgeArt.jsx";
-import { Avatar, avatarList, avatarName } from "./avatarArt.jsx";
+import { ArtImage, AwardImage, awardSrc } from "./badgeArt.jsx";
+import { Avatar, avatarList, avatarName, avatarSrc, avatarTone, initialsOf } from "./avatarArt.jsx";
 import { openingLang, pickLang, pickedThisVisit, showLang } from "./language.js";
 import { THEME_CSS, ThemeSwitch } from "./theme.jsx";
 import { CREDITS } from "./credits.js";
 import { TRAINING_URL } from "./links.js";
 import { PLATFORM_MARKS, AWARD_GROUPS, platformMark } from "./marks.js";
 import { SAMPLE_CASES } from "./sampleCases.js";
+import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, lessonOf, sceneWords, timeLeft,
+         tryLine } from "./contestArt.jsx";
 
 /* English says "1 step" but "2 steps"; Turkish needs no second form, so only
    the English table carries the singular, under the same key with "One". */
@@ -18,6 +20,11 @@ const plural = (t, key, n) => (n === 1 && t[`${key}One`]) || t[key];
    Its words are marked with it, so a reader, a screen reader and the
    browser's translation all know which language they are in. */
 const CaseLang = createContext(undefined);
+
+/* The person whose twin is on screen: their avatar and the name their
+   initials come from. The rose carries it at its centre. Without a server
+   there is nobody, and the centre shows the level as it always did. */
+const Face = createContext(null);
 
 /* ---------------------------------------------------------------------------
    The student side: the twin, and the loop that moves it.
@@ -869,6 +876,7 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
   const [notices, setNotices] = useState([]);         // announcements for this person
   const [book, setBook] = useState(null);             // marks and medals, and the person's own
   const [newsState, setNewsState] = useState(() => newsMarks());
+  const [face, setFace] = useState(null);             // { code, label }, for the rose
 
   /* Standing alone, a language picked here is kept as the shell keeps it. */
   const setLang = onLang ?? ((next) => {
@@ -884,6 +892,12 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
     setServerCal(mine?.calibration ?? null);
     setCasesDone(mine?.cases_completed ?? 0);
     setLimits(mine?.limits ?? null);
+    const pr = mine?.profile;
+    if (pr) {
+      setFace({ code: pr.avatar ?? null,
+                label: `${pr.given_name ?? ""} ${pr.family_name ?? ""}`.trim()
+                       || pr.username || "" });
+    }
     // The rest fills in around the twin; any of it failing leaves the twin readable.
     const [open, past, next, mineReports, mineNews, mineAwards] = await Promise.allSettled(
       [cases.open(), me.history(), cases.next(), me.reports(), news.mine(), awardList.mine()]);
@@ -1052,6 +1066,7 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
   if (session === undefined) return <div lang={lang} style={S.root}><style>{CSS}</style></div>;
 
   return (
+    <Face.Provider value={face}>
     <div lang={lang} style={S.root}>
       <style>{CSS}</style>
       {session === null ? (
@@ -1079,6 +1094,7 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
           onExit={goHome} />
       )}
     </div>
+    </Face.Provider>
   );
 }
 
@@ -1612,12 +1628,12 @@ function markNews(id, how) {
 
 /* The picture a case is shown with. A case without one, or a picture that does
    not load, leaves no gap. */
-function CaseImage({ caseKey, version }) {
+function CaseImage({ caseKey, version, src }) {
   const [failed, setFailed] = useState(false);
   if (!version || failed) return null;
   return (
     <div style={S.caseImage} data-case-image={caseKey}>
-      <img src={cases.imageUrl(caseKey, version)} alt="" decoding="async"
+      <img src={src ?? cases.imageUrl(caseKey, version)} alt="" decoding="async"
         onError={() => setFailed(true)} style={S.caseImageImg} />
     </div>
   );
@@ -1882,7 +1898,7 @@ function AreaList({ t, lang, model, selected, onSelect }) {
    length the chance of solving a step of average difficulty there. Isparta's
    flower, drawn from the twin. */
 
-const RG = { size: 440, c: 220, core: 30, max: 148, rows: [163, 172], label: 191 };
+const RG = { size: 440, c: 220, core: 34, max: 148, rows: [163, 172], label: 191 };
 const SECTOR = (Math.PI * 2) / DIMS.length;
 const GAP = 0.035;
 const angleAt = (i) => -Math.PI / 2 + i * SECTOR;
@@ -1970,6 +1986,7 @@ let roseCount = 0;
 
 function Rose({ model, lang, t, selected, onSelect, level, fresh, from, compact }) {
   const uid = useMemo(() => `r${(roseCount += 1)}`, []);
+  const face = useContext(Face);
   const target = DIMS.flatMap((d) => [model[d].p, model[d].lo, model[d].hi]);
   const v = useTween(target, { from: from ?? target.map(() => 0), group: 3,
                                stagger: from ? 0 : 75 });
@@ -2064,7 +2081,17 @@ function Rose({ model, lang, t, selected, onSelect, level, fresh, from, compact 
       })}
 
       <circle cx={RG.c} cy={RG.c} r={RG.core - 3} fill={CARD} stroke={LINE} />
-      {!compact && (
+      {face && <RoseFace uid={uid} face={face} faded={!compact && sel >= 0} />}
+      {face && !compact && sel < 0 && level != null && (
+        <g className="rose-level" data-rose-level={level} aria-hidden="true">
+          <rect x={RG.c - 25} y={RG.c + RG.core - 17} width="50" height="17" rx="8.5"
+            fill={ACCENT} stroke={CARD} strokeWidth="2" />
+          <text x={RG.c} y={RG.c + RG.core - 5.2} textAnchor="middle" className="rose-level-text">
+            {t.level} {level}
+          </text>
+        </g>
+      )}
+      {!compact && (!face || sel >= 0) && (
         <>
           <text x={RG.c} y={RG.c - 2} textAnchor="middle" className="rose-centre">
             {centre.big}
@@ -2075,6 +2102,37 @@ function Rose({ model, lang, t, selected, onSelect, level, fresh, from, compact 
         </>
       )}
     </svg>
+  );
+}
+
+/* The person at the centre of their own rose: the avatar they picked, or their
+   initials on the colour that follows from their name, as everywhere else.
+   A petal chosen fades the picture so the petal's figure can be read over it. */
+function RoseFace({ uid, face, faded }) {
+  const [broken, setBroken] = useState(false);
+  const src = avatarSrc(face.code);
+  const shown = Boolean(src) && !broken;
+  useEffect(() => { setBroken(false); }, [face.code]);
+  const r = RG.core - 6;
+  return (
+    <g className="rose-face" aria-hidden="true" data-face={shown ? face.code : "initials"}
+      style={{ opacity: faded ? 0.14 : 1 }}>
+      <clipPath id={`${uid}-face`}>
+        <circle cx={RG.c} cy={RG.c} r={r} />
+      </clipPath>
+      <circle cx={RG.c} cy={RG.c} r={r} fill={avatarTone(face.label)} />
+      {!shown && (
+        <text x={RG.c} y={RG.c + 7} textAnchor="middle" className="rose-initials">
+          {initialsOf(face.label)}
+        </text>
+      )}
+      {shown && (
+        <image href={src} x={RG.c - r} y={RG.c - r} width={2 * r} height={2 * r}
+          preserveAspectRatio="xMidYMid slice" clipPath={`url(#${uid}-face)`}
+          onError={() => setBroken(true)} />
+      )}
+      <circle cx={RG.c} cy={RG.c} r={r} fill="none" stroke="rgba(0,0,0,.12)" />
+    </g>
   );
 }
 
@@ -3491,6 +3549,7 @@ export function ProfileScreen({ lang: hostLang, onLang, onChanged, onSignOut, th
           )}
         </section>
         {profile && <CaseLanguages t={t} lang={lang} />}
+        {profile && <MyData lang={lang} />}
         {onSignOut && (
           <button onClick={onSignOut} style={S.more2} data-action="sign-out">{t.signOut}</button>
         )}
@@ -3498,6 +3557,88 @@ export function ProfileScreen({ lang: hostLang, onLang, onChanged, onSignOut, th
     </div>
   );
 }
+
+/* The person's own data: a copy to keep, and closing the account (KVKK md. 11). */
+const MD = {
+  tr: { head: "Verilerin", lede: "Platformun hakkında tuttuğu her şeyi tek bir dosya olarak"
+          + " indirebilir ya da hesabını kapatabilirsin.",
+        download: "Verilerimi indir", close: "Hesabımı kapat",
+        closeWhat: "Hesabın kapanır ve bütün cihazlardaki oturumların hemen sona erer. E-posta"
+          + " adresin ve profil bilgilerin otuz gün sonra silinir. Adını taşımayan katılım"
+          + " kaydın birim düzeyindeki geçmiş sayılar değişmesin diye kalır. Bu süre içinde"
+          + " yeniden giriş yaparsan hesabın yeniden açılır.",
+        understood: "Okudum, hesabımı kapatmak istiyorum.", confirm: "Hesabı kapat",
+        cancel: "Vazgeç", failed: "Hesap kapatılamadı. Biraz sonra yeniden dene." },
+  en: { head: "Your data", lede: "You can download everything the platform holds about you"
+          + " as one file, or close your account.",
+        download: "Download my data", close: "Close my account",
+        closeWhat: "Your account closes and your sessions on every device end at once. Your"
+          + " e-mail address and profile are deleted after thirty days. Your participation"
+          + " record, which carries no name, stays so that past unit figures do not change."
+          + " Signing in again within that time opens your account again.",
+        understood: "I have read this and want to close my account.", confirm: "Close the account",
+        cancel: "Cancel", failed: "The account could not be closed. Try again in a moment." },
+};
+
+function MyData({ lang }) {
+  const w = MD[lang] ?? MD.tr;
+  const [asking, setAsking] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const close = async () => {
+    setBusy(true); setError(null);
+    try { await me.close(); window.location.href = window.location.pathname; }
+    catch (e) { setError(e instanceof ApiError && e.detail?.message ? e.detail.message : w.failed); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section style={S.card} data-panel="my-data">
+      <h2 style={S.h2}>{w.head}</h2>
+      <p style={S.help}>{w.lede}</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
+        <a href={me.exportUrl()} download="verilerim.json" style={MDS.button}
+          data-action="my-data-download">{w.download}</a>
+        {!asking && (
+          <button type="button" style={MDS.quiet} onClick={() => setAsking(true)}
+            data-action="my-account-close">{w.close}</button>
+        )}
+      </div>
+      {asking && (
+        <div style={MDS.ask} data-panel="close-account">
+          <p style={{ ...S.body, margin: "0 0 10px" }}>{w.closeWhat}</p>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14 }}>
+            <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)}
+              data-field="close-understood" />
+            {w.understood}
+          </label>
+          {error && <div style={S.errorBox} role="alert">{error}</div>}
+          <div style={{ display: "flex", gap: 10, marginTop: 12, flexWrap: "wrap" }}>
+            <button type="button" disabled={!sure || busy} onClick={close}
+              style={{ ...MDS.danger, ...(!sure || busy ? { opacity: 0.5, cursor: "not-allowed" } : null) }}
+              data-action="my-account-close-confirm">{w.confirm}</button>
+            <button type="button" style={MDS.quiet} onClick={() => { setAsking(false); setSure(false); }}>
+              {w.cancel}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const MDS = {
+  button: { display: "inline-flex", alignItems: "center", minHeight: 42, padding: "0 16px",
+            borderRadius: 10, border: `1px solid ${LINE}`, background: CARD, color: TEXT,
+            fontWeight: 600, textDecoration: "none", fontSize: 14 },
+  quiet: { minHeight: 42, padding: "0 16px", borderRadius: 10, border: `1px solid ${LINE}`,
+           background: "none", color: MUTED, fontWeight: 600, cursor: "pointer", font: "inherit",
+           fontSize: 14 },
+  danger: { minHeight: 42, padding: "0 16px", borderRadius: 10, border: "none",
+            background: ACCENT, color: "var(--on-accent)", fontWeight: 700, cursor: "pointer",
+            font: "inherit", fontSize: 14 },
+  ask: { marginTop: 14, padding: "12px 14px", borderRadius: 12, border: `1px solid ${LINE}`,
+         background: "var(--soft)" },
+};
 
 /* Which languages a person is offered cases in. Until they choose, it follows
    the interface, so it is read again when the interface changes language. */
@@ -3749,6 +3890,24 @@ function serverRunner(caseKey) {
   };
 }
 
+/* A contest's try: the same two calls, to the contest's own endpoints. */
+function contestRunner(contestId, caseKey) {
+  let attemptId = null;
+  return {
+    async start(locale) {
+      const r = await contests.start(contestId, caseKey, locale);
+      attemptId = r?.attempt_id ?? null;
+      return r;
+    },
+    submit: (stepKey, submission) => contests.submit(contestId, attemptId, stepKey, submission),
+    files: async () => {
+      if (!attemptId) return [];
+      const list = (await contests.files(contestId, attemptId))?.files ?? [];
+      return list.map((f) => ({ ...f, href: contests.fileUrl(contestId, attemptId, f.id) }));
+    },
+  };
+}
+
 const verdictOf = (outcome) =>
   outcome >= SUCCESS_THRESHOLD ? "correct" : outcome === 0 ? "incorrect" : "partial";
 
@@ -3992,14 +4151,15 @@ function answerReady(step, a) {
 }
 
 function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before, progression,
-                     onExit }) {
+                     onExit, contest, onAgain }) {
   const twinRef = useRef(twin);
   twinRef.current = twin;
   const langRef = useRef(lang);
   langRef.current = lang;
   const runnerRef = useRef(null);
   if (!runnerRef.current) {
-    runnerRef.current = offline
+    runnerRef.current = contest ? contestRunner(contest.id, caseDef.key)
+      : offline
       ? localRunner(caseDef.local, () => langRef.current,
                     (d) => twinRef.current[d] ?? { theta: 0, n: 0 })
       : serverRunner(caseDef.key);
@@ -4046,7 +4206,8 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
   };
 
   const failure = (e) =>
-    e instanceof ApiError && e.code === "voided"
+    e instanceof ApiError && contest && e.detail?.message ? e.detail.message
+    : e instanceof ApiError && e.code === "voided"
       ? `${t.voidedHead}.${e.detail?.reason ? ` ${t.voidedReason}: ${e.detail.reason}` : ""}`
     : e instanceof ApiError && e.code === "limit" && e.detail
       ? `${t.startBlocked} ${limitText(t, lang, e.detail)}`
@@ -4164,7 +4325,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
         )}
       </header>
 
-      {phase !== "intro" && !reporting && (
+      {phase !== "intro" && !reporting && !contest && (
         <div style={S.reportBar}>
           <button onClick={() => setReporting(true)} style={S.reportLink} data-action="report">
             <Icon name="flag" size={13} /> {t.report}
@@ -4179,7 +4340,10 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
 
       {phase === "intro" && (
         <section style={S.card}>
-          <CaseImage caseKey={caseDef.key} version={caseDef.image} />
+          <CaseImage caseKey={caseDef.key} version={caseDef.image}
+            src={contest && caseDef.image
+              ? contests.imageUrl(contest.id, caseDef.key, caseDef.image) : undefined} />
+          {contest && <ContestTry t={t} lang={lang} contest={contest} caseDef={caseDef} />}
           <div style={S.introTop}>
             {caseDef.type !== "open" && (
               <span style={S.caseKind}>
@@ -4235,7 +4399,8 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
           ) : (
             <button onClick={begin} disabled={busy} data-action="begin"
               style={{ ...S.primary, ...(busy ? S.disabled : null) }}>
-              {busy ? t.sending : caseDef.finished ? t.review : t.start}
+              {busy ? t.sending : contest ? (caseDef.open ? CT[lang].resume : CT[lang].startTry)
+                : caseDef.finished ? t.review : t.start}
             </button>
           )}
         </section>
@@ -4291,7 +4456,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
       )}
 
       {phase === "feedback" && step && result && (
-        <Feedback t={t} lang={lang} step={step} result={result} twin={twin}
+        <Feedback t={t} lang={lang} step={step} result={result} twin={twin} contest={contest}
           history={history} answer={answer} path={path} shownDigest={shownDigest}
           confidence={step.confidence ? confidence : null}
           last={!result.step}
@@ -4299,7 +4464,12 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
           onNext={advance} />
       )}
 
-      {phase === "end" && (
+      {phase === "end" && contest && (
+        <ContestEnding t={t} lang={lang} contest={contest} finish={result?.finish}
+          onAgain={onAgain} onExit={onExit} />
+      )}
+
+      {phase === "end" && !contest && (
         <>
           {fresh && (
             <Ending t={t} lang={lang} before={before} progression={progression}
@@ -4732,7 +4902,7 @@ function visibleFiles(local, stepIndex, finished, fromServer) {
       id: f.id, step: f.step, release: f.release, type: f.type, bytes: f.bytes,
       title: { tr: f.title, en: f.title },
       caption: f.caption ? { tr: f.caption, en: f.caption } : null,
-      href: files.url(f.id),
+      href: f.href ?? files.url(f.id),
     }));
   }
   return local ? offlineFiles(local, stepIndex, finished) : [];
@@ -5040,7 +5210,7 @@ function SealBox({ t, lang, seal, shownDigest, confidence, outcome }) {
 }
 
 function Feedback({ t, lang, step, result, twin, history, answer, path, last, files: list,
-                    shownDigest, confidence, onNext }) {
+                    shownDigest, confidence, onNext, contest }) {
   const verdict = result.verdict ?? verdictOf(result.outcome);
   const colour = VERDICT_INK[verdict];
   const gained = result.points ?? 0;
@@ -5058,9 +5228,11 @@ function Feedback({ t, lang, step, result, twin, history, answer, path, last, fi
     <section style={S.card} data-screen="feedback">
       <div data-verdict={verdict} style={{ ...S.verdict, color: colour, borderColor: colour }}>
         {t[verdict]}
-        <span style={{ ...S.delta, color: gained >= 0 ? GOOD : ACCENT }}>
-          {gained >= 0 ? "+" : ""}{num1(gained, lang)} {t.earned}
-        </span>
+        {!contest && (
+          <span style={{ ...S.delta, color: gained >= 0 ? GOOD : ACCENT }}>
+            {gained >= 0 ? "+" : ""}{num1(gained, lang)} {t.earned}
+          </span>
+        )}
       </div>
 
       {result.ending && (
@@ -5089,6 +5261,7 @@ function Feedback({ t, lang, step, result, twin, history, answer, path, last, fi
           confidence={confidence} outcome={result.outcome} />
       )}
 
+      {!contest && (
       <div style={S.twinBox}>
         <div style={S.twinCap}>{t.twinMoved}</div>
         <div className="rose-mini">
@@ -5108,6 +5281,7 @@ function Feedback({ t, lang, step, result, twin, history, answer, path, last, fi
           </div>
         )}
       </div>
+      )}
 
       <button onClick={onNext} data-action="next" style={S.primary}>
         {last ? t.finish : t.next}
@@ -5115,6 +5289,648 @@ function Feedback({ t, lang, step, result, twin, history, answer, path, last, fi
     </section>
   );
 }
+
+/* -------------------------------- contests -------------------------------- */
+
+/* A contest runs for a while beside the platform. Its cases are solved as any
+   case is, step by step, and every solve moves a scene: the person's own, or
+   the one their unit shares. Its answers reach neither the twin nor the
+   platform's points. */
+const CT = {
+  tr: {
+    title: "Yarışmalar",
+    lede: "Belirli bir süre açık kalan, birimce ya da tek başına oynanan yarışmalar.",
+    isolated: "Yarışmadaki cevapların dijital ikizini, platform puanını ve sıralamayı etkilemez."
+      + " Yarışmanın puanı ve rozeti ayrı tutulur.",
+    none: "Şu an sana açık bir yarışma yok.",
+    failed: "Yarışmalar yüklenemedi. Biraz sonra yeniden dene.",
+    phase: { open: "Sürüyor", upcoming: "Yakında", ended: "Bitti" },
+    endsIn: "Bitmesine", startsIn: "Başlamasına", ended: "Yarışma bitti.", day: "gün",
+    mode: { team: "Birim yarışması", solo: "Bireysel yarışma" },
+    rules: "{cases} vaka · Her vaka için {tries} deneme hakkı · İlk denemede tam çözüm"
+      + " {points} puan, sonraki her deneme {cut} daha az",
+    yourTeam: "Birimin", teamNumbers: "{solves}/{needed} çözüm",
+    soloNumbers: "{solved}/{cases} vaka çözüldü", players: "{n} katılımcı",
+    rank: "{r}. sırada", back: "Yarışmalar", open: "Yarışmayı aç",
+    casesHead: "Vakalar", solved: "Çözüldü", tries: "{used}/{tries} deneme",
+    noTries: "Deneme hakkın kalmadı", resume: "Devam et", startTry: "Başla",
+    again: "Tekrar dene", best: "{p} puan", minutes: "{n} dk",
+    boardTeams: "Birimler", boardPeople: "Kişiler", hidden: "Gizli katılımcı",
+    you: "Sen", yourUnit: "Senin birimin", points: "puan", solves: "çözüm",
+    myPoints: "Yarışma puanın", badgeHead: "Yarışma rozeti", held: "Bu rozeti kazandın.",
+    awardTo: {
+      complete: "Bütün vakaları çözen herkes kazanır.",
+      top: "Puan sıralamasında ilk {n} kişi kazanır.",
+      team_goal: "Sahnesini tamamlayan birimlerde en az bir vaka çözen herkes kazanır.",
+      top_team: "Yarışma bittiğinde en önde olan birimde en az bir vaka çözen herkes kazanır.",
+    },
+    noTeam: "Birim yarışmasına katılmak için profilinde birimin olmalı.",
+    tryInfo: "Deneme {n}/{tries} · Bu denemede en çok {worth} puan",
+    resumeInfo: "Yarım kalan denemen sürüyor. Kaldığın adımdan devam edeceksin.",
+    endSolved: "Vakayı çözdün", endMissed: "Bu deneme çözüm sayılmadı",
+    endScore: "Başarı {s}", endPoints: "+{p} yarışma puanı",
+    endBest: "Bu vakadaki en iyi puanın {p}.", endLeft: "{n} deneme hakkın kaldı.",
+    endNoLeft: "Bu vaka için deneme hakkın kalmadı.", endAward: "Yarışma rozetini kazandın",
+    toContest: "Yarışmaya dön", startsAt: "Başlangıç: {date}", endsAt: "Bitiş: {date}",
+    lessonHead: "Bu yarışmanın mesajı", closedCap: "Yarışma bitti", stillOpenCap: "Yarışma sürüyor",
+  },
+  en: {
+    title: "Contests",
+    lede: "Contests that stay open for a while, played as a unit or on your own.",
+    isolated: "Your answers in a contest do not change your digital twin, your platform points"
+      + " or the ranking. A contest keeps its own points and badge.",
+    none: "There is no contest open to you right now.",
+    failed: "The contests could not be loaded. Try again in a moment.",
+    phase: { open: "Running", upcoming: "Coming", ended: "Over" },
+    endsIn: "Ends in", startsIn: "Starts in", ended: "The contest is over.", day: "d",
+    mode: { team: "Unit contest", solo: "Individual contest" },
+    rules: "{cases} cases · {tries} tries per case · A full solve at the first try is worth"
+      + " {points} points, each later try {cut} less",
+    yourTeam: "Your unit", teamNumbers: "{solves}/{needed} solves",
+    soloNumbers: "{solved}/{cases} cases solved", players: "{n} taking part",
+    rank: "ranked {r}", back: "Contests", open: "Open the contest",
+    casesHead: "Cases", solved: "Solved", tries: "{used}/{tries} tries",
+    noTries: "No tries left", resume: "Continue", startTry: "Start",
+    again: "Try again", best: "{p} points", minutes: "{n} min",
+    boardTeams: "Units", boardPeople: "People", hidden: "Hidden participant",
+    you: "You", yourUnit: "Your unit", points: "points", solves: "solves",
+    myPoints: "Your contest points", badgeHead: "Contest badge", held: "You have earned this badge.",
+    awardTo: {
+      complete: "Everyone who solves every case earns it.",
+      top: "The first {n} people by points earn it.",
+      team_goal: "Everyone who solves a case for a unit whose scene is complete earns it.",
+      top_team: "Everyone who solves a case for the unit furthest ahead at the end earns it.",
+    },
+    noTeam: "To take part in a unit contest your profile needs a unit.",
+    tryInfo: "Try {n}/{tries} · At most {worth} points this try",
+    resumeInfo: "A try of yours is open. You carry on where you left off.",
+    endSolved: "You solved the case", endMissed: "This try is not a solve",
+    endScore: "Score {s}", endPoints: "+{p} contest points",
+    endBest: "Your best in this case is {p}.", endLeft: "{n} tries left.",
+    endNoLeft: "No tries left for this case.", endAward: "You earned the contest badge",
+    toContest: "Back to the contest", startsAt: "Starts: {date}", endsAt: "Ends: {date}",
+    lessonHead: "What this contest is about", closedCap: "The contest is over",
+    stillOpenCap: "The contest goes on",
+  },
+};
+
+const EMPTY_TWIN = normaliseTwin(null);
+
+/* The server's clock, read from the device's: the difference is taken once per
+   answer from the server, so a countdown does not trust the device's time. */
+function useServerClock(serverNow) {
+  const offset = useMemo(() => (serverNow ? Date.parse(serverNow) - Date.now() : 0),
+                         [serverNow]);
+  const [tick, setTick] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return tick + offset;
+}
+
+function clockText(ms, lang) {
+  const l = timeLeft(ms);
+  const two = (n) => String(n).padStart(2, "0");
+  const hms = `${two(l.h)}:${two(l.m)}:${two(l.s)}`;
+  return l.d > 0 ? `${l.d} ${CT[lang].day} ${hms}` : hms;
+}
+
+function Countdown({ contest, now, lang, big }) {
+  const c = CT[lang];
+  if (contest.phase === "ended") return <span style={CS.ended}>{c.ended}</span>;
+  const upcoming = contest.phase === "upcoming";
+  const to = Date.parse(upcoming ? contest.starts_at : contest.ends_at);
+  const left = to - now;
+  const urgent = !upcoming && left < 24 * 3600 * 1000;
+  return (
+    <span style={{ ...CS.clock, ...(big ? CS.clockBig : null), ...(urgent ? CS.clockUrgent : null) }}
+      data-countdown={Math.max(0, Math.round(left / 1000))} role="timer" aria-live="off">
+      <span style={CS.clockCap}>{upcoming ? c.startsIn : c.endsIn}</span>
+      <span style={CS.clockDigits}>{clockText(left, lang)}</span>
+    </span>
+  );
+}
+
+const percentWord = (x, lang) => pct(x, lang);
+
+/* A plain contest shows its badge in the middle of its ring, grey until it is
+   earned; a scene has nothing there. */
+function sceneCentre(contest) {
+  if (contest?.scene !== "plain" || !contest.award) return {};
+  return { centre: awardSrc(contest.award), centreDim: !contest.award.held };
+}
+
+/* What the contest stands for outside the game. */
+function ContestLesson({ lang, text }) {
+  if (!text) return null;
+  return (
+    <div style={CS.lesson} data-panel="contest-lesson">
+      <div style={CS.lessonCap}>{CT[lang].lessonHead}</div>
+      <p style={CS.lessonText}>{text}</p>
+    </div>
+  );
+}
+
+/* How the contest went for this person, once their scene is complete or the
+   contest is over, with its message; for anyone else after the end, the
+   message alone. */
+function ContestClosing({ contest, lang }) {
+  const c = CT[lang];
+  const result = contest.result;
+  const ended = contest.phase === "ended";
+  const lesson = lessonOf(contest.scene, lang, contest.words);
+  if (!result) {
+    if (!lesson || !(ended || (contest.mine?.solved ?? 0) > 0)) return null;
+    return <section style={S.card} data-panel="contest-closing" data-result="none">
+      <ContestLesson lang={lang} text={lesson} /></section>;
+  }
+  const w = closingWords(contest.scene, result, lang, contest.words);
+  return (
+    <section style={{ ...S.card, ...(result === "win" ? CS.closingWin : null) }}
+      data-panel="contest-closing" data-result={result}>
+      <div style={CS.closingCap}>{ended ? c.closedCap : c.stillOpenCap}</div>
+      <h2 style={{ ...CS.closingHead, color: result === "win" ? "var(--good-text)" : TEXT }}>
+        {w.head}</h2>
+      <p style={CS.closingBody}>{w.body}</p>
+      <ContestLesson lang={lang} text={w.lesson} />
+    </section>
+  );
+}
+
+function ContestRules({ contest, lang }) {
+  const c = CT[lang];
+  return (
+    <p style={CS.rules} data-panel="contest-rules">
+      {fill(c.rules, { cases: contest.cases, tries: contest.tries, points: contest.points,
+                       cut: percentWord(contest.retry_cut, lang) })}
+    </p>
+  );
+}
+
+function ContestProgress({ contest, lang }) {
+  const c = CT[lang];
+  const p = contest.stage?.progress ?? 0;
+  return (
+    <div style={CS.progress} data-panel="contest-progress">
+      <div style={CS.progressTop}>
+        <span style={CS.progressName}>
+          {contest.mode === "team"
+            ? (contest.team ? `${c.yourTeam}: ${contest.team.name}` : c.noTeam)
+            : c.mode.solo}
+        </span>
+        <strong style={CS.progressPct}>{pct(p, lang)}</strong>
+      </div>
+      <div style={S.meterTrack}>
+        <div style={{ ...S.meterFill, width: `${pctOf(p)}%`, transition: "width .8s ease" }} />
+      </div>
+      <div style={CS.progressNums}>
+        {contest.mode === "team" && contest.team
+          ? fill(c.teamNumbers, { solves: contest.team.solves, needed: contest.team.needed })
+          : fill(c.soloNumbers, { solved: contest.mine?.solved ?? 0, cases: contest.cases })}
+        {" · "}{sceneWords(contest.scene, p, contest.stage?.pulse ?? 1, lang)}
+      </div>
+    </div>
+  );
+}
+
+function ContestBadge({ contest, lang }) {
+  const c = CT[lang];
+  const a = contest.award;
+  if (!a) return null;
+  return (
+    <div style={CS.badge} data-panel="contest-badge">
+      <AwardImage award={a} size={52} locked={!a.held} alt="" />
+      <div style={{ minWidth: 0 }}>
+        <div style={CS.badgeCap}>{c.badgeHead}</div>
+        <div style={CS.badgeName}>{a.name}</div>
+        <div style={CS.badgeWhat}>
+          {a.held ? c.held : fill(c.awardTo[contest.award_to] ?? "", { n: contest.award_top })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* A contest in the list: its scene, where it stands and how long is left. */
+function ContestCard({ contest, lang, now, onOpen }) {
+  const c = CT[lang];
+  const words = (SCENE_TEXT[lang] ?? SCENE_TEXT.tr)[contest.scene];
+  return (
+    <button type="button" onClick={onOpen} style={CS.cardBtn} data-contest={contest.id}
+      data-phase={contest.phase}>
+      <ContestScene scene={contest.scene} progress={contest.stage?.progress ?? 0}
+        pulse={contest.stage?.pulse ?? 1} team={contest.mode === "team"}
+        id={`cc${contest.id}`} label={words?.name} lang={lang} {...sceneCentre(contest)} />
+      <div style={CS.cardBody}>
+        <div style={CS.cardTop}>
+          <span style={{ ...CS.phase, ...(CS[`phase_${contest.phase}`] ?? null) }}>
+            {c.phase[contest.phase] ?? contest.phase}
+          </span>
+          <span style={CS.modeTag}>{c.mode[contest.mode]}</span>
+        </div>
+        <div style={CS.cardTitle}>{contest.title}</div>
+        <Countdown contest={contest} now={now} lang={lang} />
+        <div style={S.meterTrack}>
+          <div style={{ ...S.meterFill, width: `${pctOf(contest.stage?.progress ?? 0)}%` }} />
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function TeamBoard({ rows, lang }) {
+  const c = CT[lang];
+  if (!rows?.length) return null;
+  return (
+    <section style={S.card} data-panel="contest-teams">
+      <h2 style={S.h2}>{c.boardTeams}</h2>
+      {rows.map((r) => (
+        <div key={r.unit_id} style={{ ...CS.row, ...(r.mine ? CS.rowMine : null) }}
+          data-team={r.unit_id}>
+          <span style={CS.rank}>{r.rank}</span>
+          <span style={CS.rowName}>
+            {r.name}{r.mine && <span style={CS.mineTag}>{c.yourUnit}</span>}
+          </span>
+          <span style={CS.rowBar}>
+            <span style={{ ...CS.rowFill, width: `${pctOf(r.progress)}%` }} />
+          </span>
+          <span style={CS.rowNum}>{pct(r.progress, lang)}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function PeopleBoard({ rows, lang }) {
+  const c = CT[lang];
+  if (!rows?.length) return null;
+  return (
+    <section style={S.card} data-panel="contest-people">
+      <h2 style={S.h2}>{c.boardPeople}</h2>
+      {rows.map((r, i) => (
+        <div key={i} style={{ ...CS.row, ...(r.mine ? CS.rowMine : null) }}>
+          <span style={CS.rank}>{r.rank}</span>
+          <Avatar code={r.username ? r.avatar : null} label={r.username ?? "?"} size={28} />
+          <span style={CS.rowName}>
+            {r.mine ? c.you : (r.username ?? c.hidden)}
+          </span>
+          <span style={CS.rowNum}>{num1(r.points, lang)} {c.points}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/* The opening of a contest's case: which try this is and what it can earn. */
+function ContestTry({ lang, contest, caseDef }) {
+  const c = CT[lang];
+  if (caseDef.open) return <p style={CS.tryInfo} data-try="open">{c.resumeInfo}</p>;
+  const n = (caseDef.triesUsed ?? 0) + 1;
+  const worth = Math.round(contest.points * (1 - contest.retry_cut) ** (n - 1) * 10) / 10;
+  return (
+    <p style={CS.tryInfo} data-try={n}>
+      {fill(c.tryInfo, { n, tries: contest.tries, worth: num1(worth, lang).replace(/[,.]0$/, "") })}
+    </p>
+  );
+}
+
+/* The end of a try. */
+function ContestEnding({ lang, contest, finish, onAgain, onExit }) {
+  const c = CT[lang];
+  if (!finish) {
+    return <button onClick={onExit} style={S.primary}>{c.toContest}</button>;
+  }
+  const scene = finish.standing?.stage ?? { progress: 0, pulse: 1 };
+  const again = !finish.solved && finish.tries_left > 0 && onAgain;
+  const solvedSoFar = finish.standing?.mine?.solved ?? 0;
+  const completed = finish.solved && scene.progress >= 1;
+  const closing = completed ? closingWords(contest.scene, "win", lang, contest.words) : null;
+  const lesson = !completed && finish.solved && solvedSoFar === 1
+    ? lessonOf(contest.scene, lang, contest.words) : null;
+  const held = finish.award ? { ...contest.award, held: true } : contest.award;
+  return (
+    <section style={{ ...S.card, ...S.endCard }} data-screen="contest-ending"
+      data-solved={finish.solved ? "1" : "0"}>
+      <div style={{ ...CS.endHead, color: finish.solved ? GOOD : WARN }}>
+        {finish.solved ? c.endSolved : c.endMissed}
+      </div>
+      <p style={CS.tryLine} data-try-line>
+        {tryLine(contest.scene, finish.solved, solvedSoFar + (finish.try_no ?? 1), lang)}</p>
+      <div style={CS.endNums}>
+        <span>{fill(c.endScore, { s: pct(finish.score, lang) })}</span>
+        <strong>{fill(c.endPoints, { p: num1(finish.points, lang) })}</strong>
+      </div>
+      <p style={S.help}>{fill(c.endBest, { p: num1(finish.best, lang) })}
+        {" "}{finish.solved ? "" : finish.tries_left > 0
+          ? fill(c.endLeft, { n: finish.tries_left }) : c.endNoLeft}</p>
+      <div style={{ margin: "14px 0 4px" }}>
+        <ContestScene scene={contest.scene} progress={scene.progress} pulse={scene.pulse}
+          team={contest.mode === "team"} id={`ce${contest.id}`} lang={lang}
+          label={sceneWords(contest.scene, scene.progress, scene.pulse, lang)}
+          {...sceneCentre({ ...contest, award: held })} />
+        <p style={CS.sceneLine}>{sceneWords(contest.scene, scene.progress, scene.pulse, lang)}</p>
+      </div>
+      {closing && (
+        <div style={{ ...CS.endClosing }} data-panel="contest-closing" data-result="win">
+          <div style={{ ...CS.closingHead, color: "var(--good-text)" }}>{closing.head}</div>
+          <p style={CS.closingBody}>{closing.body}</p>
+          <ContestLesson lang={lang} text={closing.lesson} />
+        </div>
+      )}
+      {lesson && <ContestLesson lang={lang} text={lesson} />}
+      {finish.award && (
+        <div className="rise pop" style={{ ...S.endNote, borderColor: ACCENT }}
+          data-new-award={finish.award.code}>
+          <AwardImage award={finish.award} size={44} alt="" />
+          <span style={{ ...S.endNoteCap, color: ACCENT }}>{c.endAward}</span>
+          <span style={S.endNoteBody}>{finish.award.name}</span>
+        </div>
+      )}
+      {again && (
+        <button onClick={onAgain} style={S.primary} data-action="contest-again">{c.again}</button>
+      )}
+      <button onClick={onExit} style={again ? CS.secondary : S.primary} data-action="contest-back">
+        {c.toContest}
+      </button>
+    </section>
+  );
+}
+
+function contestCaseDef(x, contest) {
+  return {
+    key: x.key, type: "open", local: null,
+    title: { tr: x.title, en: x.title }, context: { tr: x.context ?? "", en: x.context ?? "" },
+    minutes: x.minutes, stepCount: x.steps, dims: x.dimensions ?? [],
+    attempted: x.tries_used > 0 || x.open, finished: false, revealed: false, voided: null,
+    image: x.image ?? null, locale: x.locale ?? "tr", locales: x.locales ?? [x.locale ?? "tr"],
+    open: x.open, triesUsed: x.tries_used, contestId: contest.id,
+  };
+}
+
+function ContestDetail({ t, lang, id, onBack }) {
+  const c = CT[lang];
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [running, setRunning] = useState(null);      // { caseDef, n }
+  const now = useServerClock(data?.now);
+  const load = async () => {
+    try { setData(await contests.get(id)); setFailed(false); }
+    catch { setFailed(true); }
+  };
+  useEffect(() => { load(); }, [id]);
+  /* While the contest runs, its scene follows what others do. */
+  useEffect(() => {
+    if (running || data?.phase !== "open") return undefined;
+    const every = setInterval(() => { if (!document.hidden) load(); }, 30000);
+    return () => clearInterval(every);
+  }, [running, data?.phase]);
+
+  if (failed) return <div style={S.errorBox} role="alert">{c.failed}</div>;
+  if (!data) return <p style={S.help}>{t.loading}</p>;
+
+  if (running) {
+    const def = running.caseDef;
+    return (
+      <CaseRunner key={`${def.key}-${running.n}`} t={t} lang={lang} caseDef={def}
+        twin={EMPTY_TWIN} history={[]} offline={false} onResult={() => {}}
+        contest={{ id: data.id, tries: data.tries, points: data.points,
+                   retry_cut: data.retry_cut, scene: data.scene, mode: data.mode,
+                   words: data.words, award: data.award }}
+        onAgain={async () => {
+          const fresh = await contests.get(id).catch(() => null);
+          if (fresh) setData(fresh);
+          const x = fresh?.case_list?.find((k) => k.key === def.key);
+          setRunning((r) => ({ caseDef: x ? contestCaseDef(x, fresh) : def, n: r.n + 1 }));
+        }}
+        onExit={() => { setRunning(null); window.scrollTo(0, 0); load(); }} />
+    );
+  }
+
+  const open = data.phase === "open";
+  const words = (SCENE_TEXT[lang] ?? SCENE_TEXT.tr)[data.scene];
+  return (
+    <div data-screen="contest" data-contest={data.id} data-phase={data.phase}>
+      <button onClick={onBack} style={S.back} data-action="contests-back">← {c.back}</button>
+      <section style={{ ...S.card, padding: 0, overflow: "hidden" }}>
+        <ContestScene scene={data.scene} progress={data.stage.progress} pulse={data.stage.pulse}
+          team={data.mode === "team"} id={`cd${data.id}`}
+          label={sceneWords(data.scene, data.stage.progress, data.stage.pulse, lang)}
+          style={{ borderRadius: 0 }} className="cs-band" lang={lang} {...sceneCentre(data)} />
+        <div style={{ padding: "16px 18px 18px" }}>
+          <div style={CS.cardTop}>
+            <span style={{ ...CS.phase, ...(CS[`phase_${data.phase}`] ?? null) }}>
+              {c.phase[data.phase]}</span>
+            <span style={CS.modeTag}>{c.mode[data.mode]} · {words?.name}</span>
+          </div>
+          <h1 style={{ ...S.h1, fontSize: 24, margin: "6px 0 8px" }}>{data.title}</h1>
+          <Countdown contest={data} now={now} lang={lang} big />
+          <Prose text={data.story} />
+          <ContestRules contest={data} lang={lang} />
+          <ContestProgress contest={data} lang={lang} />
+          <ContestBadge contest={data} lang={lang} />
+          <p style={CS.isolated}>{c.isolated}</p>
+        </div>
+      </section>
+
+      <ContestClosing contest={data} lang={lang} />
+
+      <section style={S.card} data-panel="contest-cases">
+        <div style={CS.casesHead}>
+          <h2 style={{ ...S.h2, margin: 0 }}>{c.casesHead}</h2>
+          <span style={CS.myPts}>{c.myPoints}: <strong>{num1(data.mine.points, lang)}</strong>
+            {data.mine.rank ? ` · ${fill(c.rank, { r: data.mine.rank })}` : ""}</span>
+        </div>
+        {data.case_list.map((x) => {
+          const left = data.tries - x.tries_used;
+          const can = open && !x.solved && (x.open || left > 0)
+            && !(data.mode === "team" && !data.team);
+          return (
+            <div key={x.key} style={CS.caseRow} data-contest-case={x.key}
+              data-solved={x.solved ? "1" : "0"}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={CS.caseTitle}>{x.title}</div>
+                <div style={CS.caseMeta}>
+                  {(x.dimensions ?? []).map((d) => (
+                    <span key={d} style={CS.dimChip}><Glyph dim={d} size={12} colour={ACCENT} />
+                      {DIM_SHORT[lang][d]}</span>
+                  ))}
+                  {x.minutes ? <span>{fill(c.minutes, { n: x.minutes })}</span> : null}
+                  <span>{x.solved ? `${c.solved} · ${fill(c.best, { p: num1(x.best, lang) })}`
+                    : left <= 0 && !x.open ? c.noTries
+                    : fill(c.tries, { used: x.tries_used, tries: data.tries })}</span>
+                </div>
+              </div>
+              {x.solved ? (
+                <span style={CS.solvedMark} aria-label={c.solved}><Icon name="check" size={16} /></span>
+              ) : can ? (
+                <button type="button" style={CS.caseBtn} data-action="contest-start"
+                  onClick={() => { window.scrollTo(0, 0);
+                    setRunning({ caseDef: contestCaseDef(x, data), n: 0 }); }}>
+                  {x.open ? c.resume : x.tries_used > 0 ? c.again : c.startTry}
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </section>
+
+      {data.mode === "team" && <TeamBoard rows={data.board} lang={lang} />}
+      <PeopleBoard rows={data.people} lang={lang} />
+    </div>
+  );
+}
+
+/* The contests screen: the list, or one contest with #yarisma/<id>. */
+export function ContestScreen({ lang: hostLang }) {
+  const lang = hostLang ?? "tr";
+  const t = T[lang] ?? T.tr;
+  const c = CT[lang];
+  const fromHash = () => {
+    const m = (window.location.hash || "").match(/^#yarisma\/(\d{1,9})$/);
+    return m ? Number(m[1]) : null;
+  };
+  const [openId, setOpenId] = useState(fromHash);
+  const [list, setList] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const now = useServerClock(list?.now);
+  useEffect(() => {
+    const on = () => setOpenId(fromHash());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  useEffect(() => {
+    if (openId) return;
+    contests.list().then((r) => { setList(r); setFailed(false); }).catch(() => setFailed(true));
+  }, [openId]);
+  const go = (id) => { window.location.hash = id ? `yarisma/${id}` : "yarisma"; };
+  const shown = list?.contests ?? [];
+  const order = { open: 0, upcoming: 1, ended: 2 };
+  const sorted = [...shown].sort((a, b) => (order[a.phase] ?? 3) - (order[b.phase] ?? 3));
+  return (
+    <div lang={lang} style={S.root}>
+      <style>{CSS}{SCENE_CSS}{CONTEST_CSS}</style>
+      <div className="tw contest-wrap" data-screen="contests">
+        {openId ? (
+          <ContestDetail t={t} lang={lang} id={openId} onBack={() => go(null)} />
+        ) : (
+          <>
+            <header style={S.twinHead}>
+              <div>
+                <h1 style={S.h1}>{c.title}</h1>
+                <p style={S.lede}>{c.lede}</p>
+              </div>
+            </header>
+            {failed && <div style={S.errorBox} role="alert">{c.failed}</div>}
+            {!list && !failed && <p style={S.help}>{t.loading}</p>}
+            {list && !sorted.length && <p style={S.body}>{c.none}</p>}
+            <div className="contest-grid">
+              {sorted.map((x) => (
+                <ContestCard key={x.id} contest={x} lang={lang} now={now}
+                  onOpen={() => go(x.id)} />
+              ))}
+            </div>
+            {sorted.length > 0 && <p style={CS.isolated}>{c.isolated}</p>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const CONTEST_CSS = `
+.contest-wrap { max-width: 860px; }
+.contest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px; margin-top: 6px; }
+`;
+
+const CS = {
+  cardBtn: { display: "flex", flexDirection: "column", textAlign: "left", padding: 0,
+             background: CARD, border: `1px solid ${LINE}`, borderRadius: 16, overflow: "hidden",
+             cursor: "pointer", color: TEXT, font: "inherit" },
+  cardBody: { padding: "12px 14px 14px", display: "grid", gap: 8 },
+  cardTop: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  cardTitle: { fontSize: 16.5, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.3 },
+  phase: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase",
+           padding: "3px 8px", borderRadius: 99, background: "var(--fill)", color: MUTED },
+  phase_open: { background: "var(--good-soft)", color: "var(--good-text)" },
+  phase_upcoming: { background: "var(--warn-soft)", color: WARN },
+  phase_ended: { background: "var(--fill)", color: MUTED },
+  modeTag: { fontSize: 12.5, color: MUTED },
+  clock: { display: "inline-flex", alignItems: "baseline", gap: 8, fontSize: 13.5 },
+  clockBig: { fontSize: 15, margin: "0 0 10px" },
+  clockUrgent: { color: ACCENT },
+  clockCap: { color: MUTED },
+  clockDigits: { fontFamily: MONO, fontWeight: 500, letterSpacing: ".02em",
+                 fontVariantNumeric: "tabular-nums" },
+  ended: { fontSize: 13.5, color: MUTED },
+  rules: { fontSize: 13, lineHeight: 1.55, color: "var(--text-2)", margin: "10px 0 12px" },
+  progress: { background: "var(--soft)", border: `1px solid ${LINE}`, borderRadius: 12,
+              padding: "10px 12px", margin: "4px 0 12px" },
+  progressTop: { display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 8,
+                 fontSize: 13.5 },
+  progressName: { fontWeight: 600, minWidth: 0 },
+  progressPct: { fontSize: 15 },
+  progressNums: { fontSize: 12.5, color: MUTED, marginTop: 7, lineHeight: 1.45 },
+  badge: { display: "flex", alignItems: "center", gap: 12, padding: "10px 12px",
+           border: `1px solid ${LINE}`, borderRadius: 12, margin: "0 0 10px" },
+  badgeCap: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase",
+              color: MUTED },
+  badgeName: { fontSize: 15, fontWeight: 700, margin: "2px 0" },
+  badgeWhat: { fontSize: 12.5, color: MUTED, lineHeight: 1.45 },
+  isolated: { fontSize: 12.5, color: MUTED, lineHeight: 1.5, margin: "8px 0 0" },
+  casesHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between",
+               gap: 10, flexWrap: "wrap", marginBottom: 8 },
+  myPts: { fontSize: 13, color: MUTED },
+  caseRow: { display: "flex", alignItems: "center", gap: 12, padding: "12px 0",
+             borderTop: `1px solid ${LINE}` },
+  caseTitle: { fontSize: 15, fontWeight: 600, lineHeight: 1.35 },
+  caseMeta: { display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 12.5, color: MUTED,
+              marginTop: 4, alignItems: "center" },
+  dimChip: { display: "inline-flex", alignItems: "center", gap: 4 },
+  caseBtn: { minHeight: 40, padding: "0 16px", borderRadius: 10, border: "none",
+             background: ACCENT, color: "var(--on-accent)", fontWeight: 700, cursor: "pointer",
+             font: "inherit", flexShrink: 0 },
+  solvedMark: { display: "inline-flex", alignItems: "center", justifyContent: "center",
+                width: 34, height: 34, borderRadius: 99, background: "var(--good-soft)",
+                color: "var(--good-text)", flexShrink: 0 },
+  row: { display: "flex", alignItems: "center", gap: 10, padding: "9px 6px",
+         borderTop: `1px solid ${LINE}`, fontSize: 14 },
+  rowMine: { background: "var(--accent-soft)", borderRadius: 8 },
+  rank: { width: 24, textAlign: "right", fontWeight: 700, color: MUTED,
+          fontVariantNumeric: "tabular-nums", flexShrink: 0 },
+  rowName: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+  mineTag: { marginLeft: 8, fontSize: 11.5, color: ACCENT, fontWeight: 700 },
+  rowBar: { width: "28%", height: 7, borderRadius: 99, background: "var(--fill)",
+            overflow: "hidden", flexShrink: 0 },
+  rowFill: { display: "block", height: "100%", background: ACCENT, borderRadius: 99 },
+  rowNum: { minWidth: 52, textAlign: "right", fontVariantNumeric: "tabular-nums",
+            fontWeight: 600, flexShrink: 0 },
+  tryInfo: { fontSize: 13, color: "var(--text-2)", background: "var(--soft)",
+             border: `1px solid ${LINE}`, borderRadius: 10, padding: "8px 11px",
+             margin: "0 0 12px" },
+  endHead: { fontSize: 22, fontWeight: 800, letterSpacing: "-.01em" },
+  endNums: { display: "flex", gap: 16, flexWrap: "wrap", alignItems: "baseline",
+             fontSize: 15, margin: "8px 0 0" },
+  sceneLine: { fontSize: 13, color: MUTED, margin: "8px 0 0" },
+  tryLine: { fontSize: 15.5, lineHeight: 1.5, margin: "6px 0 0", color: TEXT, fontWeight: 500 },
+  closingWin: { background: "var(--good-soft)", borderColor: "var(--good-line)" },
+  closingCap: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase",
+                color: MUTED },
+  closingHead: { fontSize: 21, fontWeight: 800, letterSpacing: "-.01em", margin: "4px 0 6px",
+                 lineHeight: 1.25 },
+  closingBody: { fontSize: 15, lineHeight: 1.55, margin: 0, color: TEXT },
+  endClosing: { background: "var(--good-soft)", border: "1px solid var(--good-line)",
+                borderRadius: 12, padding: "12px 14px", margin: "12px 0 4px" },
+  lesson: { background: "var(--soft)", border: `1px solid ${LINE}`, borderLeft: `3px solid ${ACCENT}`,
+            borderRadius: 10, padding: "10px 12px", margin: "12px 0 2px" },
+  lessonCap: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase",
+               color: MUTED },
+  lessonText: { fontSize: 14, lineHeight: 1.6, margin: "4px 0 0", color: "var(--text-2)" },
+  secondary: { width: "100%", minHeight: 46, marginTop: 10, borderRadius: 11,
+               border: `1px solid ${LINE}`, background: CARD, color: TEXT, fontWeight: 600,
+               cursor: "pointer", font: "inherit" },
+};
 
 /* --------------------------------- styles --------------------------------- */
 
@@ -5182,6 +5998,12 @@ const CSS = `${THEME_CSS}
 .rose-centre { font-family: ${DISPLAY}; font-size: 21px; font-weight: 700; fill: ${TEXT};
                font-stretch: 112%; }
 .rose-centre-cap { font-family: ${DISPLAY}; font-size: 9.5px; fill: ${MUTED}; }
+.rose-face { transition: opacity .25s ease; }
+.rose-initials { font-family: ${DISPLAY}; font-size: 20px; font-weight: 700; fill: #fff;
+  letter-spacing: -.02em; }
+.rose-level-text { font-family: ${DISPLAY}; font-size: 9.5px; font-weight: 700;
+  fill: var(--on-accent);
+  letter-spacing: .02em; }
 .bead-new { animation: bead 1.5s ease-out 2; transform-box: fill-box; transform-origin: center; }
 @keyframes bead { 0% { transform: scale(1) } 30% { transform: scale(2.2) } 100% { transform: scale(1) } }
 

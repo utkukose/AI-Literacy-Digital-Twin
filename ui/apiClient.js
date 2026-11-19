@@ -133,6 +133,10 @@ export const me = {
   limits: () => call("/me/limits"),
   /* The person's own problem reports and what became of them. */
   reports: () => call("/me/reports"),
+  /* Everything held about the person, as one file (KVKK md. 11). */
+  exportUrl: () => `${BASE}/me/export`,
+  /* Closing one's own account ends every session at once. */
+  close: () => call("/me/close", { method: "POST", body: { confirm: true } }),
 };
 
 export const units = {
@@ -203,6 +207,25 @@ export const cases = {
       body: { step_key: stepKey, submission, confidence,
               ...(nodeId ? { node_id: nodeId } : {}) },
     }),
+};
+
+/* Contests: what is open to this person, and a try at one of their cases,
+   graded step by step as any case is. A contest's answers do not reach the
+   twin. */
+export const contests = {
+  list: () => call("/contests"),
+  get: (id) => call(`/contests/${id}`),
+  start: (id, caseKey, locale) =>
+    call(`/contests/${id}/cases/${encodeURIComponent(caseKey)}/start`,
+         { method: "POST", body: locale ? { locale } : undefined }),
+  submit: (id, attemptId, stepKey, submission) =>
+    call(`/contests/${id}/attempts/${attemptId}/submit`,
+         { method: "POST", body: { step_key: stepKey, submission } }),
+  imageUrl: (id, caseKey, version) =>
+    `${BASE}/contests/${id}/cases/${encodeURIComponent(caseKey)}/image`
+    + `?v=${encodeURIComponent(version)}`,
+  files: (id, attemptId) => call(`/contests/${id}/attempts/${attemptId}/files`),
+  fileUrl: (id, attemptId, fileId) => `${BASE}/contests/${id}/attempts/${attemptId}/files/${fileId}`,
 };
 
 export const news = {

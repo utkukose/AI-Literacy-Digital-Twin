@@ -1,9 +1,11 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Avatar } from "./avatarArt.jsx";
-import { AwardImage } from "./badgeArt.jsx";
+import { AwardImage, awardSrc } from "./badgeArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
 import { THEME_CSS } from "./theme.jsx";
 import { CREDITS } from "./credits.js";
+import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf, sceneWords,
+         tryLine } from "./contestArt.jsx";
 
 /* ---------------------------------------------------------------------------
    YAZEM admin panel.
@@ -28,7 +30,7 @@ import { CREDITS } from "./credits.js";
 const L = {
   tr: {
     app: "YAZEM Yönetim Paneli",
-    tabs: ["Yayın", "Duyurular", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Birimler", "Erişim", "Raporlar"],
+    tabs: ["Yayın", "Duyurular", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
     // publish
     cases: "Vakalar", unregistered: "Yayına alınmamış vakalar", noCases: "Kayıtlı vaka yok",
     noCasesYet: "Henüz yayımlanmış vaka yok. Vaka Yaz ekranında yazılan bir vaka incelemeden "
@@ -395,7 +397,7 @@ const L = {
   },
   en: {
     app: "YAZEM Admin",
-    tabs: ["Publish", "Announcements", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Units", "Access", "Reports"],
+    tabs: ["Publish", "Announcements", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
     cases: "Cases", unregistered: "Unregistered body", noCases: "No registered cases",
     noCasesYet: "No cases published yet. Write one under Write, take it through "
       + "review, and it can be targeted and published here.",
@@ -1127,9 +1129,9 @@ const APP_SUB = {
 
 /* The tabs, in the order of t.tabs. */
 const TAB_KEYS = ["publish", "news", "answers", "review", "people", "reports", "awards",
-                  "units", "access", "stats"];
-const TAB_ICON = ["weekly", "publish", "check", "flag", "person", "bell", "trophy", "unit", "key",
-                  "chart"];
+                  "contests", "units", "access", "stats"];
+const TAB_ICON = ["weekly", "publish", "check", "flag", "person", "bell", "trophy", "target",
+                  "unit", "key", "chart"];
 
 const KIND_ICON = {
   span_select: "target", source_verify: "check", pattern_check: "brief",
@@ -1387,6 +1389,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         {current === "awards" && (
           <Awards t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
+        {current === "contests" && (
+          <Contests t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
+        )}
         {current === "units" && <Units t={t} live={live} offline={offline} reload={reload} />}
         {current === "access" && (
           <div style={S.stack}>
@@ -1406,6 +1411,736 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
     </div>
   );
 }
+
+/* -------------------------------- contests -------------------------------- */
+
+/* Contests: made here, played on the Yarışma screen. A contest's tries are kept
+   apart from the platform's, so nothing here moves the twin. */
+const CL = {
+  tr: {
+    intro: "Yarışmalar belirli bir süre açık kalır. Seçtiğin vakalar, seçtiğin birimlere ve"
+      + " kişilere açılır. Birim yarışmasında aynı birimdeki kişiler bir sahneyi birlikte"
+      + " ilerletir, bireysel yarışmada herkes kendi sahnesini ilerletir. Yarışmadaki cevaplar"
+      + " dijital ikizi, platform puanını ve sıralamayı etkilemez.",
+    list: "Yarışmalar", none: "Henüz yarışma yok.", add: "Yeni yarışma", edit: "Yarışmayı düzenle",
+    new: "Yeni yarışma", results: "Sonuçlar", open: "Aç", close: "Kapat",
+    phase: { draft: "Taslak", cancelled: "İptal edildi", upcoming: "Başlamadı", open: "Sürüyor",
+             ended: "Bitti" },
+    title: "Başlık", titleEn: "Başlık (İngilizce, isteğe bağlı)",
+    story: "Yarışmanın hikâyesi", storyEn: "Hikâye (İngilizce, isteğe bağlı)",
+    storyUse: "Sahnenin hazır metnini kullan",
+    scene: "Sahne", preview: "Önizleme: sahne %{p}",
+    scenes: { rose: "Gül bahçesini yaşatın", sky: "Kampüsün karbonunu azaltın",
+              lake: "Göldeki canlıları besleyin", summit: "Davraz'ın zirvesine tırmanın",
+              lavender: "Lavanta tarlasında arıları besleyin",
+              forest: "Gölcük'e bakan yamaca orman dikin",
+              plain: "Sade: Sahne yok, hareketsiz bir ilerleme halkası" },
+    plainHint: "Sade yarışmada hiçbir şey hareket etmez. Halka hedefe doğru dolar, yarışmanın"
+      + " rozeti varsa halkanın ortasında rozetin resmi durur.",
+    wordsHead: "Yarışmanın mesajları",
+    wordsHint: "Boş bıraktığın her kutu için sahnenin kendi metni gösterilir. Her denemeden sonraki"
+      + " kısa satırlar her zaman sahneden gelir.",
+    win: "Hedefe ulaşılınca", lose: "Hedefe ulaşılamazsa", lesson: "Yarışmanın mesajı",
+    lessonHint: "Kişinin ilk çözümünden sonra ve yarışma bittiğinde gösterilir.",
+    wordsEn: "İngilizce mesajlar (isteğe bağlı)",
+    winEn: "Hedefe ulaşılınca (İngilizce)", loseEn: "Hedefe ulaşılamazsa (İngilizce)",
+    lessonEn: "Yarışmanın mesajı (İngilizce)",
+    seen: "Kişilerin göreceği", afterSolve: "Çözümden sonra", afterMiss: "Çözülemeyince",
+    noLesson: "Sade yarışmanın kendi mesajı yoktur. İstersen yukarıdaki kutuya yazabilirsin.",
+    mode: "Yarışma türü", team: "Birim yarışması", solo: "Bireysel yarışma",
+    depth: "Takım", depth2: "Fakülte, yüksekokul ya da daire başkanlığı", depth3: "Bölüm",
+    starts: "Başlangıç", ends: "Bitiş",
+    roles: "Kimlere açık", role: { student: "Öğrenciler", academic: "Akademisyenler",
+                                   admin_staff: "İdari personel" },
+    units: "Birimler", unitsHint: "Hiç birim seçmezsen yarışma bütün birimlere açılır. Bir"
+      + " birimi seçmek, altındaki bölümleri de kapsar.",
+    unitFind: "Birim ara", cases: "Vakalar", caseFind: "Vaka ara",
+    casesHint: "Ana akışta henüz açılmamış (zamanlanmış) vakalar yarışma için en uygunudur."
+      + " Yayındaki bir vakayı seçersen kişiler onu ana akışta da çözebilir.",
+    status: { live: "Yayında", scheduled: "Zamanlandı", archived: "Arşivde" },
+    chosen: "{n} vaka seçildi", casesN: "{n} vaka",
+    tries: "Vaka başına deneme hakkı", points: "Vakanın puanı (ilk denemede tam çözüm)",
+    cut: "Sonraki her denemede düşüş (%)", goal: "Sahnenin tamamlanması için gereken çözüm (%)",
+    goalHint: "Birimdeki herkes bütün vakaları çözerse %100 olur. %50, olası çözümlerin yarısı"
+      + " demektir.",
+    minTeam: "En küçük takım büyüklüğü",
+    minTeamHint: "Küçük bir birim, bu sayıda kişisi varmış gibi hesaplanır. Böylece iki kişilik"
+      + " bir birim, kalabalık bir fakülteyle aynı hedefi tek başına bitiremez.",
+    popup: "Girişte açılış penceresiyle duyur",
+    badge: "Bu yarışmanın kendi rozeti olsun", badgeName: "Rozetin adı",
+    badgeNameEn: "Rozetin adı (İngilizce, isteğe bağlı)", badgeWhat: "Rozetin açıklaması",
+    badgeWhatEn: "Açıklama (İngilizce, isteğe bağlı)", badgeGroup: "Rozetin grubu",
+    groups: { marks: "Nadir işaret", super: "Süper Madalya", mega: "Mega Madalya",
+              ultra: "Ultra Madalya" },
+    awardTo: "Rozeti kimler kazanır",
+    award: { complete: "Bütün vakaları çözen herkes", top: "Puan sıralamasında ilk N kişi",
+             team_goal: "Sahnesini tamamlayan birimlerde vaka çözen herkes",
+             top_team: "Bitişte en önde olan birimde vaka çözen herkes" },
+    topN: "N", picAfter: "Rozetin resmini yarışmayı kaydettikten sonra ekleyebilirsin.",
+    reach: "Bu ayarlarla yarışma şu an {n} kişiye açık.",
+    save: "Kaydet", saved: "Kaydedildi.", publish: "Yayımla", published: "Yayımlandı.",
+    toDraft: "Taslağa al", cancel: "Yarışmayı iptal et", cancelAsk: "Yarışma iptal edilsin mi?"
+      + " Herkesin ekranından kalkar ve geri açılamaz.", yes: "Evet, iptal et", no: "Vazgeç",
+    remove: "Taslağı sil", settle: "Rozetleri şimdi ver",
+    locked: "Bu yarışmada denemeler başladı. Kuralları değişmez. Metinlerini, rozetini,"
+      + " bitişini, deneme hakkını (artırarak) ve açılış penceresini değiştirebilirsin.",
+    players: "Katılan", triesN: "Deneme", solves: "Çözüm", reachN: "Ulaştığı kişi",
+    caseCol: "Vaka", meanCol: "Ortalama başarı", teamCol: "Birim", sizeCol: "Kişi",
+    progressCol: "İlerleme", personCol: "Kişi", pointsCol: "Puan", solvedCol: "Çözülen",
+    settled: "Rozetler verildi: {date}.", notReady: "Kaydetmeden önce başlık, hikâye, en az bir"
+      + " vaka ve bir kişi grubu seçmelisin.", offline: "Sunucu olmadan kaydedilmez.",
+  },
+  en: {
+    intro: "Contests stay open for a while. The cases you choose open to the units and people you"
+      + " choose. In a unit contest the people of a unit move one scene together, in an"
+      + " individual contest everyone moves their own. Answers in a contest do not change the"
+      + " digital twin, the platform's points or the ranking.",
+    list: "Contests", none: "No contest yet.", add: "New contest", edit: "Edit the contest",
+    new: "New contest", results: "Results", open: "Open", close: "Close",
+    phase: { draft: "Draft", cancelled: "Cancelled", upcoming: "Not started", open: "Running",
+             ended: "Over" },
+    title: "Title", titleEn: "Title (English, optional)",
+    story: "The contest's story", storyEn: "Story (English, optional)",
+    storyUse: "Use the scene's own text",
+    scene: "Scene", preview: "Preview: scene at {p}%",
+    scenes: { rose: "Keep the rose garden alive", sky: "Cut the campus's carbon",
+              lake: "Feed the life in the lake", summit: "Climb to the top of Davraz",
+              lavender: "Feed the bees in the lavender field",
+              forest: "Plant a forest on the slope above Gölcük",
+              plain: "Plain: No scene, a still progress ring" },
+    plainHint: "Nothing moves in a plain contest. The ring fills towards the goal, and the"
+      + " contest's badge, if it has one, sits in its middle.",
+    wordsHead: "The contest's messages",
+    wordsHint: "For every box left empty the scene's own text is shown. The short lines after each"
+      + " try always come from the scene.",
+    win: "When the goal is reached", lose: "When the goal is not reached",
+    lesson: "The contest's message",
+    lessonHint: "Shown after a person's first solve and when the contest ends.",
+    wordsEn: "Messages in English (optional)",
+    winEn: "When the goal is reached (English)", loseEn: "When the goal is not reached (English)",
+    lessonEn: "The contest's message (English)",
+    seen: "What people will see", afterSolve: "After a solve", afterMiss: "After a miss",
+    noLesson: "A plain contest has no message of its own. You can write one in the box above.",
+    mode: "Kind of contest", team: "Unit contest", solo: "Individual contest",
+    depth: "Team", depth2: "Faculty, school or directorate", depth3: "Department",
+    starts: "Starts", ends: "Ends",
+    roles: "Open to", role: { student: "Students", academic: "Academics",
+                              admin_staff: "Administrative staff" },
+    units: "Units", unitsHint: "With no unit chosen the contest opens to every unit. A unit"
+      + " chosen takes in the departments under it.",
+    unitFind: "Find a unit", cases: "Cases", caseFind: "Find a case",
+    casesHint: "Cases the platform has not opened yet (scheduled) suit a contest best. A live"
+      + " case can also be solved on the platform itself.",
+    status: { live: "Live", scheduled: "Scheduled", archived: "Archived" },
+    chosen: "{n} cases chosen", casesN: "{n} cases",
+    tries: "Tries per case", points: "A case's points (full solve at the first try)",
+    cut: "Less for each later try (%)", goal: "Solves a scene needs to be complete (%)",
+    goalHint: "100% is everyone in the unit solving every case. 50% is half of the solves"
+      + " possible.",
+    minTeam: "Smallest team size",
+    minTeamHint: "A small unit is counted as if it had this many people, so a unit of two cannot"
+      + " finish on its own a goal meant for a large faculty.",
+    popup: "Announce it with a window at sign-in",
+    badge: "Give this contest a badge of its own", badgeName: "The badge's name",
+    badgeNameEn: "The badge's name (English, optional)", badgeWhat: "What the badge is for",
+    badgeWhatEn: "Description (English, optional)", badgeGroup: "The badge's group",
+    groups: { marks: "Rare mark", super: "Super Medal", mega: "Mega Medal", ultra: "Ultra Medal" },
+    awardTo: "Who earns the badge",
+    award: { complete: "Everyone who solves every case", top: "The first N people by points",
+             team_goal: "Everyone who solves a case for a unit whose scene is complete",
+             top_team: "Everyone who solves a case for the unit ahead at the end" },
+    topN: "N", picAfter: "The badge's picture can be added once the contest is saved.",
+    reach: "With these settings the contest is open to {n} people now.",
+    save: "Save", saved: "Saved.", publish: "Publish", published: "Published.",
+    toDraft: "Back to draft", cancel: "Cancel the contest", cancelAsk: "Cancel the contest? It"
+      + " leaves everyone's screen and cannot be opened again.", yes: "Yes, cancel it",
+    no: "Keep it", remove: "Remove the draft", settle: "Give the badges now",
+    locked: "Tries have begun in this contest, so its rules stay as they are. Its texts, its"
+      + " badge, its end, its tries (upwards) and its greeting window can still change.",
+    players: "Taking part", triesN: "Tries", solves: "Solves", reachN: "Open to",
+    caseCol: "Case", meanCol: "Mean score", teamCol: "Unit", sizeCol: "People",
+    progressCol: "Progress", personCol: "Person", pointsCol: "Points", solvedCol: "Solved",
+    settled: "Badges given: {date}.", notReady: "Before saving, give a title, a story, at least"
+      + " one case and one group of people.", offline: "Nothing is saved without a server.",
+  },
+};
+
+const contestApi = {
+  list: () => call("/admin/contests"),
+  get: (id) => call(`/admin/contests/${id}`),
+  add: (body) => call("/admin/contests", { method: "POST", body }),
+  edit: (id, body) => call(`/admin/contests/${id}`, { method: "PUT", body }),
+  state: (id, state) => call(`/admin/contests/${id}/state`, { method: "POST", body: { state } }),
+  settle: (id) => call(`/admin/contests/${id}/settle`, { method: "POST" }),
+  remove: (id) => call(`/admin/contests/${id}`, { method: "DELETE" }),
+  reach: (body) => call("/admin/contests/reach", { method: "POST", body }),
+};
+
+/* A moment as the browser's date and time field shows it, in local time. */
+function contestLocalInput(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function contestForm(lang, from) {
+  const later = (days) => new Date(Date.now() + days * 86400000).toISOString();
+  const words = (SCENE_TEXT[lang] ?? SCENE_TEXT.tr).rose;
+  if (!from) {
+    return {
+      id: null, title_tr: "", title_en: "", story_tr: words.story, story_en: "",
+      scene: "rose", mode: "team", starts_at: contestLocalInput(later(1)), ends_at: contestLocalInput(later(15)),
+      roles: ["student", "academic", "admin_staff"], unit_ids: [], team_depth: 2, tries: 3,
+      points: 100, retry_cut: 25, goal: 50, min_team: 5, popup: true, case_ids: [],
+      award_to: "team_goal", award_top: 10, badgeOn: true,
+      badge: { name_tr: "", name_en: "", what_tr: "", what_en: "", category: "super" },
+      win_tr: "", win_en: "", lose_tr: "", lose_en: "", lesson_tr: "", lesson_en: "",
+    };
+  }
+  return {
+    id: from.id, title_tr: from.title_tr, title_en: from.title_en ?? "",
+    story_tr: from.story_tr, story_en: from.story_en ?? "", scene: from.scene, mode: from.mode,
+    starts_at: contestLocalInput(from.starts_at), ends_at: contestLocalInput(from.ends_at),
+    roles: from.roles, unit_ids: from.unit_ids, team_depth: from.team_depth, tries: from.tries,
+    points: from.points, retry_cut: Math.round(from.retry_cut * 100),
+    goal: Math.round(from.goal * 100), min_team: from.min_team, popup: from.popup,
+    case_ids: from.cases.map((c) => c.id), award_to: from.award_to, award_top: from.award_top,
+    badgeOn: Boolean(from.award),
+    badge: from.award ? { name_tr: from.award.name_tr, name_en: from.award.name_en ?? "",
+                          what_tr: from.award.what_tr, what_en: from.award.what_en ?? "",
+                          category: from.award.category }
+      : { name_tr: "", name_en: "", what_tr: "", what_en: "", category: "super" },
+    win_tr: from.win_tr ?? "", win_en: from.win_en ?? "", lose_tr: from.lose_tr ?? "",
+    lose_en: from.lose_en ?? "", lesson_tr: from.lesson_tr ?? "", lesson_en: from.lesson_en ?? "",
+  };
+}
+
+function contestBody(f) {
+  const opt = (s) => (s && s.trim() ? s.trim() : null);
+  return {
+    title_tr: f.title_tr.trim(), title_en: opt(f.title_en), story_tr: f.story_tr.trim(),
+    story_en: opt(f.story_en), scene: f.scene, mode: f.mode,
+    starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString(),
+    roles: f.roles, unit_ids: f.unit_ids, team_depth: Number(f.team_depth),
+    tries: Number(f.tries), points: Number(f.points), retry_cut: Number(f.retry_cut) / 100,
+    goal: Number(f.goal) / 100, min_team: Number(f.min_team), popup: f.popup,
+    case_ids: f.case_ids, award_to: f.award_to, award_top: Number(f.award_top),
+    badge: f.badgeOn ? { name_tr: f.badge.name_tr.trim(), name_en: opt(f.badge.name_en),
+                         what_tr: f.badge.what_tr.trim(), what_en: opt(f.badge.what_en),
+                         category: f.badge.category } : null,
+    win_tr: opt(f.win_tr), win_en: opt(f.win_en), lose_tr: opt(f.lose_tr),
+    lose_en: opt(f.lose_en), lesson_tr: opt(f.lesson_tr), lesson_en: opt(f.lesson_en),
+  };
+}
+
+function Contests({ t, lang, narrow, live, offline }) {
+  const c = CL[lang] ?? CL.tr;
+  const [data, setData] = useState(null);
+  const [form, setForm] = useState(null);           // the contest being written
+  const [view, setView] = useState(null);           // the saved contest, as the server has it
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [error, setError] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [reach, setReach] = useState(null);
+  const [preview, setPreview] = useState(60);
+  const [unitFind, setUnitFind] = useState("");
+  const [caseFind, setCaseFind] = useState("");
+
+  const load = React.useCallback(async () => {
+    if (offline) { setData({ contests: [], can_write: true }); return; }
+    try { setData(await contestApi.list()); } catch (e) { setError(e.message); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+  const canWrite = data?.can_write ?? live.who.can_write;
+
+  const openOne = async (id) => {
+    setError(null); setFlash(null);
+    try {
+      const v = await contestApi.get(id);
+      setView(v); setForm(contestForm(lang, v)); window.scrollTo(0, 0);
+    } catch (e) { setError(e.message); }
+  };
+  const startNew = () => { setView(null); setForm(contestForm(lang, null)); setFlash(null);
+                           setError(null); };
+  const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setFlash(null); };
+  const setBadge = (patch) => set({ badge: { ...form.badge, ...patch } });
+
+  /* How many people the settings being written reach, asked again as they change. */
+  const reachKey = form ? `${form.mode}|${form.roles.join(",")}|${form.unit_ids.join(",")}` : "";
+  useEffect(() => {
+    if (!form || offline) return undefined;
+    const id = setTimeout(() => {
+      contestApi.reach({ roles: form.roles, unit_ids: form.unit_ids, mode: form.mode })
+        .then((r) => setReach(r.reach)).catch(() => setReach(null));
+    }, 350);
+    return () => clearTimeout(id);
+  }, [reachKey]);
+
+  const ready = form && form.title_tr.trim().length >= 3 && form.story_tr.trim().length >= 10
+    && form.case_ids.length > 0 && form.roles.length > 0
+    && (!form.badgeOn || (form.badge.name_tr.trim().length >= 2
+                          && form.badge.what_tr.trim().length >= 5));
+
+  const save = async () => {
+    if (offline) { setFlash({ ok: false, text: c.offline }); return; }
+    if (!ready) { setFlash({ ok: false, text: c.notReady }); return; }
+    setBusy(true); setError(null); setFlash(null);
+    try {
+      const body = contestBody(form);
+      const out = form.id ? await contestApi.edit(form.id, body) : await contestApi.add(body);
+      setView(out); setForm(contestForm(lang, out));
+      setFlash({ ok: true, text: c.saved });
+      load();
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+  const changeState = async (state) => {
+    if (offline || !form?.id) return;
+    setBusy(true); setError(null); setFlash(null); setAsking(false);
+    try {
+      const out = await contestApi.state(form.id, state);
+      setView(out); setForm(contestForm(lang, out));
+      setFlash({ ok: true, text: state === "published" ? c.published : c.saved });
+      load();
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+  const settle = async () => {
+    setBusy(true); setError(null);
+    try { const out = await contestApi.settle(form.id); setView(out); load(); }
+    catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    setBusy(true); setError(null);
+    try { await contestApi.remove(form.id); setForm(null); setView(null); load(); }
+    catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+
+  const units = (live.units ?? []).filter((u) => u.depth > 0)
+    .filter((u) => !unitFind.trim()
+      || u.name.toLocaleLowerCase("tr").includes(unitFind.trim().toLocaleLowerCase("tr")));
+  const cases = (live.cases ?? []).filter((x) => !caseFind.trim()
+    || `${x.key} ${x.title}`.toLocaleLowerCase("tr").includes(caseFind.trim().toLocaleLowerCase("tr")));
+  const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const locked = Boolean(view?.locked);
+  const awardChoices = form?.mode === "solo" ? ["complete", "top"]
+    : ["team_goal", "top_team", "complete", "top"];
+
+  return (
+    <div style={S.stack} data-panel="contests">
+      <section style={S.card}><p style={{ ...S.note, margin: 0 }}>{c.intro}</p></section>
+      <style>{SCENE_CSS}</style>
+
+      <section style={S.card} data-panel="contest-list">
+        <div style={{ ...S.cardHead, display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <span>{c.list}</span>
+          {canWrite && (
+            <button type="button" style={S.smallGhost} onClick={startNew} data-action="contest-new">
+              {c.add}</button>
+          )}
+        </div>
+        {!data?.contests?.length && <p style={S.hint}>{c.none}</p>}
+        {(data?.contests ?? []).map((x) => (
+          <div key={x.id} style={CA.row} data-contest-row={x.id} data-phase={x.phase}>
+            <div style={{ width: 88, flexShrink: 0 }}>
+              <ContestScene scene={x.scene} progress={0.7} pulse={1} id={`al${x.id}`} />
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 600 }}>{x.title}</div>
+              <div style={S.hint}>
+                {c.phase[x.phase]} · {x.mode === "team" ? c.team : c.solo} · {c.casesN.replace("{n}", x.cases)}
+                {" · "}{c.players}: {x.players} · {c.solves}: {x.solves}
+              </div>
+            </div>
+            <button type="button" style={S.smallGhost} onClick={() => openOne(x.id)}
+              data-action="contest-open">{c.open}</button>
+          </div>
+        ))}
+      </section>
+
+      {error && <div style={S.errline} role="alert">{error}</div>}
+      {flash && <div style={flash.ok ? CA.ok : S.errline} role="status">{flash.text}</div>}
+
+      {form && (
+        <div style={{ ...S.split, gridTemplateColumns: narrow ? "1fr" : "minmax(0, 3fr) minmax(0, 2fr)" }}>
+          <section style={S.card} data-panel="contest-form">
+            <div style={S.cardHead}>{form.id ? c.edit : c.new}</div>
+            {locked && <p style={S.note}>{c.locked}</p>}
+            <label style={S.newsField}><span style={S.fieldCap}>{c.title}</span>
+              <input value={form.title_tr} maxLength={80} data-field="contest-title"
+                onChange={(e) => set({ title_tr: e.target.value })}
+                style={{ ...S.input, width: "100%" }} /></label>
+            <label style={S.newsField}><span style={S.fieldCap}>{c.titleEn}</span>
+              <input value={form.title_en} maxLength={80}
+                onChange={(e) => set({ title_en: e.target.value })}
+                style={{ ...S.input, width: "100%" }} /></label>
+
+            <label style={S.newsField}><span style={S.fieldCap}>{c.scene}</span>
+              <select value={form.scene} data-field="contest-scene" style={{ ...S.select, marginTop: 0 }}
+                onChange={(e) => set({ scene: e.target.value })}>
+                {SCENE_KEYS.map((k) => <option key={k} value={k}>{c.scenes[k]}</option>)}
+              </select></label>
+            {form.scene === "plain" && <p style={{ ...S.hint, marginTop: 0 }}>{c.plainHint}</p>}
+            <label style={S.newsField}><span style={S.fieldCap}>{c.story}</span>
+              <textarea value={form.story_tr} rows={3} maxLength={600} data-field="contest-story"
+                onChange={(e) => set({ story_tr: e.target.value })}
+                style={{ ...S.textarea, minHeight: 72 }} /></label>
+            <div style={S.actions}>
+              <button type="button" style={S.smallGhost} data-action="contest-story"
+                onClick={() => set({ story_tr: SCENE_TEXT.tr[form.scene].story,
+                                     story_en: SCENE_TEXT.en[form.scene].story })}>
+                {c.storyUse}</button>
+            </div>
+            <label style={S.newsField}><span style={S.fieldCap}>{c.storyEn}</span>
+              <textarea value={form.story_en} rows={2} maxLength={600}
+                onChange={(e) => set({ story_en: e.target.value })}
+                style={{ ...S.textarea, minHeight: 56 }} /></label>
+
+            <div style={CA.wordsBox} data-panel="contest-words">
+              <div style={{ ...S.fieldCap, fontWeight: 700 }}>{c.wordsHead}</div>
+              <p style={{ ...S.hint, marginTop: 2 }}>{c.wordsHint}</p>
+              {[["win", 400, 2], ["lose", 400, 2], ["lesson", 600, 3]].map(([k, most, rows]) => (
+                <label key={k} style={S.newsField}><span style={S.fieldCap}>{c[k]}</span>
+                  <textarea value={form[`${k}_tr`]} rows={rows} maxLength={most}
+                    data-field={`contest-${k}`}
+                    placeholder={(k === "lesson" ? lessonOf(form.scene, "tr")
+                      : closingWords(form.scene, k, "tr").body) ?? ""}
+                    onChange={(e) => set({ [`${k}_tr`]: e.target.value })}
+                    style={{ ...S.textarea, minHeight: rows * 26 }} />
+                  {k === "lesson" && <span style={S.hint}>{c.lessonHint}</span>}
+                </label>
+              ))}
+              <details style={{ marginTop: 6 }}>
+                <summary style={{ ...S.hint, cursor: "pointer" }}>{c.wordsEn}</summary>
+                {[["win", 400, 2], ["lose", 400, 2], ["lesson", 600, 3]].map(([k, most, rows]) => (
+                  <label key={k} style={S.newsField}><span style={S.fieldCap}>{c[`${k}En`]}</span>
+                    <textarea value={form[`${k}_en`]} rows={rows} maxLength={most}
+                      placeholder={(k === "lesson" ? lessonOf(form.scene, "en")
+                        : closingWords(form.scene, k, "en").body) ?? ""}
+                      onChange={(e) => set({ [`${k}_en`]: e.target.value })}
+                      style={{ ...S.textarea, minHeight: rows * 26 }} />
+                  </label>
+                ))}
+              </details>
+            </div>
+
+            <div style={S.newsField}><span style={S.fieldCap}>{c.mode}</span>
+              <div style={CA.choices}>
+                {["team", "solo"].map((m) => (
+                  <label key={m} style={CA.choice}>
+                    <input type="radio" name="contest-mode" checked={form.mode === m}
+                      disabled={locked} data-field={`contest-mode-${m}`}
+                      onChange={() => set({ mode: m, award_to: m === "solo" ? "complete" : "team_goal" })} />
+                    {m === "team" ? c.team : c.solo}
+                  </label>
+                ))}
+              </div>
+            </div>
+            {form.mode === "team" && (
+              <label style={S.newsField}><span style={S.fieldCap}>{c.depth}</span>
+                <select value={form.team_depth} disabled={locked} style={{ ...S.select, marginTop: 0 }}
+                  onChange={(e) => set({ team_depth: Number(e.target.value) })}>
+                  <option value={2}>{c.depth2}</option><option value={3}>{c.depth3}</option>
+                </select></label>
+            )}
+            <div style={S.newsDates}>
+              <label style={S.newsField}><span style={S.fieldCap}>{c.starts}</span>
+                <input type="datetime-local" value={form.starts_at} disabled={locked}
+                  data-field="contest-starts" onChange={(e) => set({ starts_at: e.target.value })}
+                  style={{ ...S.input, width: "100%", minWidth: 0 }} /></label>
+              <label style={S.newsField}><span style={S.fieldCap}>{c.ends}</span>
+                <input type="datetime-local" value={form.ends_at} data-field="contest-ends"
+                  onChange={(e) => set({ ends_at: e.target.value })}
+                  style={{ ...S.input, width: "100%", minWidth: 0 }} /></label>
+            </div>
+
+            <div style={S.newsField}><span style={S.fieldCap}>{c.roles}</span>
+              <div style={CA.choices}>
+                {["student", "academic", "admin_staff"].map((r) => (
+                  <label key={r} style={CA.choice}>
+                    <input type="checkbox" checked={form.roles.includes(r)} disabled={locked}
+                      data-field={`contest-role-${r}`}
+                      onChange={() => set({ roles: toggle(form.roles, r) })} />{c.role[r]}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div style={S.newsField}><span style={S.fieldCap}>{c.units}</span>
+              <p style={{ ...S.hint, marginTop: 0 }}>{c.unitsHint}</p>
+              <input value={unitFind} onChange={(e) => setUnitFind(e.target.value)}
+                placeholder={c.unitFind} style={{ ...S.input, width: "100%" }} />
+              <div style={CA.pickList} data-list="contest-units">
+                {units.map((u) => (
+                  <label key={u.id} style={{ ...CA.pick, paddingLeft: 6 + (u.depth - 1) * 16 }}>
+                    <input type="checkbox" checked={form.unit_ids.includes(u.id)} disabled={locked}
+                      onChange={() => set({ unit_ids: toggle(form.unit_ids, u.id) })} />
+                    {u.name}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div style={S.newsField}><span style={S.fieldCap}>{c.cases}</span>
+              <p style={{ ...S.hint, marginTop: 0 }}>{c.casesHint}</p>
+              <input value={caseFind} onChange={(e) => setCaseFind(e.target.value)}
+                placeholder={c.caseFind} style={{ ...S.input, width: "100%" }} />
+              <div style={CA.pickList} data-list="contest-cases">
+                {cases.map((x) => (
+                  <label key={x.key} style={CA.pick}>
+                    <input type="checkbox" checked={form.case_ids.includes(x.id)} disabled={locked}
+                      data-case={x.key}
+                      onChange={() => set({ case_ids: toggle(form.case_ids, x.id) })} />
+                    <span style={{ minWidth: 0, flex: 1 }}>{x.title}</span>
+                    <span style={{ ...CA.status, ...(x.status === "live" ? CA.statusLive : null) }}>
+                      {c.status[x.status] ?? x.status}</span>
+                  </label>
+                ))}
+              </div>
+              <p style={S.hint}>{c.chosen.replace("{n}", form.case_ids.length)}</p>
+            </div>
+
+            <div style={CA.numbers}>
+              {[["tries", 1, 10], ["points", 10, 1000], ["retry_cut", 0, 90]].map(([k, lo, hi]) => (
+                <label key={k} style={S.newsField}>
+                  <span style={S.fieldCap}>{c[k === "retry_cut" ? "cut" : k]}</span>
+                  <input type="number" min={lo} max={hi} value={form[k]} data-field={`contest-${k}`}
+                    disabled={locked && k !== "tries"}
+                    onChange={(e) => set({ [k]: e.target.value })}
+                    style={{ ...S.input, width: "100%", minWidth: 0 }} />
+                </label>
+              ))}
+            </div>
+            {form.mode === "team" && (
+              <div style={CA.numbers}>
+                <label style={S.newsField}><span style={S.fieldCap}>{c.goal}</span>
+                  <input type="number" min={5} max={100} value={form.goal} disabled={locked}
+                    data-field="contest-goal" onChange={(e) => set({ goal: e.target.value })}
+                    style={{ ...S.input, width: "100%", minWidth: 0 }} /></label>
+                <label style={S.newsField}><span style={S.fieldCap}>{c.minTeam}</span>
+                  <input type="number" min={1} max={1000} value={form.min_team} disabled={locked}
+                    onChange={(e) => set({ min_team: e.target.value })}
+                    style={{ ...S.input, width: "100%", minWidth: 0 }} /></label>
+              </div>
+            )}
+            {form.mode === "team" && <p style={S.hint}>{c.goalHint} {c.minTeamHint}</p>}
+
+            <label style={{ ...S.newsField, display: "flex", alignItems: "center", gap: 8 }}>
+              <input type="checkbox" checked={form.popup} onChange={(e) => set({ popup: e.target.checked })} />
+              <span style={S.fieldCap}>{c.popup}</span></label>
+
+            <label style={{ ...S.newsField, display: "flex", alignItems: "center", gap: 8 }}>
+              <input type="checkbox" checked={form.badgeOn} data-field="contest-badge-on"
+                onChange={(e) => set({ badgeOn: e.target.checked })} />
+              <span style={S.fieldCap}>{c.badge}</span></label>
+            {form.badgeOn && (
+              <div style={CA.badgeBox}>
+                <div style={S.newsDates}>
+                  <label style={S.newsField}><span style={S.fieldCap}>{c.badgeName}</span>
+                    <input value={form.badge.name_tr} maxLength={60} data-field="contest-badge-name"
+                      onChange={(e) => setBadge({ name_tr: e.target.value })}
+                      style={{ ...S.input, width: "100%", minWidth: 0 }} /></label>
+                  <label style={S.newsField}><span style={S.fieldCap}>{c.badgeNameEn}</span>
+                    <input value={form.badge.name_en} maxLength={60}
+                      onChange={(e) => setBadge({ name_en: e.target.value })}
+                      style={{ ...S.input, width: "100%", minWidth: 0 }} /></label>
+                </div>
+                <label style={S.newsField}><span style={S.fieldCap}>{c.badgeWhat}</span>
+                  <textarea value={form.badge.what_tr} rows={2} maxLength={300}
+                    data-field="contest-badge-what"
+                    onChange={(e) => setBadge({ what_tr: e.target.value })}
+                    style={{ ...S.textarea, minHeight: 52 }} /></label>
+                <label style={S.newsField}><span style={S.fieldCap}>{c.badgeWhatEn}</span>
+                  <textarea value={form.badge.what_en} rows={2} maxLength={300}
+                    onChange={(e) => setBadge({ what_en: e.target.value })}
+                    style={{ ...S.textarea, minHeight: 52 }} /></label>
+                <label style={S.newsField}><span style={S.fieldCap}>{c.badgeGroup}</span>
+                  <select value={form.badge.category} style={{ ...S.select, marginTop: 0 }}
+                    onChange={(e) => setBadge({ category: e.target.value })}>
+                    {["super", "mega", "ultra", "marks"].map((g) => (
+                      <option key={g} value={g}>{c.groups[g]}</option>))}
+                  </select></label>
+                <label style={S.newsField}><span style={S.fieldCap}>{c.awardTo}</span>
+                  <select value={form.award_to} disabled={locked} data-field="contest-award-to"
+                    style={{ ...S.select, marginTop: 0 }}
+                    onChange={(e) => set({ award_to: e.target.value })}>
+                    {awardChoices.map((k) => <option key={k} value={k}>{c.award[k]}</option>)}
+                  </select></label>
+                {form.award_to === "top" && (
+                  <label style={S.newsField}><span style={S.fieldCap}>{c.topN}</span>
+                    <input type="number" min={1} max={500} value={form.award_top}
+                      onChange={(e) => set({ award_top: e.target.value })}
+                      style={{ ...S.input, width: 120, minWidth: 0 }} /></label>
+                )}
+                {view?.award ? (
+                  <AwardPicture t={t} award={view.award} offline={offline}
+                    reload={() => openOne(view.id)} />
+                ) : <p style={S.hint}>{c.picAfter}</p>}
+              </div>
+            )}
+
+            {reach != null && <p style={S.hint} data-reach={reach}>{c.reach.replace("{n}", reach)}</p>}
+
+            {canWrite && (
+              <div style={S.actions}>
+                <button type="button" style={{ ...S.primary, ...(busy || !ready ? S.disabled : null) }}
+                  disabled={busy} onClick={save} data-action="contest-save">{c.save}</button>
+                {view && view.state === "draft" && (
+                  <button type="button" style={S.ghost} disabled={busy}
+                    onClick={() => changeState("published")} data-action="contest-publish">
+                    {c.publish}</button>
+                )}
+                {view && view.state === "published" && !view.locked && (
+                  <button type="button" style={S.ghost} disabled={busy}
+                    onClick={() => changeState("draft")}>{c.toDraft}</button>
+                )}
+                {view && view.state === "draft" && !view.locked && (
+                  <button type="button" style={S.ghost} disabled={busy} onClick={remove}>
+                    {c.remove}</button>
+                )}
+                {view && view.state !== "cancelled" && view.state !== "draft" && (
+                  asking ? (
+                    <span style={CA.ask}>{c.cancelAsk}
+                      <button type="button" style={S.smallGhost} onClick={() => changeState("cancelled")}
+                        data-action="contest-cancel-yes">{c.yes}</button>
+                      <button type="button" style={S.smallGhost} onClick={() => setAsking(false)}>
+                        {c.no}</button>
+                    </span>
+                  ) : (
+                    <button type="button" style={S.ghost} disabled={busy}
+                      onClick={() => setAsking(true)} data-action="contest-cancel">{c.cancel}</button>
+                  )
+                )}
+              </div>
+            )}
+          </section>
+
+          <div style={S.stack}>
+            <section style={S.card} data-panel="contest-preview">
+              <ContestScene scene={form.scene} progress={preview / 100} pulse={1}
+                team={form.mode === "team"} id="adm-preview" lang={lang}
+                centre={form.scene === "plain" && form.badgeOn && view?.award
+                  ? awardSrc(view.award) : null} />
+              <label style={S.newsField}>
+                <span style={S.fieldCap}>{c.preview.replace("{p}", preview)}</span>
+                <input type="range" min={0} max={100} value={preview}
+                  onChange={(e) => setPreview(Number(e.target.value))} />
+              </label>
+              <p style={S.hint}>{sceneWords(form.scene, preview / 100, 1, lang)}</p>
+            </section>
+            <ContestWordsPreview c={c} lang={lang} form={form} />
+            {view && <ContestResults c={c} lang={lang} view={view} canWrite={canWrite}
+              busy={busy} onSettle={settle} />}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* What people will read: a line after a solve and after a miss, the closing
+   messages and the contest's message, as the form stands. */
+function ContestWordsPreview({ c, lang, form }) {
+  const own = { win: form[`win_${lang}`] || form.win_tr, lose: form[`lose_${lang}`] || form.lose_tr,
+                lesson: form[`lesson_${lang}`] || form.lesson_tr };
+  const win = closingWords(form.scene, "win", lang, own);
+  const lose = closingWords(form.scene, "lose", lang, own);
+  return (
+    <section style={S.card} data-panel="contest-words-preview">
+      <div style={S.cardHead}>{c.seen}</div>
+      <div style={CA.said}><span style={S.fieldCap}>{c.afterSolve}</span>
+        <p style={CA.saidText}>{tryLine(form.scene, true, 0, lang)}</p></div>
+      <div style={CA.said}><span style={S.fieldCap}>{c.afterMiss}</span>
+        <p style={CA.saidText}>{tryLine(form.scene, false, 0, lang)}</p></div>
+      <div style={CA.said}><span style={S.fieldCap}>{c.win}</span>
+        <p style={CA.saidText}><strong style={{ display: "block" }}>{win.head}</strong>{win.body}</p></div>
+      <div style={CA.said}><span style={S.fieldCap}>{c.lose}</span>
+        <p style={CA.saidText}><strong style={{ display: "block" }}>{lose.head}</strong>{lose.body}</p></div>
+      <div style={CA.said}><span style={S.fieldCap}>{c.lesson}</span>
+        <p style={CA.saidText} data-preview-lesson>{win.lesson ?? c.noLesson}</p></div>
+    </section>
+  );
+}
+
+function ContestResults({ c, lang, view, canWrite, busy, onSettle }) {
+  const pctText = (x) => `${lang === "tr" ? "%" : ""}${Math.round((x ?? 0) * 100)}${lang === "tr" ? "" : "%"}`;
+  return (
+    <section style={S.card} data-panel="contest-results">
+      <div style={S.cardHead}>{c.results} · {c.phase[view.phase]}</div>
+      <div style={CA.stats}>
+        {[[c.reachN, view.reach], [c.players, view.players], [c.triesN, view.tries_finished],
+          [c.solves, view.solves]].map(([k, v]) => (
+          <div key={k} style={CA.stat}><div style={CA.statNum}>{v}</div><div style={S.hint}>{k}</div></div>
+        ))}
+      </div>
+      <table style={S.table}>
+        <thead><tr><th style={S.th}>{c.caseCol}</th><th style={S.th}>{c.solves}</th>
+          <th style={S.th}>{c.meanCol}</th></tr></thead>
+        <tbody>{view.cases.map((x) => (
+          <tr key={x.id}><td style={S.td}>{x.title}</td><td style={S.td}>{x.solved}</td>
+            <td style={S.td}>{x.mean == null ? "—" : pctText(x.mean)}</td></tr>))}</tbody>
+      </table>
+      {view.mode === "team" && view.teams.length > 0 && (
+        <table style={S.table}>
+          <thead><tr><th style={S.th}>#</th><th style={S.th}>{c.teamCol}</th>
+            <th style={S.th}>{c.sizeCol}</th><th style={S.th}>{c.solves}</th>
+            <th style={S.th}>{c.progressCol}</th></tr></thead>
+          <tbody>{view.teams.slice(0, 30).map((x) => (
+            <tr key={x.unit_id}><td style={S.td}>{x.rank}</td><td style={S.td}>{x.name}</td>
+              <td style={S.td}>{x.size}</td><td style={S.td}>{x.solves}/{x.needed}</td>
+              <td style={S.td}>{pctText(x.progress)}</td></tr>))}</tbody>
+        </table>
+      )}
+      {view.people.length > 0 && (
+        <table style={S.table}>
+          <thead><tr><th style={S.th}>#</th><th style={S.th}>{c.personCol}</th>
+            <th style={S.th}>{c.pointsCol}</th><th style={S.th}>{c.solvedCol}</th></tr></thead>
+          <tbody>{view.people.map((x, i) => (
+            <tr key={i}><td style={S.td}>{x.rank}</td><td style={S.td}>{x.username ?? "—"}</td>
+              <td style={S.td}>{x.points}</td><td style={S.td}>{x.solved}</td></tr>))}</tbody>
+        </table>
+      )}
+      {view.settled_at && (
+        <p style={S.hint}>{c.settled.replace("{date}", new Date(view.settled_at).toLocaleString(
+          lang === "tr" ? "tr-TR" : "en-GB"))}</p>
+      )}
+      {canWrite && view.phase === "ended" && !view.settled_at && (
+        <div style={S.actions}>
+          <button type="button" style={S.ghost} disabled={busy} onClick={onSettle}
+            data-action="contest-settle">{c.settle}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const CA = {
+  row: { display: "flex", alignItems: "center", gap: 12, padding: "10px 0",
+         borderTop: `1px solid ${LINE}` },
+  ok: { fontSize: 13.5, color: "var(--good-text)", background: "var(--good-soft)",
+        border: "1px solid var(--good-line)", borderRadius: 9, padding: "8px 12px" },
+  choices: { display: "flex", flexWrap: "wrap", gap: "6px 18px" },
+  choice: { display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14 },
+  pickList: { maxHeight: 220, overflowY: "auto", border: `1px solid ${LINE}`, borderRadius: 9,
+              padding: 4, marginTop: 6 },
+  pick: { display: "flex", alignItems: "center", gap: 8, padding: "6px 6px", fontSize: 13.5,
+          borderBottom: `1px solid ${LINE}` },
+  status: { fontSize: 11, color: MUTED, border: `1px solid ${LINE}`, borderRadius: 99,
+            padding: "1px 7px", flexShrink: 0 },
+  statusLive: { color: "var(--warn-text)", borderColor: "var(--warn-line)" },
+  numbers: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 },
+  badgeBox: { border: `1px solid ${LINE}`, borderRadius: 10, padding: "4px 12px 12px",
+              marginTop: 8 },
+  ask: { display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13.5 },
+  stats: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8,
+           marginBottom: 8 },
+  stat: { background: "var(--soft)", borderRadius: 9, padding: "8px 10px" },
+  statNum: { fontSize: 19, fontWeight: 700 },
+  wordsBox: { border: `1px solid ${LINE}`, borderRadius: 10, padding: "8px 12px 10px",
+              margin: "10px 0 4px" },
+  said: { padding: "7px 0", borderTop: `1px solid ${LINE}` },
+  saidText: { fontSize: 13.5, lineHeight: 1.5, margin: "3px 0 0" },
+};
 
 /* --------------------------------- publish -------------------------------- */
 

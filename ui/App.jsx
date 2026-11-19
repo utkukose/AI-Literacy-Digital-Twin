@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
 
-import StudentApp, { ProfileScreen, SuspendedNotice } from "./StudentApp.jsx";
+import StudentApp, { ContestScreen, ProfileScreen, SuspendedNotice } from "./StudentApp.jsx";
 import CampusPlan from "./CampusPlan.jsx";
 import AdminPanel from "./AdminPanel.jsx";
 import CaseEditor from "./CaseEditor.jsx";
 import Board from "./Board.jsx";
 import About from "./About.jsx";
 import { Avatar } from "./avatarArt.jsx";
+import { AwardImage, awardSrc } from "./badgeArt.jsx";
+import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, timeLeft } from "./contestArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
 import { THEME_CSS, ThemeSwitch, THEME_PREFS } from "./theme.jsx";
 import { darkness, sunPosition } from "./campusSky.js";
@@ -155,6 +157,9 @@ const NAV = [
     hash: "kampus" },
   { key: "board", icon: "🏅", tr: "Sıralama", en: "Ranking", needs: null,
     hash: "siralama" },
+  // Shown while a contest is open to the person, about to open or just over.
+  { key: "contest", icon: "🏆", tr: "Yarışma", en: "Contest", needs: "contests",
+    hash: "yarisma" },
   { key: "write", icon: "✍️", tr: "Vaka Yaz", en: "Write", needs: "author",
     hash: "vaka-yaz" },
   // Open before signing in as well, from the sign-in page.
@@ -465,6 +470,14 @@ export default function App() {
           await get("/admin/units/tree");
           roles.admin = true;
         } catch { /* not an administrator */ }
+        let open = [];
+        try {
+          const r = await get("/contests");
+          open = r?.contests ?? [];
+          roles.contestsNow = r?.now ?? null;
+        } catch { /* an older server, or none for this person */ }
+        roles.contestList = open;
+        roles.contests = open.length > 0;
         // The account's pick wins; without one the browser decides, and the
         // account follows it.
         const shown = openingLang(me);
@@ -705,6 +718,7 @@ export default function App() {
           <CampusPlan key={lang} lang={lang} onLang={chooseLang} embedded themePref={themePref} />
         )}
         {current === "board" && <Board key={lang} lang={lang} onLang={chooseLang} embedded />}
+        {current === "contest" && <ContestScreen key={lang} lang={lang} />}
         {current === "profile" && (
           <ProfileScreen lang={lang} onLang={chooseLang} onChanged={refreshMe} onSignOut={signOut}
             themePref={themePref} onTheme={setThemePref} />
@@ -716,6 +730,189 @@ export default function App() {
 
       {/* Carried once, by the shell, for every screen. */}
       <div style={S.footWrap}><Colophon lang={lang} /></div>
+
+      {current !== "contest" && (
+        <ContestGreeting lang={lang} list={who.contestList} serverNow={who.contestsNow}
+          onOpen={(id) => { window.location.hash = `yarisma/${id}`; window.scrollTo(0, 0); }} />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   The window a running contest greets a person with when they arrive: its
+   scene, the time left, the tries and the badge. It comes once in a visit for
+   each contest; this browser's session keeps which ones it has shown.
+   --------------------------------------------------------------------------- */
+
+const G = {
+  tr: { head: "Yarışma sürüyor", go: "Yarışmaya git", later: "Daha sonra",
+        left: "Bitmesine", day: "gün",
+        rules: "{cases} vaka · Her vaka için {tries} deneme hakkı · Tam çözüm {points} puan",
+        team: "Birim yarışması", solo: "Bireysel yarışma", badge: "Rozet",
+        note: "Yarışmadaki cevapların dijital ikizini ve platform puanını etkilemez.",
+        closed: "Yarışma bitti", still: "Yarışma sürüyor", lesson: "Bu yarışmanın mesajı",
+        results: "Sonuçları gör", close: "Kapat" },
+  en: { head: "A contest is running", go: "Go to the contest", later: "Later",
+        left: "Ends in", day: "d",
+        rules: "{cases} cases · {tries} tries per case · A full solve is worth {points} points",
+        team: "Unit contest", solo: "Individual contest", badge: "Badge",
+        note: "Your answers in a contest do not change your digital twin or your platform points.",
+        closed: "The contest is over", still: "The contest goes on",
+        lesson: "What this contest is about", results: "See the results", close: "Close" },
+};
+
+const SEEN_KEY = "yazem.contest.greeted";
+
+function greeted() {
+  try { return JSON.parse(sessionStorage.getItem(SEEN_KEY) || "[]"); } catch { return []; }
+}
+
+function markGreeted(id) {
+  try { sessionStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...greeted(), id])])); }
+  catch { /* the window may come again */ }
+}
+
+/* How a contest ended for this person is told once, in this browser; the
+   window may come again on another device. */
+const CLOSED_KEY = "yazem.contest.closing";
+
+function closingsSeen() {
+  try { return JSON.parse(localStorage.getItem(CLOSED_KEY) || "[]"); } catch { return []; }
+}
+
+function markClosingSeen(tag) {
+  try {
+    localStorage.setItem(CLOSED_KEY, JSON.stringify([...new Set([...closingsSeen(), tag])].slice(-60)));
+  } catch { /* the window may come again */ }
+}
+
+/* The windows a person meets on arrival, one after another: first how the
+   contests they took part in went (their scene complete, or the contest over),
+   then the contest running now. */
+function ContestGreeting({ lang, list, serverNow, onOpen }) {
+  const [queue, setQueue] = useState(() => {
+    const seen = greeted();
+    const told = closingsSeen();
+    const closings = (list ?? []).filter((c) => c.result && !told.includes(`${c.id}:${c.result}`));
+    const open = (list ?? []).find((c) => c.phase === "open" && c.popup && !seen.includes(c.id)
+      && !closings.some((x) => x.id === c.id));
+    return [...closings.map((c) => ({ kind: "closing", c })),
+            ...(open ? [{ kind: "open", c: open }] : [])];
+  });
+  const item = queue[0] ?? null;
+  const next = () => {
+    if (item?.kind === "open") markGreeted(item.c.id);
+    if (item?.kind === "closing") markClosingSeen(`${item.c.id}:${item.c.result}`);
+    setQueue((q) => q.slice(1));
+  };
+  if (!item) return null;
+  return item.kind === "closing"
+    ? <ContestClosingWindow key={`c${item.c.id}`} lang={lang} shown={item.c} onClose={next}
+        onOpen={onOpen} />
+    : <ContestOpenWindow key={`o${item.c.id}`} lang={lang} shown={item.c} serverNow={serverNow}
+        onClose={next} onOpen={onOpen} />;
+}
+
+/* A plain contest's ring carries its badge. */
+const ringCentre = (c) => (c.scene === "plain" && c.award
+  ? { centre: awardSrc(c.award), centreDim: !c.award.held } : {});
+
+function useEscape(close) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+}
+
+function ContestClosingWindow({ lang, shown, onClose, onOpen }) {
+  const w = G[lang] ?? G.tr;
+  useEscape(onClose);
+  const words = closingWords(shown.scene, shown.result, lang, shown.words);
+  const win = shown.result === "win";
+  return (
+    <div style={S.greetBack} role="presentation" onClick={onClose} data-panel="contest-greeting"
+      data-kind="closing" data-result={shown.result}>
+      <style>{SCENE_CSS}</style>
+      <div style={S.greet} role="dialog" aria-modal="true" aria-labelledby="closing-title"
+        onClick={(e) => e.stopPropagation()}>
+        <ContestScene scene={shown.scene} progress={shown.stage?.progress ?? 0}
+          pulse={win ? 1 : shown.stage?.pulse ?? 1} team={shown.mode === "team"} id="closing"
+          label={words.head} lang={lang} style={{ borderRadius: "14px 14px 0 0" }}
+          {...ringCentre(shown)} />
+        <div style={S.greetBody}>
+          <div style={S.greetCap}>{shown.phase === "ended" ? w.closed : w.still} · {shown.title}</div>
+          <h2 id="closing-title" style={{ ...S.greetTitle, color: win ? "var(--good-text)" : TEXT }}>
+            {words.head}</h2>
+          <p style={S.greetStory}>{words.body}</p>
+          {words.lesson && (
+            <div style={S.greetLesson}>
+              <div style={S.greetLessonCap}>{w.lesson}</div>
+              <p style={S.greetLessonText}>{words.lesson}</p>
+            </div>
+          )}
+          <div style={S.greetActions}>
+            <button type="button" style={S.greetGo} data-action="closing-go" autoFocus
+              onClick={() => { onClose(); onOpen(shown.id); }}>{w.results}</button>
+            <button type="button" style={S.greetLater} data-action="closing-close"
+              onClick={onClose}>{w.close}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContestOpenWindow({ lang, shown, serverNow, onClose, onOpen }) {
+  const w = G[lang] ?? G.tr;
+  const offset = serverNow ? Date.parse(serverNow) - Date.now() : 0;
+  const [now, setNow] = useState(() => Date.now() + offset);
+  const close = onClose;
+  useEscape(onClose);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now() + offset), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const left = timeLeft(Date.parse(shown.ends_at) - now);
+  const two = (n) => String(n).padStart(2, "0");
+  const clock = `${left.d > 0 ? `${left.d} ${w.day} ` : ""}${two(left.h)}:${two(left.m)}:${two(left.s)}`;
+  const words = (SCENE_TEXT[lang] ?? SCENE_TEXT.tr)[shown.scene];
+  const rules = w.rules.replace("{cases}", shown.cases).replace("{tries}", shown.tries)
+    .replace("{points}", shown.points);
+  return (
+    <div style={S.greetBack} role="presentation" onClick={close} data-panel="contest-greeting">
+      <style>{SCENE_CSS}</style>
+      <div style={S.greet} role="dialog" aria-modal="true" aria-labelledby="greet-title"
+        onClick={(e) => e.stopPropagation()}>
+        <ContestScene scene={shown.scene} progress={shown.stage?.progress ?? 0}
+          pulse={shown.stage?.pulse ?? 1} team={shown.mode === "team"} id="greet"
+          label={words?.name} lang={lang} style={{ borderRadius: "14px 14px 0 0" }}
+          {...ringCentre(shown)} />
+        <div style={S.greetBody}>
+          <div style={S.greetCap}>{w.head} · {shown.mode === "team" ? w.team : w.solo}</div>
+          <h2 id="greet-title" style={S.greetTitle}>{shown.title}</h2>
+          <div style={S.greetClock} role="timer" data-countdown>
+            <span style={{ color: MUTED }}>{w.left}</span>
+            <strong style={S.greetDigits}>{clock}</strong>
+          </div>
+          <p style={S.greetStory}>{shown.story}</p>
+          <p style={S.greetRules}>{rules}</p>
+          {shown.award && (
+            <div style={S.greetBadge}>
+              <AwardImage award={shown.award} size={40} alt="" />
+              <span><span style={{ color: MUTED }}>{w.badge}: </span>{shown.award.name}</span>
+            </div>
+          )}
+          <p style={S.greetNote}>{w.note}</p>
+          <div style={S.greetActions}>
+            <button type="button" style={S.greetGo} data-action="greet-go" autoFocus
+              onClick={() => { close(); onOpen(shown.id); }}>{w.go}</button>
+            <button type="button" style={S.greetLater} data-action="greet-later"
+              onClick={close}>{w.later}</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -750,6 +947,37 @@ button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
 `;
 
 const S = {
+  greetBack: { position: "fixed", inset: 0, zIndex: 60, background: "rgba(16,18,22,.55)",
+               display: "grid", placeItems: "center", padding: 16, overflowY: "auto" },
+  greet: { width: "min(100%, 460px)", background: CARD, color: TEXT, borderRadius: 16,
+           boxShadow: "0 24px 60px rgba(0,0,0,.35)", overflow: "hidden" },
+  greetBody: { padding: "14px 18px 18px" },
+  greetCap: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase",
+              color: ACCENT },
+  greetTitle: { margin: "6px 0 8px", fontSize: 21, fontWeight: 700, letterSpacing: "-.015em",
+                lineHeight: 1.25 },
+  greetClock: { display: "flex", alignItems: "baseline", gap: 8, fontSize: 14, marginBottom: 8 },
+  greetDigits: { fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontSize: 17,
+                 fontVariantNumeric: "tabular-nums" },
+  greetStory: { fontSize: 14, lineHeight: 1.55, margin: "0 0 8px" },
+  greetRules: { fontSize: 12.5, lineHeight: 1.5, color: MUTED, margin: "0 0 10px" },
+  greetBadge: { display: "flex", alignItems: "center", gap: 10, fontSize: 13.5,
+                border: `1px solid ${LINE}`, borderRadius: 10, padding: "8px 10px",
+                margin: "0 0 10px" },
+  greetNote: { fontSize: 12, color: MUTED, margin: "0 0 14px", lineHeight: 1.5 },
+  greetLesson: { background: "var(--soft)", border: "1px solid var(--line)",
+                 borderLeft: `3px solid ${ACCENT}`, borderRadius: 10, padding: "9px 11px",
+                 margin: "4px 0 14px" },
+  greetLessonCap: { fontSize: 11, fontWeight: 700, letterSpacing: ".05em",
+                    textTransform: "uppercase", color: MUTED },
+  greetLessonText: { fontSize: 13.5, lineHeight: 1.55, margin: "3px 0 0", color: "var(--text-2)" },
+  greetActions: { display: "grid", gap: 8 },
+  greetGo: { minHeight: 46, borderRadius: 11, border: "none", background: ACCENT,
+             color: "var(--on-accent)", fontWeight: 700, fontSize: 15, cursor: "pointer",
+             fontFamily: "inherit" },
+  greetLater: { minHeight: 42, borderRadius: 11, border: `1px solid ${LINE}`, background: CARD,
+                color: TEXT, fontWeight: 600, fontSize: 14, cursor: "pointer",
+                fontFamily: "inherit" },
   /* Quiet on purpose: the marks identify the system and stay in the
      background of every screen they sit on. */
   colophon: { display: "grid", gap: 7, justifyItems: "center", textAlign: "center",

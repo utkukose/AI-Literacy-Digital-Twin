@@ -896,7 +896,7 @@ const AREA_SHORT = {
         privacy: "Privacy", manipulation: "Manipulation", op_security: "Security",
         boundaries: "Limits" },
 };
-const RR = { size: 320, c: 160, core: 22, max: 108, label: 138 };
+const RR = { size: 320, c: 160, core: 28, max: 108, label: 138 };
 const RSECT = (Math.PI * 2) / ROSE_AREAS.length;
 const RGAP = 0.035;
 const sig = (z) => (z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)));
@@ -948,7 +948,8 @@ function CampusRose({ areas, mine, lang, people, C, today }) {
   const by = Object.fromEntries((areas ?? []).map((a) => [a.dimension, a]));
   return (
     <svg viewBox={`0 0 ${RR.size} ${RR.size}`} style={S.rose} role="img"
-      aria-label={ROSE_AREAS.map((d) => AREA_SHORT[lang][d]).join(", ")}>
+      aria-label={`${ROSE_AREAS.map((d) => AREA_SHORT[lang][d]).join(", ")}; `
+        + (lang === "tr" ? `${count} kişi` : `${count} people`)}>
       <circle cx={RR.c} cy={RR.c} r={rFor(0.5)} fill="none" stroke={C.line}
         strokeDasharray="1 4" strokeLinecap="round" />
       <circle cx={RR.c} cy={RR.c} r={RR.max} fill="none" stroke={C.line} />
@@ -986,12 +987,13 @@ function CampusRose({ areas, mine, lang, people, C, today }) {
           </g>
         );
       })}
-      <circle cx={RR.c} cy={RR.c} r={RR.core - 2} fill={C.card} stroke={C.line} />
-      <text x={RR.c} y={RR.c + 1} textAnchor="middle"
-        style={{ ...SVGT.roseCentre, fontSize: count.length > 5 ? 11.5 : 14 }}>{count}</text>
-      <text x={RR.c} y={RR.c + 12} textAnchor="middle" style={SVGT.roseCentreCap}>
-        {lang === "tr" ? "kişi" : "people"}
-      </text>
+      {/* The university's seal at the centre of the campus's rose. It is red on
+          white, so it keeps a white plate after dark as well. */}
+      <circle cx={RR.c} cy={RR.c} r={RR.core - 1.5} fill="#FFFFFF" stroke={C.line}
+        data-rose-seal />
+      <image href={LOGO_SDU} x={RR.c - (RR.core - 3.5)} y={RR.c - (RR.core - 3.5)}
+        width={2 * (RR.core - 3.5)} height={2 * (RR.core - 3.5)}
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true" />
     </svg>
   );
 }
@@ -2204,17 +2206,27 @@ const labelFor = (test) => {
 const WEST_LABEL = labelFor((n) => n <= 31);
 const EAST_LABEL = labelFor((n) => n > 31);
 
+/* A figure counts up from zero the first time it has a value. After that it
+   moves from what it shows to its new value, so a figure the time bar changes
+   day after day grows or falls from where it stood. */
 function useCountUp(target, ms = 900) {
   const [n, setN] = useState(0);
+  const shown = useRef(0);
+  const begun = useRef(false);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setN(target); return;
+    const from = shown.current;
+    const span = begun.current ? Math.min(ms, 320) : ms;
+    if (target !== 0) begun.current = true;
+    if (from === target || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      shown.current = target; setN(target); return undefined;
     }
     let raf, start;
     const step = (ts) => {
       start ??= ts;
-      const k = Math.min(1, (ts - start) / ms);
-      setN(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      const k = Math.min(1, (ts - start) / span);
+      const v = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+      shown.current = v;
+      setN(v);
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -3378,7 +3390,7 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                 <span style={S.mono}>{PLACES.length + DISTRICTS.length} {t.of}</span>
               </div>
               <div style={S.figs}>
-                <div><div style={S.fig}>{shownReg}</div><div style={S.figCap}>{t.registered}</div></div>
+                <div><div style={S.fig} data-registered>{shownReg}</div><div style={S.figCap}>{t.registered}</div></div>
                 <div>
                   <div style={{ ...S.fig, color: "var(--ink)" }}>{shownAct}</div>
                   <div style={S.figCap}>{windowLabel(t)}</div>

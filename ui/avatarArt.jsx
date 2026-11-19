@@ -74,6 +74,11 @@ function toneOf(label) {
   return AVATAR_TONES[h % AVATAR_TONES.length];
 }
 
+/* The colour behind a person's initials, for pictures drawn in SVG. */
+export function avatarTone(label) {
+  return toneOf(label);
+}
+
 /* The picture over the initials: if the picture cannot be loaded it is hidden
    and the initials show through. */
 export function Avatar({ code, label, size = 36, style }) {
