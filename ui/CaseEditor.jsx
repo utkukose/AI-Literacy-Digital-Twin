@@ -340,7 +340,7 @@ const DIMENSIONS = [
   ["manipulation", "Manipülasyon Direnci", "Manipulation Resistance"],
   ["verification", "Doğrulama ve Halüsinasyon Tespiti", "Verification and Hallucination Detection"],
   ["privacy", "Veri Mahremiyeti", "Data Privacy"],
-  ["prompt_design", "Görev ve İstem Tasarımı", "Task and Prompt Design"],
+  ["prompt_design", "Görev ve Prompt Tasarımı", "Task and Prompt Design"],
   ["integrity", "Atıf ve Akademik Dürüstlük", "Citation and Academic Integrity"],
   ["boundaries", "Sınır ve Yanlılık Bilinci", "Limits and Bias Awareness"],
 ];

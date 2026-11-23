@@ -98,7 +98,7 @@ const TIER_INK = ["var(--line-strong)", "var(--text-2)", "var(--text-2)", ACCENT
 export const DIMS = [
   { key: "verification",  tr: "Doğrulama",        en: "Verification",   glyph: "lens" },
   { key: "privacy",       tr: "Mahremiyet",       en: "Privacy",        glyph: "keyhole" },
-  { key: "prompt_design", tr: "İstem Tasarımı",   en: "Prompt Design",  glyph: "brief" },
+  { key: "prompt_design", tr: "Prompt Tasarımı",  en: "Prompt Design",  glyph: "brief" },
   { key: "integrity",     tr: "Atıf",             en: "Citation",       glyph: "cite" },
   { key: "manipulation",  tr: "Manipülasyon",     en: "Manipulation",   glyph: "level" },
   { key: "op_security",   tr: "Kurumsal Güvenlik",en: "Institutional",  glyph: "lock" },

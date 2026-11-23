@@ -214,7 +214,7 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   title     = {{AI Literacy Digital Twin: A Case-Based AI Literacy Platform with Personal and Campus Digital Twins}},
   year      = {2026},
   month     = nov,
-  version   = {1.2.0},
+  version   = {1.2.1},
   publisher = {GitHub},
   url       = {https://github.com/utkukose/AI-Literacy-Digital-Twin}
 }
@@ -293,7 +293,7 @@ Yapay zekâ okuryazarlığı tek bir beceriden ibaret değildir, birbirinden far
 
 | Alan | Kapsamı |
 |---|---|
-| Görev ve İstem Tasarımı | Görevi, bağlamı ve beklenen çıktıyı açık biçimde tarif etmek. |
+| Görev ve Prompt (İstem) Tasarımı | Görevi, bağlamı ve beklenen çıktıyı açık biçimde tarif etmek. |
 | Doğrulama ve Halüsinasyon Tespiti | Uydurma bilgiyi ve uydurma kaynağı fark etmek, bir iddiayı başka kaynaklarla sınamak. |
 | Atıf ve Akademik Dürüstlük | Kaynak göstermek, yapay zekâ kullanımını beyan etmek ve yazarlığı korumak. |
 | Veri Mahremiyeti | Kişisel ya da hassas bir veriyi bir yapay zekâ aracıyla paylaşmadan önce durup düşünmek. |

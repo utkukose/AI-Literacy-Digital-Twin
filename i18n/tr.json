@@ -32,7 +32,7 @@
     "not_set": "Birim seçilmedi"
   },
   "dimension": {
-    "prompt_design": "Görev ve İstem Tasarımı",
+    "prompt_design": "Görev ve Prompt Tasarımı",
     "verification": "Doğrulama ve Halüsinasyon Tespiti",
     "integrity": "Atıf ve Akademik Dürüstlük",
     "privacy": "Veri Mahremiyeti",

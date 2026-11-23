@@ -188,7 +188,7 @@ const T = {
         "Veri Mahremiyeti",
         "Kişisel ya da hassas bir veriyi bir yapay zekâ aracıyla paylaşmadan önce durup düşünmek.",
       ],
-      prompt_design: ["Görev ve İstem Tasarımı", "Görevi, bağlamı ve beklenen çıktıyı açık biçimde tarif etmek."],
+      prompt_design: ["Görev ve Prompt (İstem) Tasarımı", "Görevi, bağlamı ve beklenen çıktıyı açık biçimde tarif etmek."],
       integrity: [
         "Atıf ve Akademik Dürüstlük",
         "Kaynak göstermek, yapay zekâ kullanımını beyan etmek ve yazarlığı korumak.",
@@ -220,7 +220,7 @@ const T = {
     tiers1: "Yedi alanın her birinin ayrı bir seviyesi vardır: Temel, Sağlam ve Usta. Bir alanın seviyesi, o alanda orta zorluktaki bir adımı doğru çözme olasılığına ve o alanda cevaplanan adım sayısına bakar. Adım sayısı koşulu, az sayıda cevaba dayanan bir tahminin seviye kazandırmasını önler. Bir alan Temel seviyeye ulaştığında o alanın amblemi rozette renklenir.",
     tierNames: ["Temel", "Sağlam", "Usta"],
     tierNeed: "En az %{p} ve o alanda {n} adım",
-    areaShort: { prompt_design: "Görev ve İstem Tasarımı", verification: "Doğrulama ve Halüsinasyon Tespiti",
+    areaShort: { prompt_design: "Görev ve Prompt Tasarımı", verification: "Doğrulama ve Halüsinasyon Tespiti",
                  integrity: "Atıf ve Akademik Dürüstlük", privacy: "Veri Mahremiyeti",
                  manipulation: "Manipülasyon Direnci", op_security: "Kurumsal Bilgi Güvenliği",
                  boundaries: "Sınır ve Yanlılık Bilinci" },

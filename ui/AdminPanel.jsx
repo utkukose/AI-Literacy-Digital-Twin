@@ -119,7 +119,7 @@ const L = {
     awAnswers: "En az kaç cevapta", awPoints: "Puan",
     awTiers: ["Temel", "Sağlam", "Usta"],
     awLevels: { 2: "Uygulayıcı", 3: "Denetleyen", 4: "Yetkin", 5: "Rehber" },
-    awDims: { prompt_design: "Görev ve İstem Tasarımı", verification: "Doğrulama ve Halüsinasyon Tespiti",
+    awDims: { prompt_design: "Görev ve Prompt Tasarımı", verification: "Doğrulama ve Halüsinasyon Tespiti",
               integrity: "Atıf ve Akademik Dürüstlük", privacy: "Veri Mahremiyeti",
               manipulation: "Manipülasyon Direnci", op_security: "Kurumsal Bilgi Güvenliği",
               boundaries: "Sınır ve Yanlılık Bilinci" },
@@ -208,7 +208,7 @@ const L = {
     belowThreshold: "{n} birim, 10 kişilik eşiğin altında kaldığı için gösterilmiyor.",
     weakest: "En zayıf alanlar", weakestHint: "Haftanın vakası buradan seçilir.",
     dims: {
-      prompt_design: "Görev ve İstem Tasarımı", verification: "Doğrulama",
+      prompt_design: "Görev ve Prompt Tasarımı", verification: "Doğrulama",
       integrity: "Atıf ve Dürüstlük", privacy: "Veri Mahremiyeti",
       manipulation: "Manipülasyon Direnci", op_security: "Kurumsal Güvenlik",
       boundaries: "Sınır ve Yanlılık",

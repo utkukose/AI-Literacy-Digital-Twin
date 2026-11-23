@@ -798,7 +798,7 @@ function useMyTwin(skip = false) {
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 const AREA = {
-  tr: { verification: "Doğrulama", privacy: "Mahremiyet", prompt_design: "İstem Tasarımı",
+  tr: { verification: "Doğrulama", privacy: "Mahremiyet", prompt_design: "Prompt Tasarımı",
         integrity: "Atıf ve Dürüstlük", manipulation: "Manipülasyon Direnci",
         op_security: "Kurumsal Güvenlik", boundaries: "Sınır ve Yanlılık" },
   en: { verification: "Verification", privacy: "Privacy", prompt_design: "Prompt Design",
@@ -889,7 +889,7 @@ function useUnitAwareness(unitId, from = "") {
 const ROSE_AREAS = ["prompt_design", "verification", "integrity", "privacy",
                     "manipulation", "op_security", "boundaries"];
 const AREA_SHORT = {
-  tr: { prompt_design: "İstem", verification: "Doğrulama", integrity: "Atıf",
+  tr: { prompt_design: "Prompt", verification: "Doğrulama", integrity: "Atıf",
         privacy: "Mahremiyet", manipulation: "Manipülasyon", op_security: "Güvenlik",
         boundaries: "Sınırlar" },
   en: { prompt_design: "Prompt", verification: "Verify", integrity: "Integrity",

@@ -61,7 +61,7 @@ const STRINGS = {
     offline: "Sunucuya ulaşılamadı. Gördüğün sıralama örnektir.",
     levelNames: ["Başlangıç", "Uygulayıcı", "Denetleyen", "Yetkin", "Rehber"],
     tiers: ["", "Temel", "Sağlam", "Usta"],
-    areaNames: { verification: "Doğrulama", privacy: "Mahremiyet", prompt_design: "İstem",
+    areaNames: { verification: "Doğrulama", privacy: "Mahremiyet", prompt_design: "Prompt",
                  integrity: "Atıf", manipulation: "Manipülasyon", op_security: "Güvenlik",
                  boundaries: "Sınırlar" },
     roles: { student: "Öğrenci", academic: "Akademik", admin_staff: "İdari" },

@@ -644,7 +644,7 @@ const T = {
 
 const DIM_LABEL = {
   tr: {
-    prompt_design: "Görev ve İstem Tasarımı",
+    prompt_design: "Görev ve Prompt Tasarımı",
     verification: "Doğrulama ve Halüsinasyon Tespiti",
     integrity: "Atıf ve Akademik Dürüstlük",
     privacy: "Veri Mahremiyeti",
@@ -663,8 +663,12 @@ const DIM_LABEL = {
   },
 };
 
+/* The area list on the first screen is where most people meet the word "prompt"
+ * for the first time, so the Turkish label explains it once there. */
+const AREA_INTRO = { tr: { prompt_design: "Görev ve Prompt (İstem) Tasarımı" }, en: {} };
+
 const DIM_SHORT = {
-  tr: { prompt_design: "İstem", verification: "Doğrulama", integrity: "Atıf",
+  tr: { prompt_design: "Prompt", verification: "Doğrulama", integrity: "Atıf",
         privacy: "Mahremiyet", manipulation: "Manipülasyon", op_security: "Güvenlik",
         boundaries: "Sınırlar" },
   en: { prompt_design: "Prompt", verification: "Verify", integrity: "Integrity",
@@ -1869,7 +1873,7 @@ function AreaList({ t, lang, model, selected, onSelect }) {
             style={{ ...S.areaRow, ...(on ? S.areaRowOn : null) }}>
             <Glyph dim={d} size={18} colour={on ? ACCENT : MUTED} />
             <span style={S.areaName}>
-              <span style={S.areaLabel}>{DIM_LABEL[lang][d]}</span>
+              <span style={S.areaLabel}>{AREA_INTRO[lang]?.[d] ?? DIM_LABEL[lang][d]}</span>
               <span style={S.areaSub}>
                 {m.n ? fill(plural(t, "answersN", m.n), { n: m.n }) : t.noAnswersYet}
               </span>
@@ -3695,7 +3699,7 @@ function CaseLanguages({ t, lang }) {
 const BADGE_DIMS = [
   { key: "verification",  tr: "Doğrulama",        en: "Verification",   glyph: "lens" },
   { key: "privacy",       tr: "Mahremiyet",       en: "Privacy",        glyph: "keyhole" },
-  { key: "prompt_design", tr: "İstem Tasarımı",   en: "Prompt Design",  glyph: "brief" },
+  { key: "prompt_design", tr: "Prompt Tasarımı",  en: "Prompt Design",  glyph: "brief" },
   { key: "integrity",     tr: "Atıf",             en: "Citation",       glyph: "cite" },
   { key: "manipulation",  tr: "Manipülasyon",     en: "Manipulation",   glyph: "level" },
   { key: "op_security",   tr: "Kurumsal Güvenlik",en: "Institutional",  glyph: "lock" },
