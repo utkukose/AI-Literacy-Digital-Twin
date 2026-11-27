@@ -99,8 +99,8 @@ const T = {
     useLede: "Bu rehber platformun ekranlarını ve sekmelerini görsellerle tanıtır. Görseller örnek verilerle hazırlanmıştır. Cevaplarından yetkinliğinin nasıl ölçüldüğünü merak edersen “Nasıl çalışır” bölümüne bakabilirsin.",
     useOpen: "Görseli büyük aç",
     use: [
-      ["giris", "Giriş yapmak", [
-        "Üniversite e-posta adresini yaz ve “Kod gönder” düğmesine bas. E-postana gelen altı haneli kodu gir. Parola gerekmez.",
+      ["giris", "Sisteme giriş", [
+        "Üniversite e-posta adresini yaz ve “Kod gönder” düğmesine bas. E-postana gelen altı haneli kodu yazıp “Doğrula” düğmesine ya da Enter tuşuna bas. Parola gerekmez.",
         "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır."]],
       ["sekmeler", "Sekmeler", [
         "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama ve Hakkında. Sana açık bir yarışma varsa Yarışma sekmesi de belirir.",
@@ -117,7 +117,7 @@ const T = {
       ["vakalar", "Vakalar", [
         "Vakalar sekmesinin üstünde ikizinin senin için seçtiği vaka ve neden seçildiği yer alır. Yarım bıraktığın bir vaka listenin en üstünde durur.",
         "Listeden istediğin vakayı açabilirsin. Türkçe ve İngilizce sürümü olan bir vakanın dilini vakanın açılış ekranında seçersin."]],
-      ["adim", "Bir adımı cevaplamak", [
+      ["adim", "Adımların cevaplanması", [
         "Her adımda önce cevabını ver. Adım güven soruyorsa bu cevaptan ne kadar emin olduğunu %50 ile %90 arasında seç. Sonra “Gönder” düğmesine bas.",
         "Sonucu ve kısa açıklamayı gördükten sonra “Devam” düğmesiyle sonraki adıma geçersin. Bir hata görürsen “Sorun bildir” bağlantısını kullanabilirsin."]],
       ["son", "Vakanın sonu", [
@@ -182,28 +182,28 @@ const T = {
     areaText: {
       verification: [
         "Doğrulama ve Halüsinasyon Tespiti",
-        "Uydurma bilgiyi ve uydurma kaynağı fark etmek, bir iddiayı başka kaynaklarla sınamak.",
+        "Uydurma bilginin ve uydurma kaynağın fark edilmesi, bir iddianın başka kaynaklarla sınanması.",
       ],
       privacy: [
         "Veri Mahremiyeti",
-        "Kişisel ya da hassas bir veriyi bir yapay zekâ aracıyla paylaşmadan önce durup düşünmek.",
+        "Kişisel ya da hassas bir verinin bir yapay zekâ aracıyla paylaşılmadan önce özenle değerlendirilmesi.",
       ],
-      prompt_design: ["Görev ve Prompt (İstem) Tasarımı", "Görevi, bağlamı ve beklenen çıktıyı açık biçimde tarif etmek."],
+      prompt_design: ["Görev ve Prompt (İstem) Tasarımı", "Görevin, bağlamın ve beklenen çıktının açık biçimde tarif edilmesi."],
       integrity: [
         "Atıf ve Akademik Dürüstlük",
-        "Kaynak göstermek, yapay zekâ kullanımını beyan etmek ve yazarlığı korumak.",
+        "Kaynak gösterilmesi, yapay zekâ kullanımının beyan edilmesi ve yazarlığın korunması.",
       ],
       manipulation: [
         "Manipülasyon Direnci",
-        "Sahte ses ve görüntüleri, ikna amacıyla kurgulanmış içerikleri tanımak.",
+        "Sahte ses ve görüntülerin, ikna amacıyla kurgulanmış içeriklerin tanınması.",
       ],
       op_security: [
         "Kurumsal Bilgi Güvenliği",
-        "Kurum hesaplarını ve üçüncü taraf araçları doğru kullanmak, bir güvenlik olayını bildirmek.",
+        "Kurum hesaplarının ve üçüncü taraf araçların doğru kullanılması, bir güvenlik olayının bildirilmesi.",
       ],
       boundaries: [
         "Sınır ve Yanlılık Bilinci",
-        "Yanlılığı fark etmek, modellerin sınırlarını ve yapay zekânın kullanılmaması gereken durumları bilmek.",
+        "Yanlılığın fark edilmesi, modellerin sınırlarının ve yapay zekânın kullanılmaması gereken durumların bilinmesi.",
       ],
     },
     areas2: "Her vaka kampüste yaşanabilecek gerçekçi bir durumu anlatır ve genellikle üç adımdan oluşur. Adımlarda bir metindeki sorunlu ifadeleri işaretlemek, künyelerin gerçek olup olmadığına karar vermek, bir metni belirli kurallara uyacak biçimde yeniden yazmak, gerekçeli bir seçim yapmak ya da birbirini izleyen kararlar vermek gerekir. Vakaların birden fazla çeşidi bulunmaktadır. Çeşitler arasında doğru karar değişmez, yalnızca adlar ve sayılar farklıdır. Kullanıcının hangi çeşidi göreceği, platformun ona verdiği ve kim olduğunu göstermeyen takma kimlikten türetilen bir sayıyla belirlenir.",
@@ -214,7 +214,7 @@ const T = {
     levelNames: ["Başlangıç", "Uygulayıcı", "Denetleyen", "Yetkin", "Rehber"],
     levelWord: "Seviye",
     levelStart: "Platformu kullanan herkes bu seviyeden başlar.",
-    levelAreas: "{k} alanda en az %{p}", levelCases: "{n} vaka bitirmek",
+    levelAreas: "{k} alanda en az %{p}", levelCases: "{n} vakanın bitirilmesi",
     levelCal: "Kendini tanıma puanı {b} ya da altında",
     tiersHead: "Alan seviyeleri",
     tiers1: "Yedi alanın her birinin ayrı bir seviyesi vardır: Temel, Sağlam ve Usta. Bir alanın seviyesi, o alanda orta zorluktaki bir adımı doğru çözme olasılığına ve o alanda cevaplanan adım sayısına bakar. Adım sayısı koşulu, az sayıda cevaba dayanan bir tahminin seviye kazandırmasını önler. Bir alan Temel seviyeye ulaştığında o alanın amblemi rozette renklenir.",
@@ -227,7 +227,7 @@ const T = {
     marksHead: "Nadir işaretler",
     marks1: "Nadir işaretler belirli bir çalışma biçimini ödüllendirir ve çok vaka çözmek bunları tek başına kazandırmaz. Bir işaretin koşulu her vaka bitirildiğinde denetlenir, koşul karşılanmışsa işaret o anda kazanılır. Kazanılan bir işaret, sonraki daha zayıf cevaplarla geri alınmaz. Tek istisna, yönetimin kurallara aykırı bulup geçersiz saydığı bir denemedir: Yalnızca o denemeyle kazanılan işaret geri alınır. Platformla gelen altı işaretin yanında yönetimin sonradan eklediği işaretler de bulunabilir.",
     medalsHead: "Madalyalar",
-    medals1: "Madalyalar Süper, Mega ve Ultra olmak üzere üç gruptadır ve platformun yönetimi tarafından zaman zaman eklenir. Bir madalyanın koşulu, örneğin belirli sayıda vaka bitirmek, bir alanda belirli bir seviyeye ulaşmak ya da art arda haftalarda vaka bitirmek olabilir. Koşulu olan bir madalya, koşulu karşılayan herkese kendiliğinden verilir. Yeni bir madalya eklendiğinde koşulunu daha önce karşılamış olanlar da onu kazanır. Bazı madalyaları ise yönetim, örneğin bir etkinliğe yapılan katkı için, elle verir.",
+    medals1: "Madalyalar Süper, Mega ve Ultra olmak üzere üç gruptadır ve platformun yönetimi tarafından zaman zaman eklenir. Bir madalyanın koşulu, örneğin belirli sayıda vakanın bitirilmesi, bir alanda belirli bir seviyeye ulaşılması ya da art arda haftalarda vaka bitirilmesi olabilir. Koşulu olan bir madalya, koşulu karşılayan herkese kendiliğinden verilir. Yeni bir madalya eklendiğinde koşulunu daha önce karşılamış olanlar da onu kazanır. Bazı madalyaları ise yönetim, örneğin bir etkinliğe yapılan katkı için, elle verir.",
     groupEmpty: "Bu grupta henüz madalya yok.",
     handTag: "elle verilir",
     surprise: "İşaret ve madalyaların görselleri burada gri gösterilmektedir. Renkli hâlleri, kazanıldıklarında kullanıcının rozetinde görünür.",
@@ -411,7 +411,7 @@ const T = {
     useOpen: "Open the picture full size",
     use: [
       ["giris", "Signing in", [
-        "Type your university e-mail address and press “Send code”. Enter the six-digit code sent to your e-mail. No password is needed.",
+        "Type your university e-mail address and press “Send code”. Type the six-digit code sent to your e-mail and press “Verify” or the Enter key. No password is needed.",
         "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens."]],
       ["sekmeler", "The tabs", [
         "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking and About. When a contest is open to you, a Contest tab appears too.",

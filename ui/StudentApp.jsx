@@ -9,6 +9,7 @@ import { CREDITS } from "./credits.js";
 import { TRAINING_URL } from "./links.js";
 import { PLATFORM_MARKS, AWARD_GROUPS, platformMark } from "./marks.js";
 import { SAMPLE_CASES } from "./sampleCases.js";
+import { NEWS_CHANGED, markNews, newsMarks } from "./newsMarks.js";
 import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, lessonOf, sceneWords, timeLeft,
          tryLine } from "./contestArt.jsx";
 
@@ -50,7 +51,7 @@ const T = {
     calibHelp: "Ne kadar emin olduğunla ne kadar doğru bildiğin birbirini tutuyor mu?",
 
     joinTitle: "SDÜ Yapay Zeka Okuryazarlığı",
-    joinLede: "Sisteme giriş için sdu uzantılı e-posta adresine göndereceğimiz altı haneli giriş kodunu kullanmalısın.",
+    joinLede: "Üniversite e-posta adresine göndereceğimiz altı haneli kodu kullanmalısın, parola gerekmez.",
     email: "Üniversite e-posta adresi", emailHint: "Öğrenciler için @stud.sdu.edu.tr, personel için @sdu.edu.tr uzantılı adresler geçerlidir.",
     emailExample: "ad.soyad@stud.sdu.edu.tr", usernameExample: "ad.soyad",
     sendCode: "Kod gönder", codeSent: "Kodu {email} adresine gönderdik.",
@@ -63,7 +64,7 @@ const T = {
     // The page people see before signing in
     landingSub: "Kampüs İkizi Platformu",
     landingLede: "Bu platformda gündelik hayatta ve çalışma hayatında yapay zekâ ile ilgili karşılaşabileceğin vakaları çözebilirsin. Verdiğin her cevap sayesinde dijital ikizin seni biraz daha iyi tanır ve yedi alandan hangisinde güçlü olduğunu, hangisinde zorlandığını gösterir. Süreç senin ve bütün kampüsün yapay zekâ farkındalığını geliştirme odaklıdır.",
-    signInHead: "Giriş yap",
+    signInHead: "Sisteme giriş",
     newsHead: "Duyurular",
     newsMore: "Devamını oku", newsLess: "Kısalt",
     newsLink: "Bağlantıyı aç",
@@ -881,6 +882,12 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
   const [book, setBook] = useState(null);             // marks and medals, and the person's own
   const [newsState, setNewsState] = useState(() => newsMarks());
   const [face, setFace] = useState(null);             // { code, label }, for the rose
+  // An announcement marked read in the window it opened on arrival.
+  useEffect(() => {
+    const changed = () => setNewsState(newsMarks());
+    window.addEventListener(NEWS_CHANGED, changed);
+    return () => window.removeEventListener(NEWS_CHANGED, changed);
+  }, []);
 
   /* Standing alone, a language picked here is kept as the shell keeps it. */
   const setLang = onLang ?? ((next) => {
@@ -1217,13 +1224,13 @@ function sampleHistory() {
 /* What each area asks of a person, in a line. */
 const DIM_ABOUT = {
   tr: {
-    prompt_design: "Bir yapay zekâ aracına işi açıkça, sınırını çizerek ve sonucu kontrol edilebilecek biçimde tarif etmek.",
-    verification: "Yapay zekânın verdiği bilginin, kaynağın ve sayının gerçekten doğru olup olmadığını kontrol etmek.",
-    integrity: "Yapay zekâ kullanımını dürüstçe beyan etmek ve atıfı doğru yapmak.",
-    privacy: "Kişisel ya da hassas veriyi bir araca vermeden önce durup düşünmek.",
-    manipulation: "Yapay zekâyla üretilmiş sahte ses ve görüntüleri, ikna tuzaklarını fark etmek ve baskıya boyun eğmemek.",
-    op_security: "Kurumun bilgisini, hesaplarını ve sistemlerini korumak.",
-    boundaries: "Bir modelin neyi bilemeyeceğini, nerede yanlı davrandığını ve sınırlarını bilmek.",
+    prompt_design: "Bir yapay zekâ aracına işin açıkça, sınırı çizilerek ve sonucu kontrol edilebilecek biçimde tarif edilmesi.",
+    verification: "Yapay zekânın verdiği bilginin, kaynağın ve sayının gerçekten doğru olup olmadığının kontrol edilmesi.",
+    integrity: "Yapay zekâ kullanımının dürüstçe beyan edilmesi ve atfın doğru yapılması.",
+    privacy: "Kişisel ya da hassas verinin bir araca verilmeden önce özenle değerlendirilmesi.",
+    manipulation: "Yapay zekâyla üretilmiş sahte ses ve görüntülerin, ikna tuzaklarının fark edilmesi ve baskıya boyun eğilmemesi.",
+    op_security: "Kurumun bilgisinin, hesaplarının ve sistemlerinin korunması.",
+    boundaries: "Bir modelin neyi bilemeyeceğinin, nerede yanlı davrandığının ve sınırlarının bilinmesi.",
   },
   en: {
     prompt_design: "Briefing an AI tool clearly, with limits, so the result can be checked.",
@@ -1590,45 +1597,6 @@ function NewsBox({ t, lang, list, state, onNews, style }) {
 
 /* How many unread announcements stand open at the top of the home screen. */
 const NEWS_OPEN = 3;
-
-/* Which announcements a person has read or deleted, kept in this browser.
-   Only their numbers are kept, nothing is sent to the server, and the screen
-   works the same when the browser keeps nothing. Closing an announcement in
-   earlier versions marked it read. */
-const NEWS_READ = "yazem.news.read";
-const NEWS_DELETED = "yazem.news.deleted";
-const NEWS_CLOSED_BEFORE = "yazem.news.hidden";
-
-function storedIds(key) {
-  try {
-    const ids = JSON.parse(window.localStorage.getItem(key) ?? "[]");
-    return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
-  } catch { return []; }
-}
-
-function newsMarks() {
-  const read = [...new Set([...storedIds(NEWS_CLOSED_BEFORE), ...storedIds(NEWS_READ)])];
-  return { read, deleted: storedIds(NEWS_DELETED) };
-}
-
-function markNews(id, how) {
-  const now = newsMarks();
-  const without = (ids) => ids.filter((x) => x !== id);
-  const next = {
-    // Deleting leaves the read mark as it was, so undoing it puts the
-    // announcement back where it stood.
-    read: how === "unread" ? without(now.read)
-      : how === "read" ? [...without(now.read), id] : now.read,
-    deleted: how === "deleted" ? [...without(now.deleted), id]
-      : how === "restore" ? without(now.deleted) : now.deleted,
-  };
-  try {
-    window.localStorage.setItem(NEWS_READ, JSON.stringify(next.read.slice(-200)));
-    window.localStorage.setItem(NEWS_DELETED, JSON.stringify(next.deleted.slice(-200)));
-    window.localStorage.removeItem(NEWS_CLOSED_BEFORE);
-  } catch { /* kept for this visit only */ }
-  return next;
-}
 
 /* The picture a case is shown with. A case without one, or a picture that does
    not load, leaves no gap. */
@@ -2970,37 +2938,40 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
       {opening && <h2 style={S.signInHead}>{t.signInHead}</h2>}
       {opening && <p style={S.body}>{t.joinLede}</p>}
 
+      {/* Each stage is a form, so Enter in its field sends it as the button does. */}
       {stage === "email" && (
-        <>
+        <form style={{ display: "contents" }} data-form="email"
+          onSubmit={(e) => { e.preventDefault(); if (!busy && email.trim()) send(); }}>
           <div style={S.confLabel}><Icon name="mail" size={14} /> {t.email}</div>
           <input value={email} onChange={(e) => setEmail(e.target.value)}
-            type="email" inputMode="email" autoComplete="email"
+            type="email" inputMode="email" autoComplete="email" enterKeyHint="send"
             placeholder={t.emailExample} style={S.input} />
           <p style={S.help}>{t.emailHint}</p>
           {error && <div style={S.errorBox} role="alert">{error}</div>}
-          <button onClick={send} disabled={busy || !email.trim()}
+          <button type="submit" disabled={busy || !email.trim()}
             style={{ ...S.primary, ...(busy || !email.trim() ? S.disabled : null) }}>
             {busy ? t.sending : t.sendCode}
           </button>
-        </>
+        </form>
       )}
 
       {stage === "code" && (
-        <>
+        <form style={{ display: "contents" }} data-form="code"
+          onSubmit={(e) => { e.preventDefault(); if (!busy && code.length === 6) check(); }}>
           <p style={S.sent}>{t.codeSent.replace("{email}", email.trim().toLowerCase())}</p>
           <div style={S.confLabel}><Icon name="key" size={14} /> {t.code}</div>
           <input value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            inputMode="numeric" autoComplete="one-time-code" placeholder="000000"
+            inputMode="numeric" autoComplete="one-time-code" placeholder="000000" enterKeyHint="go"
             style={{ ...S.input, fontFamily: MONO, fontSize: 22, letterSpacing: ".3em",
                      textAlign: "center" }} />
           <p style={S.help}>{t.codeHint}</p>
           {error && <div style={S.errorBox} role="alert">{error}</div>}
-          <button onClick={check} disabled={busy || code.length < 6}
+          <button type="submit" disabled={busy || code.length < 6}
             style={{ ...S.primary, ...(busy || code.length < 6 ? S.disabled : null) }}>
             {busy ? t.sending : t.verify}
           </button>
-        </>
+        </form>
       )}
 
       {stage === "profile" && (
@@ -3731,11 +3702,11 @@ const MEDAL_ONE = {
    in each group as an administrator might add them, and a few of them held. */
 const SAMPLE_MEDALS = [
   { code: "award-1", category: "super", tr: "On Vaka", en: "Ten Cases",
-    trWhat: "On vaka bitirmek.", enWhat: "Finish ten cases." },
+    trWhat: "On vakanın bitirilmesi.", enWhat: "Finish ten cases." },
   { code: "award-2", category: "mega", tr: "Üç Alanda Temel", en: "Basic in Three Areas",
-    trWhat: "Üç alanda Temel seviyeye ulaşmak.", enWhat: "Reach the Basic level in three areas." },
+    trWhat: "Üç alanda Temel seviyeye ulaşılması.", enWhat: "Reach the Basic level in three areas." },
   { code: "award-3", category: "ultra", tr: "Zirve", en: "Summit",
-    trWhat: "Yetkin seviyesine (4. seviye) ulaşmak.", enWhat: "Reach the Capable level (level 4)." },
+    trWhat: "Yetkin seviyesine (4. seviye) ulaşılması.", enWhat: "Reach the Capable level (level 4)." },
 ];
 
 function sampleBook(lang) {

@@ -33,7 +33,7 @@ const L = {
     tabs: ["Yayın", "Duyurular", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
     // publish
     cases: "Vakalar", unregistered: "Yayına alınmamış vakalar", noCases: "Kayıtlı vaka yok",
-    noCasesYet: "Henüz yayımlanmış vaka yok. Vaka Yaz ekranında yazılan bir vaka incelemeden "
+    noCasesYet: "Henüz yayımlanmış vaka yok. Vaka Yazımı ekranında yazılan bir vaka incelemeden "
       + "geçince burada hedef kitlesini belirleyip yayımlayabilirsin.",
     audience: "Hedef kitle", roles: { student: "Öğrenci", academic: "Akademik", admin_staff: "İdari" },
     eyebrow: "SDÜ · YAPAY ZEKA OKURYAZARLIĞI", domainExample: "ornek.sdu.edu.tr",
@@ -49,11 +49,56 @@ const L = {
     saved: "Kaydedildi", published: "Yayımlandı", notSaved: "Sunucuya ulaşılamadı. Değişiklik kaydedilmedi.",
     excludeWins: "Kurallar çakışırsa hariç kuralı geçerli olur.",
     importAll: "Hepsini yayına al",
-    importConfirm: "{n} vaka şimdi yayına alınacak. Her vaka, dosyasında belirtilen hedef kitleye "
+    importConfirm: "{n} vaka şimdi yayına alınacak. Her vaka, kartında görünen gruplara "
       + "kapanış tarihi olmadan açılır. Hedeflemeyi sonra her vaka için ayrı ayrı değiştirebilirsin.",
     importYes: "Evet, yayına al", cancel: "Vazgeç",
     imported: "{n} vaka yayına alındı.", importFailed: "{n} vaka yayına alınamadı:",
     languagesAdded: "{n} vakanın dil sürümleri güncellendi.",
+    // choosing which case files to publish, and when
+    unregisteredWhat: "Yayına alınacak vakaları kartlarından seç ya da kimlik listesini yapıştır. "
+      + "Her kartta vakanın açılacağı gruplar görünür. Grup düğmelerine tıklayarak bunları vaka vaka "
+      + "değiştirebilirsin.",
+    unregisteredWhatPlain: "Yayına alınacak vakaları işaretle ya da kimlik listesini yapıştır. "
+      + "Her vaka, dosyasında belirtilen hedef kitleye açılır.",
+    pasteHead: "Kimlik listesiyle seçim",
+    kindLabel: "Tür", kindAll: "Bütün türler", areaLabel: "Alan", areaAll: "Bütün alanlar",
+    groupLabel: "Hedef kitle", groupAll: "Bütün gruplar", onlyChosen: "Yalnızca seçilenler",
+    // the groups a case opens to, chosen on its card or for all the chosen ones
+    groupsOfCase: "{title}: Açılacağı gruplar", groupsOne: "Vaka en az bir gruba açık olmalı.",
+    groupsUndo: "Geri al", groupsUndoTitle: "Vaka, dosyasında yazan gruplara açılır.",
+    groupsHead: "Seçilen vakaların hedef kitlesi",
+    groupsWhat: "Grupları işaretleyip “Seçilenlere uygula” düğmesine bastığında seçili bütün vakalar "
+      + "bu gruplara açılır.",
+    groupsApply: "Seçilenlere uygula", groupsFiles: "Dosyalardaki gruplara döndür",
+    groupsApplied: "{n} vakanın hedef kitlesi değiştirildi.",
+    groupsBack: "Seçilen vakalar yeniden dosyalarında yazan gruplara açılacak.",
+    groupsSum: "Gruplara göre vaka sayısı:",
+    stateLabel: "Durum", stateAll: "Bütün durumlar",
+    stateNames: { live: "Yayında", scheduled: "Zamanlandı", archived: "Arşivde" },
+    listNone: "Süzgece uyan vaka yok.",
+    pasteLabel: "Kimlikleri yapıştır", pastePlaceholder: "Vaka kimlikleri, her satıra bir tane ya da boşlukla ayrılmış",
+    pasteApply: "Yapıştırılanları seç", pasteDone: "{n} vaka seçildi.",
+    pasteUnknown: "Yayına alınmamış vakalar arasında bulunamayanlar: {keys}",
+    findLabel: "Ara", findPlaceholder: "Başlık ya da kimlik",
+    chooseShown: "Görünenleri seç", clearChosen: "Seçimi temizle", chosenCount: "{n} vaka seçili",
+    opensLabel: "Açılış", closesLabel: "Kapanış",
+    opensHint: "Boş bırakırsan vakalar hemen açılır.",
+    closesHint: "Boş bırakırsan vakalar açık kalır. Kapanan vakanın doğru cevapları bitirenlere açıklanır.",
+    publishChosen: "Seçilenleri yayına al",
+    chosenConfirm: "{n} vaka yayına alınacak. Açılış: {opens}. Kapanış: {closes}.",
+    opensNow: "hemen", closesNever: "yok",
+    chosenDone: "{n} vaka yayına alındı.", chosenOpens: "Açılış: {opens}.",
+    alreadyOut: "Zaten yayında olanlar: {keys}", notOnDisk: "Dosyası bulunamayanlar: {keys}",
+    closeBeforeOpen: "Kapanış, açılıştan sonra olmalı.", closePast: "Kapanış zamanı geçmiş olamaz.",
+    typeNames: { core: "Temel", weekly: "Haftalık", open: "Açık" }, everyoneShort: "Herkes",
+    minutesShort: "dk",
+    shownNone: "Arama ve süzgeçlere uyan vaka yok.",
+    // when a published case opens and closes
+    datesHead: "Açılış ve kapanış",
+    datesWhat: "Kapanış boş kalırsa vaka açık kalır. Kapanış zamanı gelince vaka arşive geçer "
+      + "ve doğru cevapları bitirenlere açıklanır.",
+    saveDates: "Tarihleri kaydet", datesSaved: "Tarihler kaydedildi.",
+    publishNow: "Şimdi yayımla",
     // the case's picture
     picHead: "Temsili görsel", picNone: "Bu vakanın görseli yok.",
     picUpload: "Görsel yükle", picReplace: "Görseli değiştir", picRemove: "Yüklenen görseli kaldır",
@@ -64,7 +109,7 @@ const L = {
     picType: "Yalnızca PNG, JPEG ya da WebP biçiminde bir görsel seçebilirsin.",
     picTooBig: "Görsel en çok 5 MB olabilir.", picTooSmall: "Görsel en az 300 × 200 piksel olmalı.",
     picUnreadable: "Bu görsel açılamadı. Başka bir dosya dene.",
-    bulkHead: "Görselleri toplu yükle",
+    bulkHead: "Toplu görsel yükleme",
     bulkWhat: "Dosya adı vaka kimliğiyle aynı olan her görsel kendi vakasına yüklenir, örneğin gvn-03-gece-gelen-onay-istekleri.png. Var olan görsel yenisiyle değişir.",
     bulkChoose: "Görselleri seç", bulkProgress: "{done}/{n} görsel yüklendi",
     bulkDone: "{n} görsel yüklendi.", bulkUnmatched: "Hiçbir vakayla eşleşmeyen dosyalar",
@@ -109,10 +154,10 @@ const L = {
     awWhatHint: "Kullanıcılar rozetlerinde bunu okur. Koşulu açık bir dille anlat.",
     awSuggest: "Açıklamayı koşuldan yaz", awRuleLabel: "Koşul",
     awRule: "Nasıl kazanılır?",
-    awKinds: { manual: "Yönetim elle verir", cases: "Belirli sayıda vaka bitirmek",
-               case: "Belirli bir vakayı bitirmek", area: "Alan seviyesine ulaşmak",
-               level: "Seviyeye ulaşmak", streak: "Art arda haftalarda vaka bitirmek",
-               calibration: "Kendini tanıma puanını tutturmak", points: "Toplam puana ulaşmak" },
+    awKinds: { manual: "Yönetimin elle vermesi", cases: "Belirli sayıda vakanın bitirilmesi",
+               case: "Belirli bir vakanın bitirilmesi", area: "Alan seviyesine ulaşılması",
+               level: "Seviyeye ulaşılması", streak: "Art arda haftalarda vaka bitirilmesi",
+               calibration: "Kendini tanıma puanının tutturulması", points: "Toplam puana ulaşılması" },
     awCount: "Vaka sayısı", awCase: "Vaka", awPerfect: "Bütün adımları doğru cevaplanmış olmalı",
     awArea: "Alan", awAnyArea: "Herhangi bir alan", awTier: "Alan seviyesi", awAreas: "Kaç alanda",
     awLevel: "Seviye", awWeeks: "Kaç hafta art arda", awBrier: "Kendini tanıma puanı en çok",
@@ -141,18 +186,18 @@ const L = {
     awReadOnly: "İşaret ve madalyaları tam yetkili yöneticiler ve editörler ekler.",
     awNoHolders: "Henüz kimsede yok.", awWithCase: "{c} vakasıyla", awGiven: "elle verildi",
     awMore: "Son {n} kişi gösteriliyor.",
-    awGrantHead: "Elle ver", awGrantFind: "Kullanıcı adı ya da adla ara",
+    awGrantHead: "Elle verme", awGrantFind: "Kullanıcı adı ya da adla ara",
     awGrantBtn: "Ver", awGranted: "Verildi.", awRevoke: "Geri al", awRevoked: "Geri alındı.",
     awGrantOnlyFull: "Elle vermeyi ve geri almayı tam yetkili yöneticiler yapar.",
     awBuiltInNote: "Platformla gelen işaretler yalnızca koşulları karşılanınca kazanılır.",
-    awR: { manual: "Yönetim tarafından verilir.", cases: "{n} vaka bitirmek.",
-           case: "{c} vakasını bitirmek.", casePerfect: "{c} vakasının bütün adımlarını doğru cevaplamak.",
-           areaAny: "{k} alanda en az {tier} seviyesine ulaşmak.",
-           areaOne: "{area} alanında {tier} seviyesine ulaşmak.",
-           level: "{name} seviyesine ({n}. seviye) ulaşmak.",
-           streak: "{n} hafta art arda, her hafta en az bir vaka bitirmek.",
-           calibration: "En az {n} cevapta kendini tanıma puanını {b} ya da altında tutmak.",
-           points: "Toplamda {n} puana ulaşmak." },
+    awR: { manual: "Yönetim tarafından verilir.", cases: "{n} vakanın bitirilmesi.",
+           case: "{c} vakasının bitirilmesi.", casePerfect: "{c} vakasının bütün adımlarının doğru cevaplanması.",
+           areaAny: "{k} alanda en az {tier} seviyesine ulaşılması.",
+           areaOne: "{area} alanında {tier} seviyesine ulaşılması.",
+           level: "{name} seviyesine ({n}. seviye) ulaşılması.",
+           streak: "{n} hafta art arda, her hafta en az bir vakanın bitirilmesi.",
+           calibration: "En az {n} cevapta kendini tanıma puanının {b} ya da altında tutulması.",
+           points: "Toplamda {n} puana ulaşılması." },
     // correct answers
     ruleHead: "Doğru cevaplar ne zaman açıklansın?",
     ruleWhat: "Bir vakanın doğru cevapları, aşağıdaki iki koşul birlikte sağlandığında o vakayı "
@@ -196,7 +241,7 @@ const L = {
     closeConfirm: "Bu alan adıyla kayıtlı {n} kişinin oturumu hemen kapanır ve bu adreslere kod gönderilmez. Hesaplar ve geçmişleri silinmez.",
     closeYes: "Evet, kapat", closeNo: "Vazgeç",
     domainsReadOnly: "Bu listeyi yalnızca tam yetkili yöneticiler değiştirebilir.",
-    addDomain: "Alan adı ekle",
+    addDomain: "Alan adı ekle", domainNewHead: "Yeni alan adı",
     domainNote: "Not (isteğe bağlı): Bu alan adı kimlere ait?",
     roleWarning: "Kişinin rolü e-posta alan adına göre belirlenir ve kişi bunu değiştiremez. Öğrenci alan adını personel olarak işaretlersen öğrencilere personel yetkisi vermiş olursun. Gmail, Hotmail gibi herkesin adres açabildiği e-posta hizmetleri eklenemez.",
     addUnit: "Alt birim ekle", closeUnit: "Birimi kapat",
@@ -249,7 +294,7 @@ const L = {
     // drafts and import
     draftsHead: "Yayımlanmayı bekleyen taslaklar",
     draftsNone: "Onaylanıp yayımlanmayı bekleyen taslak yok.",
-    draftsWaiting: "{n} taslak incelemede. Her taslağı Vaka Yaz ekranında, yazarından başka bir yazar inceler.",
+    draftsWaiting: "{n} taslak incelemede. Her taslağı Vaka Yazımı ekranında, yazarından başka bir yazar inceler.",
     draftOrigin: { editor: "Yeni vaka", import: "Dosyadan", revision: "Yeni sürüm",
                    translation: "Yeni dil sürümü" },
     draftAddsLanguage: "Yayımlanınca vaka bu dilde de sunulur. Hangi dilde çözülürse çözülsün aynı vaka sayılır.",
@@ -257,8 +302,8 @@ const L = {
     draftReplaces: "Yayımlanınca yayındaki sürümün yerine geçer. Vakayı çözmekte olanlar kaldıkları yerden devam eder.",
     publishDraft: "Yayımla",
     draftPublished: "Yayımlandı. Hedef kitlesini yukarıdaki vaka listesinden ayarlayabilirsin.",
-    importHead: "Dosyadan vaka ekle",
-    importWhat: "YAML ya da JSON dosyalarını veya bunları içeren bir zip dosyasını yükle. Her vaka, Vaka Yaz ekranındaki denetimden geçer. Sistem, puanlamanın doğru çalıştığını görmek için her varyantı bir kez çözer. Sorunsuz olanlar doğrudan incelemeye gider, sorunlu olanlar düzeltilmek üzere taslak olarak kalır. İçe aktardığın vakayı sen onaylayamazsın: Başka bir yazar inceler, onaylanınca burada yayımlanır.",
+    importHead: "Dosyadan vaka ekleme",
+    importWhat: "YAML ya da JSON dosyalarını veya bunları içeren bir zip dosyasını yükle. Her vaka, Vaka Yazımı ekranındaki denetimden geçer. Sistem, puanlamanın doğru çalıştığını görmek için her varyantı bir kez çözer. Sorunsuz olanlar doğrudan incelemeye gider, sorunlu olanlar düzeltilmek üzere taslak olarak kalır. İçe aktardığın vakayı sen onaylayamazsın: Başka bir yazar inceler, onaylanınca burada yayımlanır.",
     importLimits: "Dosya başına en çok 5 MB, bir seferde en çok 200 vaka.",
     importChoose: "Dosya seç", importSend: "İçe aktar", importNone: "Henüz dosya seçilmedi.",
     importState: { in_review: "İncelemede", draft: "Taslak, düzeltilmeli", rejected: "Kabul edilmedi" },
@@ -267,7 +312,7 @@ const L = {
     importMore: "ve {n} sorun daha",
     importNeedsAuthor: "Dosyadan vaka eklemek için yönetici olmanın yanında vaka yazarı da olman gerekiyor.",
     // limits
-    visHead: "Giriş yapmadan bakanlar",
+    visHead: "Ziyaretçiler",
     visWhat: "Kampüs sayfası giriş yapmadan da açılabilir. Açıkken ziyaretçiler haritayı, gökyüzünü ve zaman çubuğunu, kampüs ve bina düzeyindeki sayıları, kampüste geçen vakaların adlarını ve herkese açık duyuruları görür. Kişilere ait bir bilgi gösterilmez. Değişiklik ziyaretçilere hemen yansır.",
     visCampus: "Kampüs sayfası",
     visCampusWhat: "Bu ayar açıkken giriş sayfasında “Kampüsü gör” düğmesi de görünür.",
@@ -398,7 +443,7 @@ const L = {
   en: {
     app: "YAZEM Admin",
     tabs: ["Publish", "Announcements", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
-    cases: "Cases", unregistered: "Unregistered body", noCases: "No registered cases",
+    cases: "Cases", unregistered: "Cases not yet published", noCases: "No registered cases",
     noCasesYet: "No cases published yet. Write one under Write, take it through "
       + "review, and it can be targeted and published here.",
     audience: "Audience", roles: { student: "Students", academic: "Academic", admin_staff: "Admin staff" },
@@ -416,15 +461,62 @@ const L = {
     saved: "Saved", published: "Published", notSaved: "Offline, not saved",
     excludeWins: "An exclude rule overrides an include rule.",
     importAll: "Import them all",
-    importConfirm: "{n} cases will go live now, each for the audience its file names, "
+    importConfirm: "{n} cases will go live now, each for the groups its card shows, "
       + "with no closing date. Targeting can be changed case by case afterwards.",
-    importConfirmOne: "{n} case will go live now, for the audience its file names, "
+    importConfirmOne: "{n} case will go live now, for the groups its card shows, "
       + "with no closing date. Targeting can be changed afterwards.",
     importYes: "Yes, import", cancel: "Cancel",
     imported: "{n} cases are live.", importFailed: "{n} cases could not be imported:",
     importedOne: "{n} case is live.", importFailedOne: "{n} case could not be imported:",
     languagesAdded: "The language versions of {n} cases were updated.",
     languagesAddedOne: "The language versions of {n} case were updated.",
+    // choosing which case files to publish, and when
+    unregisteredWhat: "Tick the cases to publish on their cards or paste a list of keys. Each card "
+      + "shows the groups its case will open to, and its group buttons change them case by case.",
+    unregisteredWhatPlain: "Tick the cases to publish or paste their keys. "
+      + "Each goes to the audience its file names.",
+    pasteHead: "Choosing by a list of keys",
+    kindLabel: "Type", kindAll: "All types", areaLabel: "Area", areaAll: "All areas",
+    groupLabel: "Audience", groupAll: "All groups", onlyChosen: "Only the chosen ones",
+    groupsOfCase: "{title}: the groups it opens to", groupsOne: "A case opens to one group at least.",
+    groupsUndo: "Undo", groupsUndoTitle: "The case opens to the groups its file names.",
+    groupsHead: "Audience of the chosen cases",
+    groupsWhat: "Mark the groups and press “Apply to the chosen ones”: every chosen case then "
+      + "opens to them.",
+    groupsApply: "Apply to the chosen ones", groupsFiles: "Back to the groups in the files",
+    groupsApplied: "{n} cases now open to these groups.",
+    groupsAppliedOne: "{n} case now opens to these groups.",
+    groupsBack: "The chosen cases open to the groups in their files again.",
+    groupsSum: "Cases by group:",
+    stateLabel: "Status", stateAll: "Any status",
+    stateNames: { live: "Live", scheduled: "Scheduled", archived: "Archived" },
+    listNone: "No case matches.",
+    pasteLabel: "Paste keys", pastePlaceholder: "Case keys, one per line or separated by spaces",
+    pasteApply: "Choose the pasted ones", pasteDone: "{n} cases chosen.", pasteDoneOne: "{n} case chosen.",
+    pasteUnknown: "Not among the unpublished cases: {keys}",
+    findLabel: "Find", findPlaceholder: "Title or key",
+    chooseShown: "Choose the ones shown", clearChosen: "Clear the choice",
+    chosenCount: "{n} cases chosen", chosenCountOne: "{n} case chosen",
+    opensLabel: "Opens", closesLabel: "Closes",
+    opensHint: "Left empty, the cases open at once.",
+    closesHint: "Left empty, the cases stay open. When a case closes, its correct answers are shown to those who finished it.",
+    publishChosen: "Publish the chosen ones",
+    chosenConfirm: "{n} cases will be published. Opens: {opens}. Closes: {closes}.",
+    chosenConfirmOne: "{n} case will be published. Opens: {opens}. Closes: {closes}.",
+    opensNow: "at once", closesNever: "never",
+    chosenDone: "{n} cases published.", chosenDoneOne: "{n} case published.", chosenOpens: "Opens: {opens}.",
+    alreadyOut: "Already published: {keys}", notOnDisk: "No file found for: {keys}",
+    closeBeforeOpen: "The closing time must come after the opening.",
+    closePast: "The closing time cannot be in the past.",
+    typeNames: { core: "Core", weekly: "Weekly", open: "Open" }, everyoneShort: "Everyone",
+    minutesShort: "min",
+    shownNone: "No case matches the search and the filters.",
+    // when a published case opens and closes
+    datesHead: "Opening and closing",
+    datesWhat: "Left without a closing time, the case stays open. When it closes it moves to the "
+      + "archive and its correct answers are shown to those who finished it.",
+    saveDates: "Save the dates", datesSaved: "The dates are saved.",
+    publishNow: "Publish now",
     picHead: "Representative picture", picNone: "This case has no picture.",
     picUpload: "Upload a picture", picReplace: "Replace the picture", picRemove: "Remove the uploaded picture",
     picBank: "The bank's picture", picUploaded: "Uploaded in the panel",
@@ -562,7 +654,7 @@ const L = {
     closeConfirmOne: "The sessions of the {n} person registered with this domain end at once, and no codes go to this address. The account and its history are kept.",
     closeYes: "Yes, close it", closeNo: "Cancel",
     domainsReadOnly: "Only full administrators can change this list.",
-    addDomain: "Add a domain",
+    addDomain: "Add a domain", domainNewHead: "A new domain",
     domainNote: "Note (optional): whose addresses are these?",
     roleWarning: "The role comes from the domain and cannot be changed by the person. Marking a student domain as staff gives students staff access. Mail services where anyone can open an address, such as Gmail or Hotmail, cannot be added.",
     addUnit: "Add sub-unit", closeUnit: "Close unit",
@@ -859,7 +951,16 @@ const admin = {
   participation: (caseKey) =>
     call(`/admin/reports/participation${caseKey ? `?case_key=${encodeURIComponent(caseKey)}` : ""}`),
   dimensions: () => call("/admin/reports/dimensions"),
-  publishAll: () => call("/admin/cases/publish-all", { method: "POST" }),
+  // audiences: the groups chosen on the cards, by key, for the cases whose
+  // groups differ from their files.
+  publishAll: (audiences = {}) =>
+    call("/admin/cases/publish-all", { method: "POST", body: { audiences } }),
+  publishChosen: (keys, publish_at, close_at, audiences = {}) =>
+    call("/admin/cases/publish-selected",
+         { method: "POST", body: { keys, publish_at, close_at, audiences } }),
+  reschedule: (key, publish_at, close_at) =>
+    call(`/admin/cases/${encodeURIComponent(key)}/schedule`,
+         { method: "PUT", body: { publish_at, close_at } }),
   reveal: () => call("/admin/reveal"),
   revealRule: (min_answers, min_share) =>
     call("/admin/reveal/rule", { method: "PUT", body: { min_answers, min_share } }),
@@ -1006,6 +1107,12 @@ const CASES = [
     status: "archived", audience: ["academic"], rules: 2, attempts: 268 },
 ];
 const UNREGISTERED = ["2026-W36-biased-advice"];
+const UNREGISTERED_CASES = [
+  { key: "2026-W36-biased-advice", title: "Taraflı Tavsiye", type: "weekly",
+    audience: null, minutes: 12, dimensions: ["boundaries"],
+    preview: "Aynı soruyu iki arkadaşın bir sohbet modeline soruyor ve farklı tavsiyeler "
+      + "alıyor. Aradaki fark sorunun kendisinde değil, soranın kendini nasıl tanıttığında…" },
+];
 
 const REVIEW = [
   { id: 1, reason: "unit_change", name: "Elif Kandemir", unit: "Tıp Fakültesi",
@@ -1281,6 +1388,10 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
   const live = {
     cases: data?.cases?.registered ?? CASES,
     unregistered: data?.cases?.unregistered ?? UNREGISTERED,
+    // The same files with their titles and audiences; an older server sends
+    // only the keys.
+    unregisteredCases: data?.cases?.unregistered_cases
+      ?? (data?.cases ? null : UNREGISTERED_CASES),
     // Not every administrator may read these lists; null means "not shown".
     drafts: offline ? SAMPLE_DRAFTS : data?.drafts ?? null,
     review: data?.review ?? REVIEW,
@@ -2144,52 +2255,378 @@ const CA = {
 
 /* --------------------------------- publish -------------------------------- */
 
-/* Case files on disk that are not registered yet, and a way to register them
-   all at once. */
-function Unregistered({ t, keys, offline, reload }) {
-  const [asking, setAsking] = useState(false);
+// The groups a case can be opened to, in the order they are shown.
+const ROLE_KEYS = ["student", "academic", "admin_staff"];
+// Core cases first, then open cases, then the cases of the week, as the server
+// registers them.
+const TYPE_RANK = { core: 0, open: 1, weekly: 2 };
+// A file that names no audience reaches everyone.
+const fileGroups = (c) => (c.audience?.length
+  ? ROLE_KEYS.filter((r) => c.audience.includes(r)) : [...ROLE_KEYS]);
+const sameGroups = (a, b) => a.length === b.length && a.every((r) => b.includes(r));
+const groupsText = (t, groups) => (sameGroups(groups ?? [], ROLE_KEYS)
+  ? t.everyoneShort : ROLE_KEYS.filter((r) => groups?.includes(r)).map((r) => t.roles[r]).join(", "));
+
+/* Case files on disk that are not published yet, as cards with their picture
+   and opening lines. They can be chosen on their cards, by pasting their keys
+   or all at once, and published with an opening and a closing time, so a wave
+   or the case of a week can be set up ahead and opens by itself. Each card
+   shows the groups its case will open to: those its file names, until they
+   are changed on the card or for all the chosen cases at once. */
+function Unregistered({ t, lang, keys, files, images, offline, reload }) {
+  const list = useMemo(() => (files ?? keys.map((key) => ({ key, title: key }))).slice()
+    .sort((a, b) => ((TYPE_RANK[a.type] ?? 3) - (TYPE_RANK[b.type] ?? 3))
+      || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)), [files, keys]);
+  const [chosen, setChosen] = useState(() => new Set());
+  // The groups chosen here for a case, by key. A case not in it opens to the
+  // groups its file names.
+  const [groups, setGroups] = useState(() => ({}));
+  const [paste, setPaste] = useState("");
+  const [pasteNote, setPasteNote] = useState(null);
+  const [find, setFind] = useState("");
+  const [kind, setKind] = useState("");
+  const [area, setArea] = useState("");
+  const [role, setRole] = useState("");
+  const [onlyChosen, setOnlyChosen] = useState(false);
+  const [bulk, setBulk] = useState(() => [...ROLE_KEYS]);
+  const [bulkNote, setBulkNote] = useState(null);
+  const [opens, setOpens] = useState("");
+  const [closes, setCloses] = useState("");
+  const [asking, setAsking] = useState(null);         // "chosen" | "all" | null
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState(null);
+  // A key published or gone since is no longer offered.
+  useEffect(() => {
+    setChosen((c) => new Set([...c].filter((k) => keys.includes(k))));
+    setGroups((g) => Object.fromEntries(Object.entries(g).filter(([k]) => keys.includes(k))));
+  }, [keys]);
   if (!keys.length && !outcome) return null;
+
+  const locale = lang === "tr" ? "tr-TR" : "en-GB";
+  const needle = find.trim().toLocaleLowerCase(locale);
+  const groupsOf = (c) => groups[c.key] ?? fileGroups(c);
+  const shown = list.filter((c) =>
+    (!needle || `${c.title} ${c.key}`.toLocaleLowerCase(locale).includes(needle))
+    && (!kind || c.type === kind)
+    && (!area || (c.dimensions ?? []).includes(area))
+    && (!role || groupsOf(c).includes(role))
+    && (!onlyChosen || chosen.has(c.key)));
+  const areas = DIMENSIONS.map((d) => d.dimension)
+    .filter((d) => list.some((c) => (c.dimensions ?? []).includes(d)));
+  const kinds = ["core", "open", "weekly"].filter((k) => list.some((c) => c.type === k));
+
+  const toggle = (key) => setChosen((c) => {
+    const next = new Set(c);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  // A group switched on or off for one case. A case opens to one group at least.
+  const flipGroup = (c, r) => setGroups((g) => {
+    const now = g[c.key] ?? fileGroups(c);
+    const next = now.includes(r) ? now.filter((x) => x !== r)
+      : ROLE_KEYS.filter((x) => x === r || now.includes(x));
+    if (!next.length) return g;
+    const copy = { ...g };
+    if (sameGroups(next, fileGroups(c))) delete copy[c.key]; else copy[c.key] = next;
+    return copy;
+  });
+  const fileAgain = (keysBack) => setGroups((g) => {
+    const copy = { ...g };
+    for (const k of keysBack) delete copy[k];
+    return copy;
+  });
+  const flipBulk = (r) => setBulk((b) => (b.includes(r) ? b.filter((x) => x !== r)
+    : ROLE_KEYS.filter((x) => x === r || b.includes(x))));
+  const applyBulk = () => {
+    setGroups((g) => {
+      const copy = { ...g };
+      for (const c of list) {
+        if (!chosen.has(c.key)) continue;
+        if (sameGroups(bulk, fileGroups(c))) delete copy[c.key]; else copy[c.key] = [...bulk];
+      }
+      return copy;
+    });
+    setBulkNote(plural(t, "groupsApplied", chosen.size).replace("{n}", chosen.size));
+  };
+  const takePasted = () => {
+    const wanted = [...new Set(paste.split(/[\s,;]+/).map((k) => k.trim()).filter(Boolean))];
+    const found = wanted.filter((k) => keys.includes(k));
+    const missing = wanted.filter((k) => !keys.includes(k));
+    setChosen((c) => new Set([...c, ...found]));
+    setPasteNote({ found: found.length, missing });
+  };
+  const iso = (v) => (v ? new Date(v).toISOString() : null);
+  const whenText = (v, empty) => (v ? when(new Date(v).toISOString(), lang) : empty);
+  const ask = (which) => {
+    setOutcome(null);
+    if (which === "chosen") {
+      const o = opens ? new Date(opens).getTime() : Date.now();
+      if (closes && new Date(closes).getTime() <= o) { setOutcome({ note: t.closeBeforeOpen }); return; }
+      if (closes && new Date(closes).getTime() <= Date.now()) { setOutcome({ note: t.closePast }); return; }
+    }
+    setAsking(which);
+  };
+  // Only the groups chosen here are sent: the server opens every other case to
+  // the groups its file names, as its card shows.
+  const changedFor = (wanted) => Object.fromEntries(
+    Object.entries(groups).filter(([k]) => wanted.has(k)));
   const go = async () => {
-    if (offline) { setOutcome({ note: t.notSaved }); setAsking(false); return; }
+    if (offline) { setOutcome({ note: t.notSaved }); setAsking(null); return; }
     setBusy(true);
     try {
-      const r = await admin.publishAll();
-      setOutcome(r);
+      const r = asking === "all"
+        ? await admin.publishAll(changedFor(new Set(keys)))
+        : await admin.publishChosen([...chosen], iso(opens), iso(closes), changedFor(chosen));
+      setOutcome({ ...r, which: asking });
+      // The next set starts from empty fields, so no date is carried over to it.
+      if (asking === "chosen") {
+        setChosen(new Set()); setPaste(""); setPasteNote(null); setOpens(""); setCloses("");
+        setBulkNote(null);
+      }
       reload();
     } catch (e) { setOutcome({ note: e.message }); }
-    finally { setBusy(false); setAsking(false); }
+    finally { setBusy(false); setAsking(null); }
   };
+  const n = chosen.size;
+  // How many of the cases about to be published open to each group.
+  const groupSum = (wanted) => {
+    const counted = list.filter((c) => wanted.has(c.key));
+    return `${t.groupsSum} ${ROLE_KEYS.map((r) =>
+      `${t.roles[r]} ${counted.filter((c) => groupsOf(c).includes(r)).length}`).join(", ")}.`;
+  };
+
   return (
-    <div style={S.warnBox} data-panel="unregistered">
+    <section style={S.card} data-panel="unregistered">
       {keys.length > 0 && (
         <>
-          <div style={S.warnHead}>{t.unregistered} ({keys.length})</div>
-          <div style={S.unregList}>
-            {keys.map((k) => <div key={k} style={S.mono}>{k}</div>)}
+          <div style={S.cardHead}>{t.unregistered} ({keys.length})</div>
+          <p style={S.hint}>{files ? t.unregisteredWhat : t.unregisteredWhatPlain}</p>
+
+          <div style={S.filterRow}>
+            <label style={S.filterField}>
+              <span style={S.filterCap}>{t.findLabel}</span>
+              <input type="search" value={find} onChange={(e) => setFind(e.target.value)}
+                placeholder={t.findPlaceholder} style={S.formInput} data-field="find-case" />
+            </label>
+            {kinds.length > 1 && (
+              <label style={S.filterField}>
+                <span style={S.filterCap}>{t.kindLabel}</span>
+                <select value={kind} onChange={(e) => setKind(e.target.value)}
+                  style={S.filterSelect} data-field="find-kind">
+                  <option value="">{t.kindAll}</option>
+                  {kinds.map((k) => <option key={k} value={k}>{t.typeNames[k] ?? k}</option>)}
+                </select>
+              </label>
+            )}
+            {areas.length > 1 && (
+              <label style={S.filterField}>
+                <span style={S.filterCap}>{t.areaLabel}</span>
+                <select value={area} onChange={(e) => setArea(e.target.value)}
+                  style={S.filterSelect} data-field="find-area">
+                  <option value="">{t.areaAll}</option>
+                  {areas.map((d) => <option key={d} value={d}>{t.dims[d] ?? d}</option>)}
+                </select>
+              </label>
+            )}
+            {files && (
+              <label style={S.filterField}>
+                <span style={S.filterCap}>{t.groupLabel}</span>
+                <select value={role} onChange={(e) => setRole(e.target.value)}
+                  style={S.filterSelect} data-field="find-group">
+                  <option value="">{t.groupAll}</option>
+                  {ROLE_KEYS.map((r) => <option key={r} value={r}>{t.roles[r]}</option>)}
+                </select>
+              </label>
+            )}
           </div>
+          <div style={{ ...S.actions, marginTop: 4 }}>
+            <button type="button" style={S.smallGhost} data-action="choose-shown"
+              onClick={() => setChosen((c) => new Set([...c, ...shown.map((x) => x.key)]))}>
+              {t.chooseShown} ({shown.length})</button>
+            <button type="button" style={S.smallGhost} data-action="clear-chosen"
+              onClick={() => setChosen(new Set())} disabled={!n}>{t.clearChosen}</button>
+            <label style={{ ...CA.choice, fontSize: 12.5, color: MUTED }}>
+              <input type="checkbox" checked={onlyChosen} data-field="only-chosen"
+                onChange={(e) => setOnlyChosen(e.target.checked)} />
+              {t.onlyChosen}
+            </label>
+            <span style={S.mono} data-chosen={n}>
+              {plural(t, "chosenCount", n).replace("{n}", n)}</span>
+          </div>
+
+          {shown.length === 0 && <p style={S.hint}>{t.shownNone}</p>}
+          <div style={{ ...S.pickGrid, ...(shown.length ? null : { display: "none" }) }} role="list"
+            aria-label={t.unregistered} data-pick-grid>
+            {shown.map((c) => {
+              const on = chosen.has(c.key);
+              const mine = groupsOf(c);
+              const pic = images?.[c.key];
+              return (
+                <div key={c.key} role="listitem" data-unregistered={c.key}
+                  style={{ ...S.pickCard, ...(on ? S.pickCardOn : null) }}>
+                  <label style={S.pickLabel}>
+                    <span style={S.pickPic}>
+                      {pic
+                        ? <img src={admin.caseImageUrl(c.key, pic.version)} alt="" loading="lazy"
+                            decoding="async" style={S.pickImg} />
+                        : (
+                          <svg viewBox="-8 -8 16 16" width="38" height="38" aria-hidden="true"
+                            style={{ color: MUTED }}>
+                            <DimGlyph name={DIM_GLYPH[c.dimensions?.[0]] ?? "brief"} />
+                          </svg>
+                        )}
+                      <span style={S.pickCheckBox}>
+                        <input type="checkbox" checked={on} onChange={() => toggle(c.key)}
+                          aria-label={c.title} style={S.pickCheck} />
+                      </span>
+                    </span>
+                    <span style={S.pickBody}>
+                      <span style={S.pickKind}>
+                        {[c.type && (t.typeNames[c.type] ?? c.type),
+                          c.minutes ? `${c.minutes} ${t.minutesShort}` : null]
+                          .filter(Boolean).join(" · ")}
+                      </span>
+                      <span style={S.pickTitle} data-user-content>{c.title}</span>
+                      {c.preview && <span style={S.pickPreview} data-user-content>{c.preview}</span>}
+                      {c.dimensions?.length > 0 && (
+                        <span style={S.pickAreas}>
+                          {c.dimensions.map((d) => t.dims[d] ?? d).join(" · ")}</span>
+                      )}
+                    </span>
+                  </label>
+                  {files && (
+                    <div style={S.pickGroups} role="group"
+                      aria-label={t.groupsOfCase.replace("{title}", c.title)}>
+                      {ROLE_KEYS.map((r) => {
+                        const has = mine.includes(r);
+                        const last = has && mine.length === 1;
+                        return (
+                          <button key={r} type="button" aria-pressed={has} data-group={r}
+                            onClick={() => flipGroup(c, r)} title={last ? t.groupsOne : undefined}
+                            style={{ ...S.groupChip, ...(has ? S.groupChipOn : null) }}>
+                            {t.roles[r]}</button>
+                        );
+                      })}
+                      {groups[c.key] && (
+                        <button type="button" onClick={() => fileAgain([c.key])}
+                          style={S.groupUndo} title={t.groupsUndoTitle}
+                          data-action="groups-undo">{t.groupsUndo}</button>
+                      )}
+                    </div>
+                  )}
+                  <span style={S.pickKey}>{c.key}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <details style={S.pasteBox} data-panel="paste">
+            <summary style={S.pasteHead}>{t.pasteHead}</summary>
+            <label style={S.fieldCap} htmlFor="unreg-paste">{t.pasteLabel}</label>
+            <textarea id="unreg-paste" value={paste} onChange={(e) => setPaste(e.target.value)}
+              placeholder={t.pastePlaceholder} style={{ ...S.textarea, fontFamily: MONO, fontSize: 12 }}
+              data-field="paste-keys" rows={3} />
+            <div style={{ ...S.actions, marginTop: 6 }}>
+              <button type="button" onClick={takePasted} disabled={!paste.trim()}
+                style={{ ...S.smallGhost, ...(!paste.trim() ? S.disabled : null) }}
+                data-action="take-pasted">{t.pasteApply}</button>
+              {pasteNote && (
+                <span style={S.hint} role="status" data-paste-note>
+                  {plural(t, "pasteDone", pasteNote.found).replace("{n}", pasteNote.found)}
+                  {pasteNote.missing.length > 0 && (
+                    <> {t.pasteUnknown.replace("{keys}", pasteNote.missing.join(", "))}</>
+                  )}
+                </span>
+              )}
+            </div>
+          </details>
+
+          {files && (
+            <div style={S.groupBox} data-panel="chosen-groups">
+              <div style={S.fieldCap}>{t.groupsHead}</div>
+              <p style={S.hint}>{t.groupsWhat}</p>
+              <div style={S.pickGroups}>
+                {ROLE_KEYS.map((r) => (
+                  <button key={r} type="button" aria-pressed={bulk.includes(r)}
+                    onClick={() => flipBulk(r)} data-bulk-group={r}
+                    style={{ ...S.groupChip, ...(bulk.includes(r) ? S.groupChipOn : null) }}>
+                    {t.roles[r]}</button>
+                ))}
+              </div>
+              <div style={{ ...S.actions, marginTop: 2 }}>
+                <button type="button" onClick={applyBulk} disabled={!n || !bulk.length}
+                  data-action="apply-groups"
+                  style={{ ...S.smallPrimary, ...(!n || !bulk.length ? S.disabled : null) }}>
+                  {t.groupsApply}</button>
+                <button type="button" disabled={!n} data-action="chosen-groups-undo"
+                  onClick={() => { fileAgain([...chosen]); setBulkNote(t.groupsBack); }}
+                  style={{ ...S.smallGhost, ...(!n ? S.disabled : null) }}>{t.groupsFiles}</button>
+              </div>
+              {bulkNote && <p style={S.hint} role="status" data-groups-note>{bulkNote}</p>}
+            </div>
+          )}
+
+          <div style={S.formGrid}>
+            <label style={S.formField}>
+              <span style={S.fieldCap}>{t.opensLabel}</span>
+              <input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)}
+                style={S.formInput} data-field="chosen-opens" />
+              <span style={S.hint}>{t.opensHint}</span>
+            </label>
+            <label style={S.formField}>
+              <span style={S.fieldCap}>{t.closesLabel}</span>
+              <input type="datetime-local" value={closes} onChange={(e) => setCloses(e.target.value)}
+                style={S.formInput} data-field="chosen-closes" />
+              <span style={S.hint}>{t.closesHint}</span>
+            </label>
+          </div>
+
           {!asking ? (
-            <button onClick={() => setAsking(true)} style={{ ...S.smallPrimary, marginTop: 10 }}
-              data-action="import-all">
-              {t.importAll} ({keys.length})
-            </button>
+            <div style={S.actions}>
+              <button type="button" onClick={() => ask("chosen")} disabled={!n || busy}
+                style={{ ...S.smallPrimary, ...(!n || busy ? S.disabled : null) }}
+                data-action="publish-chosen">
+                {t.publishChosen} ({n})
+              </button>
+              <button type="button" onClick={() => ask("all")} disabled={busy} style={S.smallGhost}
+                data-action="import-all">
+                {t.importAll} ({keys.length})
+              </button>
+            </div>
           ) : (
             <div style={S.confirm}>
-              <p style={S.confirmBody}>{plural(t, "importConfirm", keys.length).replace("{n}", keys.length)}</p>
+              <p style={S.confirmBody}>
+                {asking === "all"
+                  ? plural(t, "importConfirm", keys.length).replace("{n}", keys.length)
+                  : plural(t, "chosenConfirm", n).replace("{n}", n)
+                    .replace("{opens}", whenText(opens, t.opensNow))
+                    .replace("{closes}", whenText(closes, t.closesNever))}
+                {files && <> {groupSum(asking === "all" ? new Set(keys) : chosen)}</>}
+              </p>
               <div style={S.actions}>
                 <button onClick={go} disabled={busy} style={S.smallPrimary}
-                  data-action="import-confirm">{busy ? "…" : t.importYes}</button>
-                <button onClick={() => setAsking(false)} style={S.smallGhost}>{t.cancel}</button>
+                  data-action={asking === "all" ? "import-confirm" : "publish-chosen-confirm"}>
+                  {busy ? "…" : t.importYes}</button>
+                <button onClick={() => setAsking(null)} style={S.smallGhost}>{t.cancel}</button>
               </div>
             </div>
           )}
         </>
       )}
       {outcome?.published && (
-        <p style={{ ...S.hint, color: GOOD }} role="status">
-          {plural(t, "imported", outcome.published.length).replace("{n}", outcome.published.length)}
+        <p style={{ ...S.hint, color: GOOD }} role="status" data-published={outcome.published.length}>
+          {outcome.which === "chosen"
+            ? <>{plural(t, "chosenDone", outcome.published.length)
+                .replace("{n}", outcome.published.length)}
+              {outcome.publish_at && ` ${t.chosenOpens.replace("{opens}", when(outcome.publish_at, lang))}`}</>
+            : plural(t, "imported", outcome.published.length).replace("{n}", outcome.published.length)}
         </p>
+      )}
+      {outcome?.already?.length > 0 && (
+        <p style={S.hint}>{t.alreadyOut.replace("{keys}", outcome.already.join(", "))}</p>
+      )}
+      {outcome?.unknown?.length > 0 && (
+        <p style={S.hint}>{t.notOnDisk.replace("{keys}", outcome.unknown.join(", "))}</p>
       )}
       {outcome?.languages?.changed?.length > 0 && (
         <p style={{ ...S.hint, color: GOOD }} role="status" data-languages-added>
@@ -2205,8 +2642,8 @@ function Unregistered({ t, keys, offline, reload }) {
           ))}
         </div>
       )}
-      {outcome?.note && <p style={S.hint}>{outcome.note}</p>}
-    </div>
+      {outcome?.note && <p style={S.hint} role="alert">{outcome.note}</p>}
+    </section>
   );
 }
 
@@ -2214,13 +2651,34 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
   const cases = live.cases;
   const [sel, setSel] = useState(cases[0]?.key ?? null);
   const [audience, setAudience] = useState(cases[0]?.audience ?? []);
-  const [rules, setRules] = useState([]);
+  // The unit rules the case has, so saving a new audience keeps them.
+  const [rules, setRules] = useState(cases[0]?.target_rules ?? []);
+  // What the list of published cases shows.
+  const [listFind, setListFind] = useState("");
+  const [listGroup, setListGroup] = useState("");
+  const [listState, setListState] = useState("");
   const [flash, setFlash] = useState(null);
   const [reach, setReach] = useState(() => computeReach(audience, rules, live.units));
   const [busy, setBusy] = useState(false);
+  // When the chosen case opens and closes, as the date fields hold them.
+  const [opens, setOpens] = useState(() => localInput(cases[0]?.publish_at));
+  const [closes, setCloses] = useState(() => localInput(cases[0]?.close_at));
+  const [dateFlash, setDateFlash] = useState(null);
 
   const caseDef = cases.find((c) => c.key === sel) ?? cases[0] ?? null;
   const [revise, revising] = useRevise(t, offline);
+  // The date fields follow the case as the server last described it.
+  useEffect(() => {
+    setOpens(localInput(caseDef?.publish_at));
+    setCloses(localInput(caseDef?.close_at));
+  }, [caseDef?.key, caseDef?.publish_at, caseDef?.close_at]);
+  // So do its groups and unit rules.
+  const savedGroups = (caseDef?.audience ?? []).join(",");
+  const savedRules = JSON.stringify(caseDef?.target_rules ?? []);
+  useEffect(() => {
+    setAudience(caseDef?.audience ?? []);
+    setRules(caseDef?.target_rules ?? []);
+  }, [caseDef?.key, savedGroups, savedRules]);
 
   /* The preview is a request, so it is debounced and rapid edits send a
      single query. */
@@ -2242,26 +2700,46 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
 
   const pick = (key) => {
     const c = cases.find((x) => x.key === key);
-    setSel(key); setAudience(c?.audience ?? []); setRules([]); setFlash(null);
+    setSel(key); setAudience(c?.audience ?? []); setRules(c?.target_rules ?? []); setFlash(null);
+    setOpens(localInput(c?.publish_at)); setCloses(localInput(c?.close_at)); setDateFlash(null);
   };
 
   const save = async () => {
     if (offline) { setFlash(t.notSaved); return; }
     setBusy(true);
-    try { await admin.saveTargeting(caseDef.key, audience, rules); setFlash(t.saved); }
+    try { await admin.saveTargeting(caseDef.key, audience, rules); setFlash(t.saved); reload(); }
     catch (e) { setFlash(e.message); }
     finally { setBusy(false); }
   };
 
+  /* A case waiting for its opening is opened now; its closing time stays as
+     it was while that still lies ahead. */
   const publish = async () => {
     if (offline) { setFlash(t.notSaved); return; }
     setBusy(true);
     try {
       await admin.saveTargeting(caseDef.key, audience, rules);
-      await admin.schedule(caseDef.key, new Date().toISOString(), null);
+      const now = new Date();
+      const close = caseDef.close_at && new Date(caseDef.close_at) > now ? caseDef.close_at : null;
+      await admin.reschedule(caseDef.key, now.toISOString(), close);
       setFlash(t.published);
       reload();
     } catch (e) { setFlash(e.message); }
+    finally { setBusy(false); }
+  };
+
+  const saveDates = async () => {
+    if (offline) { setDateFlash(t.notSaved); return; }
+    const open = opens ? new Date(opens) : new Date();
+    if (closes && new Date(closes) <= open) { setDateFlash(t.closeBeforeOpen); return; }
+    setBusy(true);
+    try {
+      await admin.reschedule(caseDef.key, open.toISOString(),
+                             closes ? new Date(closes).toISOString() : null);
+      setOpens(localInput(open.toISOString()));
+      setDateFlash(t.datesSaved);
+      reload();
+    } catch (e) { setDateFlash(e.message); }
     finally { setBusy(false); }
   };
   const toggleRole = (role) =>
@@ -2273,26 +2751,69 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
     setRules((r) => r.map((x) => (x.unit_id === unit_id ? { ...x, ...patch } : x)));
   const drop = (unit_id) => setRules((r) => r.filter((x) => x.unit_id !== unit_id));
 
+  const listLocale = lang === "tr" ? "tr-TR" : "en-GB";
+  const listNeedle = listFind.trim().toLocaleLowerCase(listLocale);
+  const listed = cases.filter((c) =>
+    (!listNeedle || `${c.title} ${c.key}`.toLocaleLowerCase(listLocale).includes(listNeedle))
+    && (!listGroup || (c.audience ?? []).includes(listGroup))
+    && (!listState || c.status === listState));
+
   /* A fresh installation has no cases and this is the first screen an
      administrator opens, so the empty state is returned before caseDef is
      read (the shell has no error boundary around this panel). */
+  const waiting = (
+    <Unregistered t={t} lang={lang} keys={live.unregistered} files={live.unregisteredCases}
+      images={live.images} offline={offline} reload={reload} />
+  );
   if (!caseDef) {
     return (
-      <section style={S.card}>
-        <div style={S.cardHead}>{t.cases}</div>
-        <p style={S.note}>{t.noCasesYet}</p>
-        <Unregistered t={t} keys={live.unregistered} offline={offline} reload={reload} />
-      </section>
+      <>
+        <section style={S.card}>
+          <div style={S.cardHead}>{t.cases}</div>
+          <p style={S.note}>{t.noCasesYet}</p>
+        </section>
+        {waiting}
+      </>
     );
   }
 
   return (
+    <>
+    {waiting}
     <div style={{ ...S.split, gridTemplateColumns: narrow ? "1fr" : "300px 1fr" }}>
-      <section style={S.card}>
-        <div style={S.cardHead}>{t.cases}</div>
-        <div style={S.list}>
-          {cases.map((c) => (
-            <button key={c.key} onClick={() => pick(c.key)}
+      <section style={S.card} data-panel="cases">
+        <div style={S.cardHead}>{t.cases} ({cases.length})</div>
+        {cases.length > 6 && (
+          <div style={{ ...S.filterRow, marginTop: 0 }}>
+            <label style={{ ...S.filterField, flexBasis: "100%" }}>
+              <span style={S.filterCap}>{t.findLabel}</span>
+              <input type="search" value={listFind} onChange={(e) => setListFind(e.target.value)}
+                placeholder={t.findPlaceholder} style={S.formInput} data-field="list-find" />
+            </label>
+            <label style={{ ...S.filterField, flexBasis: 110 }}>
+              <span style={S.filterCap}>{t.groupLabel}</span>
+              <select value={listGroup} onChange={(e) => setListGroup(e.target.value)}
+                style={S.filterSelect} data-field="list-group">
+                <option value="">{t.groupAll}</option>
+                {ROLE_KEYS.map((r) => <option key={r} value={r}>{t.roles[r]}</option>)}
+              </select>
+            </label>
+            <label style={{ ...S.filterField, flexBasis: 110 }}>
+              <span style={S.filterCap}>{t.stateLabel}</span>
+              <select value={listState} onChange={(e) => setListState(e.target.value)}
+                style={S.filterSelect} data-field="list-state">
+                <option value="">{t.stateAll}</option>
+                {["live", "scheduled", "archived"].map((st) => (
+                  <option key={st} value={st}>{t.stateNames[st]}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+        <div style={S.caseList}>
+          {listed.length === 0 && <p style={S.hint}>{t.listNone}</p>}
+          {listed.map((c) => (
+            <button key={c.key} onClick={() => pick(c.key)} data-case-row={c.key}
               style={{ ...S.caseRow, ...(sel === c.key ? S.caseOn : null) }}>
               <span style={S.rowTop}>
                 <span style={S.caseTitleRow}>
@@ -2313,10 +2834,10 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
                 {c.key} · {plural(t, "caseAttempts", c.attempts ?? 0).replace("{n}", c.attempts ?? 0)}
                 {c.rules > 0 && ` · ${plural(t, "caseRules", c.rules).replace("{n}", c.rules)}`}
               </span>
+              <span style={S.caseGroups} data-case-groups>{groupsText(t, c.audience)}</span>
             </button>
           ))}
         </div>
-        <Unregistered t={t} keys={live.unregistered} offline={offline} reload={reload} />
       </section>
 
       <section style={S.card}>
@@ -2344,7 +2865,7 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
         {rules.map((r) => {
           const u = live.units.find((x) => x.id === r.unit_id) ?? { name: `#${r.unit_id}` };
           return (
-            <div key={r.unit_id} style={S.rule}>
+            <div key={r.unit_id} style={S.rule} data-rule={r.unit_id}>
               <span style={{ ...S.ruleName, opacity: r.mode === "exclude" ? 0.65 : 1 }}>
                 {u.name}
               </span>
@@ -2369,7 +2890,7 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
         )}
 
         <select value="" onChange={(e) => e.target.value && addRule(+e.target.value)}
-          style={S.select}>
+          style={S.select} data-field="add-rule">
           <option value="">{t.addRule}…</option>
           {live.units.filter((u) => u.depth > 0 && !rules.some((r) => r.unit_id === u.id))
             .map((u) => (
@@ -2416,14 +2937,37 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
 
         <div style={S.actions}>
           <button onClick={save} disabled={busy} style={S.ghost}>{t.save}</button>
-          <button onClick={publish} disabled={reach.total === 0 || busy}
-            style={{ ...S.primary, ...(reach.total === 0 || busy ? S.disabled : null) }}>
-            {busy ? "…" : t.publish}
-          </button>
+          {caseDef.status === "scheduled" && (
+            <button onClick={publish} disabled={reach.total === 0 || busy} data-action="publish-now"
+              style={{ ...S.primary, ...(reach.total === 0 || busy ? S.disabled : null) }}>
+              {busy ? "…" : t.publishNow}
+            </button>
+          )}
           {flash && <span style={S.flash}>{flash}</span>}
+        </div>
+
+        <div style={S.blockLabel}>{t.datesHead}</div>
+        <div style={S.dateRow}>
+          <label style={S.formField}>
+            <span style={S.fieldCap}>{t.opensLabel}</span>
+            <input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)}
+              style={S.formInput} data-field="case-opens" />
+          </label>
+          <label style={S.formField}>
+            <span style={S.fieldCap}>{t.closesLabel}</span>
+            <input type="datetime-local" value={closes} onChange={(e) => setCloses(e.target.value)}
+              style={S.formInput} data-field="case-closes" />
+          </label>
+        </div>
+        <p style={S.hint}>{t.datesWhat}</p>
+        <div style={{ ...S.actions, marginTop: 8 }}>
+          <button onClick={saveDates} disabled={busy} style={S.ghost}
+            data-action="save-dates">{t.saveDates}</button>
+          {dateFlash && <span style={S.flash} role="status" data-date-flash>{dateFlash}</span>}
         </div>
       </section>
     </div>
+    </>
   );
 }
 
@@ -2942,11 +3486,11 @@ const SAMPLE_AWARDS = {
   awards: [
     { id: 1, code: "honest_doubt", category: "marks", name_tr: "Dürüst Tereddüt",
       name_en: "Honest Doubt",
-      what_tr: "Yanıldığın on adımda bunu önceden sezip düşük bir güven (%50 ya da %60) seçmek. Bilmediğini bilmenin karşılığıdır.",
+      what_tr: "Yanıldığın on adımda bunun önceden sezilip düşük bir güven (%50 ya da %60) seçilmesi. Bilmediğini bilmenin karşılığıdır.",
       what_en: null, rule: { kind: "honest_doubt" }, built_in: true, active: true, position: 3,
       image: null, holders: 246, by_hand: 0 },
     { id: 7, code: "award-7", category: "super", name_tr: "On Vaka", name_en: "Ten Cases",
-      what_tr: "On vaka bitirmek.", what_en: "Finish ten cases.",
+      what_tr: "On vakanın bitirilmesi.", what_en: "Finish ten cases.",
       rule: { kind: "cases", count: 10 }, built_in: false, active: true, position: 1,
       image: null, holders: 1278, by_hand: 0 },
     { id: 12, code: "award-12", category: "marks", name_tr: "Kampüs Elçisi",
@@ -4649,7 +5193,7 @@ function Access({ t, live, offline, reload }) {
         <p style={S.hint} data-readonly="domains">{t.domainsReadOnly}</p>
       ) : (
         <>
-          <div style={S.cardHead}>{t.addDomain}</div>
+          <div style={S.cardHead}>{t.domainNewHead}</div>
           <div style={S.domainForm}>
             <span style={S.at}>@</span>
             <input value={domain} onChange={(e) => setDomain(e.target.value)}
@@ -5996,6 +6540,47 @@ const S = {
   unitCode: { fontFamily: MONO, fontSize: 11, color: MUTED,
               border: `1px solid ${LINE}`, borderRadius: 5, padding: "1px 6px" },
   unregList: { maxHeight: 180, overflowY: "auto", display: "grid", gap: 2 },
+  pickBox: { maxHeight: 340, overflowY: "auto", border: `1px solid ${LINE}`, borderRadius: 9,
+             padding: 2, margin: "8px 0 12px" },
+  pickRow: { display: "flex", alignItems: "flex-start", gap: 9, padding: "7px 8px",
+             borderBottom: `1px solid ${LINE}`, cursor: "pointer" },
+  pickMain: { display: "grid", gap: 2, minWidth: 0 },
+  pickTitle: { fontSize: 13.5, fontWeight: 600 },
+  dateRow: { display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" },
+  // the cards of the case files waiting to be published
+  pickGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10,
+              alignItems: "start", maxHeight: 660, overflowY: "auto", padding: 2,
+              margin: "8px 0 12px" },
+  pickCard: { display: "grid", gap: 8, padding: 8, minWidth: 0, background: CARD,
+              border: `1px solid ${LINE}`, borderColor: LINE, borderRadius: 10 },
+  pickCardOn: { borderColor: ACCENT, boxShadow: `inset 0 0 0 1px ${ACCENT}`,
+                background: "rgba(192,0,0,.04)" },
+  pickLabel: { display: "grid", gap: 8, minWidth: 0, cursor: "pointer" },
+  pickPic: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center",
+             aspectRatio: "3 / 2", borderRadius: 7, overflow: "hidden", background: "var(--soft)" },
+  pickImg: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
+  pickCheckBox: { position: "absolute", top: 6, left: 6, display: "flex", padding: 4,
+                  borderRadius: 6, background: CARD, boxShadow: "0 1px 3px rgba(0,0,0,.28)" },
+  pickCheck: { width: 18, height: 18, margin: 0, accentColor: ACCENT, cursor: "pointer" },
+  pickBody: { display: "grid", gap: 3, minWidth: 0 },
+  pickKind: { fontFamily: MONO, fontSize: 10.5, color: MUTED },
+  pickPreview: { fontSize: 12.5, lineHeight: 1.45, color: MUTED, display: "-webkit-box",
+                 WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
+  pickAreas: { fontSize: 11.5, color: MUTED },
+  pickGroups: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 },
+  groupChip: { padding: "3px 10px", minHeight: 28, borderRadius: 99, border: `1px solid ${LINE}`,
+               borderColor: LINE, background: CARD, color: MUTED, fontSize: 12, cursor: "pointer" },
+  groupChipOn: { background: ACCENT, borderColor: ACCENT, color: "var(--on-accent)", fontWeight: 600 },
+  groupUndo: { padding: "3px 4px", minHeight: 28, background: "none", border: "none", color: ACCENT,
+               fontSize: 12, textDecoration: "underline", cursor: "pointer" },
+  pickKey: { fontFamily: MONO, fontSize: 10, color: MUTED, overflowWrap: "anywhere" },
+  pasteBox: { border: `1px solid ${LINE}`, borderRadius: 9, padding: "8px 12px", margin: "0 0 12px" },
+  pasteHead: { fontSize: 13, fontWeight: 600, cursor: "pointer" },
+  groupBox: { display: "grid", gap: 6, padding: "10px 12px", borderRadius: 9, margin: "0 0 12px",
+              border: `1px solid ${LINE}`, background: "var(--soft)" },
+  // the list of published cases
+  caseList: { display: "flex", flexDirection: "column", gap: 6, maxHeight: 720, overflowY: "auto" },
+  caseGroups: { fontSize: 11.5, color: TEXT },
   ruleForm: { display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 },
   accRow: { display: "flex", justifyContent: "space-between", fontSize: 13.5, padding: "2px 0" },
   accValue: { fontVariantNumeric: "tabular-nums", fontWeight: 600 },

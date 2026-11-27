@@ -85,7 +85,7 @@ const L = {
     pinLight: "Biriminde yanan ışığın (yalnızca sen görürsün)",
     lightTitle: "Bugün {n} adım cevapladın, biriminde ışığın yanıyor. Bunu yalnızca sen görüyorsun.",
     hereCases: "Burada geçen vakalar", hereEvents: "Buradaki etkinlikler",
-    caseGo: "Vakaya git", caseGoVisitor: "Giriş yapıp çöz", caseWeekly: "Haftanın vakası",
+    caseGo: "Vakaya git", caseGoVisitor: "Sisteme girip çöz", caseWeekly: "Haftanın vakası",
     caseState: { new: "Yeni", half: "Yarım", done: "Bitti", revealed: "Cevaplar açıklandı",
                  voided: "Geçersiz sayıldı" },
     eventLink: "Ayrıntı",

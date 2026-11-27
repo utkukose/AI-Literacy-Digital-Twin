@@ -11,7 +11,7 @@
     "email_hint": "@sdu.edu.tr veya @stud.sdu.edu.tr",
     "send_code": "Kod gönder",
     "code_label": "E-postana gelen 6 haneli kod",
-    "verify": "Doğrula ve giriş yap",
+    "verify": "Doğrula ve sisteme gir",
     "code_sent": "Kodu gönderdik. Birkaç dakika içinde gelmezse istenmeyen e-posta klasörüne bak.",
     "code_invalid": "Kod hatalı ya da süresi dolmuş.",
     "domain_rejected": "Yalnızca SDÜ e-posta adresleriyle giriş yapılabilir.",

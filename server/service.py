@@ -348,7 +348,7 @@ def schedule_review(cur, person_id: int, dimension: str, outcome: float) -> None
 
 CANDIDATE_CASES_SQL = """
 SELECT cr.id, cr.case_key, cr.title_tr, cr.locales::text[] AS locales, cs.dimension,
-       avg(sd.b) AS difficulty, sum(sd.n) AS observations
+       cr.type::text AS type, avg(sd.b) AS difficulty, sum(sd.n) AS observations
 FROM app.case_registry cr
 JOIN app.case_step cs ON cs.case_id = cr.id
 LEFT JOIN app.step_difficulty sd ON sd.case_step_id = cs.id
@@ -360,7 +360,7 @@ WHERE app.case_open_for(cr.id, %(person_id)s)
       SELECT 1 FROM app.attempt a
       WHERE a.person_id = %(person_id)s AND a.case_id = cr.id
   )
-GROUP BY cr.id, cr.case_key, cr.title_tr, cr.locales, cs.dimension
+GROUP BY cr.id, cr.case_key, cr.title_tr, cr.locales, cr.type, cs.dimension
 -- A fixed order, so that among cases that fit equally well the same one is
 -- chosen every time.
 ORDER BY cr.id, cs.dimension
@@ -382,7 +382,8 @@ def next_case(conn: psycopg.Connection, person_id: int, role: str,
     no evidence behind it yet.
 
     Only cases in `locales` are considered, and within an area a case in the
-    `prefer` language comes before one that is not.
+    `prefer` language comes before one that is not. After the language, a core
+    case the person has not begun comes first.
     """
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
@@ -443,7 +444,9 @@ def next_case(conn: psycopg.Connection, person_id: int, role: str,
     if not candidates:
         return None
 
-    best = min(candidates, key=lambda r: (prefer not in r["locales"],
+    # A core case not yet begun comes before the others in its area: the three
+    # core cases are where everyone starts.
+    best = min(candidates, key=lambda r: (prefer not in r["locales"], r["type"] != "core",
                                           scoring.case_fit(theta, r["difficulty"] or 0.0)))
     return {"case_id": best["id"], "case_key": best["case_key"],
             "title": best["title_tr"], "locales": best["locales"],

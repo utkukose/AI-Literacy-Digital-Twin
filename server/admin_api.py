@@ -19,7 +19,7 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
 from psycopg.types.json import Json
@@ -110,6 +110,8 @@ def list_cases(admin: Admin = Depends(current_admin),
     The two are shown together so an author can see that a file they committed
     has not been picked up.
     """
+    # A case whose opening or closing time has passed shows as it is now.
+    conn.execute("SELECT app.refresh_case_status()")
     rows = conn.execute(
         "SELECT cr.id, cr.case_key, cr.title_tr, cr.type::text, cr.status::text,"
         "       cr.audience::text[], cr.publish_at, cr.close_at,"
@@ -120,18 +122,78 @@ def list_cases(admin: Admin = Depends(current_admin),
     ).fetchall()
     known = {r[1] for r in rows}
     on_disk = sorted({p.stem.rsplit(".", 1)[0] for p in Path(CASE_ROOT).rglob("*.yaml")})
+    waiting = [k for k in on_disk if k not in known]
+    # The unit rules of each case, so the targeting form opens with them and
+    # saving a new audience keeps them.
+    targets: dict[int, list[dict]] = {}
+    for case_id, unit_id, mode, subtree in conn.execute(
+            "SELECT case_id, unit_id, mode::text, subtree FROM app.case_target"
+            " ORDER BY case_id, unit_id, mode").fetchall():
+        targets.setdefault(case_id, []).append(
+            {"unit_id": unit_id, "mode": mode, "subtree": subtree})
 
     return {
         "registered": [
             {"id": r[0], "key": r[1], "title": r[2], "type": r[3], "status": r[4],
              "audience": r[5], "publish_at": r[6], "close_at": r[7],
-             "rules": r[8], "attempts": r[9], "locales": r[10]}
+             "rules": r[8], "attempts": r[9], "locales": r[10],
+             "target_rules": targets.get(r[0], [])}
             for r in rows
         ],
-        "unregistered": [k for k in on_disk if k not in known],
+        "unregistered": waiting,
+        # The same files described, so the ones to publish can be chosen by
+        # their titles and audiences.
+        "unregistered_cases": [_file_summary(k) for k in waiting],
         # The picture each case is shown with, by key.
         "images": case_images.described(conn, CASE_ROOT),
     }
+
+
+def _file_summary(key: str) -> dict:
+    """A case file as the list of files waiting to be published shows it."""
+    try:
+        body = cl.load_case(Path(CASE_ROOT), key, cl.DEFAULT_LOCALE).body
+    except (cl.CaseNotFound, ValueError):
+        return {"key": key, "title": key, "type": None, "audience": None,
+                "minutes": None, "dimensions": [], "preview": ""}
+    values = _first_values(body)
+    return {"key": key, "title": _filled(body.get("title"), values) or key,
+            "type": body.get("type"),
+            # None: the file names no audience, and the case reaches everyone.
+            "audience": body.get("audience") or None,
+            "minutes": body.get("estimated_minutes"),
+            "dimensions": list(dict.fromkeys(
+                s.get("dimension") for s in body.get("steps") or [] if s.get("dimension"))),
+            "preview": _shortened(_filled(body.get("context"), values))}
+
+
+# How much of a case's opening text its card shows.
+PREVIEW_CHARS = 180
+
+
+def _first_values(body: dict) -> dict:
+    """The values of the case's first variant, which fill its placeholders."""
+    for variant in body.get("variants") or []:
+        return variant.get("values") or {}
+    return {}
+
+
+def _filled(text, values: dict) -> str:
+    """A text of the case as its first variant reads, with no span markers."""
+    if not isinstance(text, str):
+        return ""
+    try:
+        text = cl.substitute(text, values)
+    except KeyError:
+        text = cl.PLACEHOLDER.sub("…", text)
+    return " ".join(cl.SPAN_MARKER.sub(r"\1", text).split())
+
+
+def _shortened(text: str) -> str:
+    if len(text) <= PREVIEW_CHARS:
+        return text
+    cut = text[:PREVIEW_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:.")
+    return f"{cut}…"
 
 
 # ---------------------------------------------------------------------------
@@ -309,39 +371,186 @@ def publish(case_key: str, body: Schedule,
     return out
 
 
+@router.put("/cases/{case_key}/schedule")
+def reschedule(case_key: str, body: Schedule, admin: Admin = Depends(current_admin),
+               conn: psycopg.Connection = Depends(db)) -> dict:
+    """Change when a published case opens and when it closes.
+
+    The status follows the dates: a case whose opening lies ahead waits, one
+    whose closing has passed goes to the archive, and any other is open. A
+    closing time moved later opens an archived case again; answers already
+    shown stay shown. The opening of a case somebody has started cannot be
+    moved ahead, since their work would wait behind it.
+    """
+    require_write(admin)
+    row = conn.execute(
+        "SELECT cr.id, cr.status::text, cr.publish_at, cr.close_at,"
+        "       (SELECT count(*) FROM app.attempt a WHERE a.case_id = cr.id)"
+        " FROM app.case_registry cr WHERE cr.case_key = %s", (case_key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "unknown case")
+    case_id, was, old_open, old_close, attempts = row
+    if body.close_at is not None and body.close_at <= body.publish_at:
+        raise HTTPException(400, {"code": "close_before_open",
+                                  "message": say(admin.locale,
+                                                 "Kapanış, açılıştan sonra olmalı.",
+                                                 "The closing time must come after the opening.")})
+    now = conn.execute("SELECT now()").fetchone()[0]
+    if attempts and body.publish_at > now:
+        raise HTTPException(409, {"code": "started",
+                                  "message": say(admin.locale,
+                                                 "Bu vakayı çözmeye başlayanlar var. Açılışı ileri bir tarihe alınamaz.",
+                                                 "People have started this case, so its opening cannot be moved ahead.")})
+    status = ("scheduled" if body.publish_at > now
+              else "archived" if body.close_at is not None and body.close_at <= now
+              else "live")
+    conn.execute(
+        "UPDATE app.case_registry SET publish_at = %s, close_at = %s,"
+        "       status = %s::app.case_status WHERE id = %s",
+        (body.publish_at, body.close_at, status, case_id))
+    log(conn, admin, "schedule", "app.case_registry", case_key,
+        {"publish_at": old_open.isoformat() if old_open else None,
+         "close_at": old_close.isoformat() if old_close else None, "status": was},
+        {"publish_at": body.publish_at.isoformat(),
+         "close_at": body.close_at.isoformat() if body.close_at else None, "status": status})
+    conn.commit()
+    return {"status": status, "publish_at": body.publish_at, "close_at": body.close_at}
+
+
+# The groups a case can be opened to, in the order they are shown.
+ROLES = ("student", "academic", "admin_staff")
+Role = Literal["student", "academic", "admin_staff"]
+# Who each case opens to, by key, where the person publishing chose otherwise
+# than its file. A case left out opens to the groups its file names.
+Audiences = dict[str, Annotated[list[Role], Field(min_length=1, max_length=3)]]
+
+
+def _audiences(given: dict[str, list[str]], keys: list[str]) -> dict[str, list[str]]:
+    """The chosen groups of the cases being published, each group once and in
+    the usual order."""
+    wanted = set(keys)
+    return {key.strip(): [r for r in ROLES if r in set(roles)]
+            for key, roles in given.items() if key.strip() in wanted}
+
+
+class Everything(BaseModel):
+    audiences: Audiences = Field(default_factory=dict, max_length=1000)
+
+
 @router.post("/cases/publish-all")
-def publish_all(admin: Admin = Depends(current_admin),
+def publish_all(body: Everything | None = None, admin: Admin = Depends(current_admin),
                 conn: psycopg.Connection = Depends(db)) -> dict:
     """Publish every case file in the repository that is not registered yet.
 
     Each one goes live now with no closing date, for the audience its file names
-    (everyone when it names none). Targeting and dates can be changed per case
-    afterwards.
+    (everyone when it names none) unless another one is chosen for it.
+    Targeting and dates can be changed per case afterwards.
     """
     require_write(admin)
     cl.forget_files()
     known = {r[0] for r in conn.execute("SELECT case_key FROM app.case_registry").fetchall()}
     on_disk = sorted({p.stem.rsplit(".", 1)[0] for p in Path(CASE_ROOT).rglob("*.yaml")})
     now = conn.execute("SELECT now()").fetchone()[0]
+    waiting = [k for k in on_disk if k not in known]
+    chosen = _audiences(body.audiences if body else {}, waiting)
+    published, failed = _register_files(conn, waiting, now, None, chosen)
+    conn.execute("SELECT app.refresh_case_status()")
+    # A case already published may have gained a version in another language.
+    languages = sync_case_languages(conn)
+    log(conn, admin, "publish_all", "app.case_registry", None, None,
+        {"published": len(published), "failed": len(failed),
+         "languages": len(languages["changed"]),
+         "audiences": {k: v for k, v in chosen.items() if k in published}})
+    conn.commit()
+    return {"published": published, "failed": failed, "languages": languages}
+
+
+class Selection(BaseModel):
+    keys: list[str] = Field(min_length=1, max_length=1000)
+    # When the cases open, now when left out, and when they close, never when
+    # left out.
+    publish_at: datetime | None = None
+    close_at: datetime | None = None
+    audiences: Audiences = Field(default_factory=dict, max_length=1000)
+
+
+@router.post("/cases/publish-selected")
+def publish_selected(body: Selection, admin: Admin = Depends(current_admin),
+                     conn: psycopg.Connection = Depends(db)) -> dict:
+    """Publish the chosen case files that are not registered yet.
+
+    They open at publish_at and close at close_at, so a wave or a case of the
+    week can be set up days ahead and opens by itself. Each goes to the groups
+    chosen for it in audiences, or to the audience its file names. A key that
+    is already published, or that names no file, is reported and left alone.
+    """
+    require_write(admin)
+    now = conn.execute("SELECT now()").fetchone()[0]
+    opens = body.publish_at or now
+    if body.close_at is not None and body.close_at <= opens:
+        raise HTTPException(400, {"code": "close_before_open",
+                                  "message": say(admin.locale,
+                                                 "Kapanış, açılıştan sonra olmalı.",
+                                                 "The closing time must come after the opening.")})
+    if body.close_at is not None and body.close_at <= now:
+        raise HTTPException(400, {"code": "close_past",
+                                  "message": say(admin.locale,
+                                                 "Kapanış zamanı geçmiş olamaz.",
+                                                 "The closing time cannot be in the past.")})
+    cl.forget_files()
+    known = {r[0] for r in conn.execute("SELECT case_key FROM app.case_registry").fetchall()}
+    on_disk = {p.stem.rsplit(".", 1)[0] for p in Path(CASE_ROOT).rglob("*.yaml")}
+    wanted = list(dict.fromkeys(k.strip() for k in body.keys if k.strip()))
+    unknown = [k for k in wanted if k not in on_disk]
+    already = [k for k in wanted if k in known]
+    fresh = [k for k in wanted if k in on_disk and k not in known]
+    chosen = _audiences(body.audiences, fresh)
+    published, failed = _register_files(conn, fresh, opens, body.close_at, chosen)
+    conn.execute("SELECT app.refresh_case_status()")
+    languages = sync_case_languages(conn)
+    log(conn, admin, "publish_selected", "app.case_registry", None, None,
+        {"published": published, "failed": len(failed), "unknown": unknown,
+         "already": already, "publish_at": opens.isoformat(),
+         "close_at": body.close_at.isoformat() if body.close_at else None,
+         "audiences": {k: v for k, v in chosen.items() if k in published}})
+    conn.commit()
+    return {"published": published, "failed": failed, "unknown": unknown,
+            "already": already, "languages": languages,
+            "publish_at": opens, "close_at": body.close_at}
+
+
+# Core cases are registered first, then open cases, then the cases of the week.
+# Among cases that fit a person equally well the one registered first is
+# offered first, so this order is what a newcomer meets.
+TYPE_ORDER = {"core": 0, "open": 1, "weekly": 2}
+
+
+def publish_order(keys: list[str]) -> list[str]:
+    def rank(key: str) -> tuple:
+        try:
+            kind = cl.load_case(Path(CASE_ROOT), key, cl.DEFAULT_LOCALE).body.get("type")
+        except (cl.CaseNotFound, ValueError):
+            kind = None
+        return (TYPE_ORDER.get(kind, len(TYPE_ORDER)), key)
+    return sorted(keys, key=rank)
+
+
+def _register_files(conn: psycopg.Connection, keys: list[str], publish_at,
+                    close_at, audiences: dict[str, list[str]] | None = None,
+                    ) -> tuple[list[str], list[dict]]:
+    """Register case files one by one, each in its own transaction, so one file
+    that does not load leaves the others published."""
     published, failed = [], []
-    for key in on_disk:
-        if key in known:
-            continue
+    for key in publish_order(keys):
         try:
             with conn.transaction():
-                _register(conn, key, now, None)
+                _register(conn, key, publish_at, close_at, (audiences or {}).get(key))
             published.append(key)
         except (HTTPException, cl.CaseNotFound, cl.LocaleMismatch, KeyError, ValueError,
                 psycopg.Error) as exc:
             detail = getattr(exc, "detail", None) or str(exc)
             failed.append({"key": key, "error": str(detail).splitlines()[0][:160]})
-    # A case already published may have gained a version in another language.
-    languages = sync_case_languages(conn)
-    log(conn, admin, "publish_all", "app.case_registry", None, None,
-        {"published": len(published), "failed": len(failed),
-         "languages": len(languages["changed"])})
-    conn.commit()
-    return {"published": published, "failed": failed, "languages": languages}
+    return published, failed
 
 
 def sync_case_languages(conn: psycopg.Connection) -> dict:
@@ -373,7 +582,8 @@ def sync_case_languages(conn: psycopg.Connection) -> dict:
     return {"changed": changed, "held": held}
 
 
-def _register(conn: psycopg.Connection, case_key: str, publish_at, close_at) -> dict:
+def _register(conn: psycopg.Connection, case_key: str, publish_at, close_at,
+              audience: list[str] | None = None) -> dict:
     try:
         case = cl.load_case(Path(CASE_ROOT), case_key, "tr")
     except cl.CaseNotFound:
@@ -397,7 +607,7 @@ def _register(conn: psycopg.Connection, case_key: str, publish_at, close_at) -> 
         "       locales = EXCLUDED.locales"
         " RETURNING id",
         (case_key, case.body["title"], case.body["type"],
-         case.body.get("audience") or ["student", "academic", "admin_staff"],
+         audience or case.body.get("audience") or list(ROLES),
          cl.available_locales(Path(CASE_ROOT), case_key, conn),
          publish_at, close_at, digest),
     ).fetchone()

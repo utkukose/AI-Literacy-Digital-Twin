@@ -10,6 +10,7 @@ import { Avatar } from "./avatarArt.jsx";
 import { AwardImage, awardSrc } from "./badgeArt.jsx";
 import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, timeLeft } from "./contestArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
+import { arrivalNews, markNews, markPopped } from "./newsMarks.js";
 import { THEME_CSS, ThemeSwitch, THEME_PREFS } from "./theme.jsx";
 import { darkness, sunPosition } from "./campusSky.js";
 import { CREDITS } from "./credits.js";
@@ -160,7 +161,7 @@ const NAV = [
   // Shown while a contest is open to the person, about to open or just over.
   { key: "contest", icon: "🏆", tr: "Yarışma", en: "Contest", needs: "contests",
     hash: "yarisma" },
-  { key: "write", icon: "✍️", tr: "Vaka Yaz", en: "Write", needs: "author",
+  { key: "write", icon: "✍️", tr: "Vaka Yazımı", en: "Write", needs: "author",
     hash: "vaka-yaz" },
   // Open before signing in as well, from the sign-in page.
   { key: "about", icon: "🔬", tr: "Hakkında", en: "About", needs: null,
@@ -188,7 +189,7 @@ const T = {
         offline: "Sunucuya ulaşılamadı. Ekranlarda gezinebilirsin, ancak gördüğün veriler örnektir.",
         profile: "Profilin", waiting: "Onay bekleyen değişikliğin var",
         guide: "Kullanım rehberi",
-        signIn: "Giriş yap", signInShort: "Giriş" },
+        signIn: "Sisteme giriş", signInShort: "Giriş" },
   en: { signOut: "Sign out", loading: "Loading…",
         offline: "No connection. You can look around, but the data is sample.",
         profile: "Your profile", waiting: "A change is waiting for approval",
@@ -216,7 +217,7 @@ const D = {
     about: { student: "Vakaları çözen ve dijital ikizi gelişen bir öğrenci.",
              academic: "Vakaları çözen ve sıralamada görünen bir akademisyen.",
              admin_staff: "Personele yönelik vakaları çözen bir çalışan.",
-             admin: "Yönetim panelini ve Vaka Yaz ekranını kullanan bir yönetici." },
+             admin: "Yönetim panelini ve Vaka Yazımı ekranını kullanan bir yönetici." },
     enter: "Demoya gir", entering: "Açılıyor…",
     wrong: "Parola yanlış.", tooMany: "Çok fazla deneme yapıldı. Bir saat sonra yeniden dene.",
     notReady: "Demo hazırlanıyor. Birkaç dakika sonra yeniden dene.",
@@ -478,6 +479,10 @@ export default function App() {
         } catch { /* an older server, or none for this person */ }
         roles.contestList = open;
         roles.contests = open.length > 0;
+        try {
+          const r = await get("/announcements");
+          roles.announcements = r?.announcements ?? [];
+        } catch { roles.announcements = []; }
         // The account's pick wins; without one the browser decides, and the
         // account follows it.
         const shown = openingLang(me);
@@ -733,6 +738,7 @@ export default function App() {
 
       {current !== "contest" && (
         <ContestGreeting lang={lang} list={who.contestList} serverNow={who.contestsNow}
+          news={who.announcements}
           onOpen={(id) => { window.location.hash = `yarisma/${id}`; window.scrollTo(0, 0); }} />
       )}
     </div>
@@ -752,14 +758,21 @@ const G = {
         team: "Birim yarışması", solo: "Bireysel yarışma", badge: "Rozet",
         note: "Yarışmadaki cevapların dijital ikizini ve platform puanını etkilemez.",
         closed: "Yarışma bitti", still: "Yarışma sürüyor", lesson: "Bu yarışmanın mesajı",
-        results: "Sonuçları gör", close: "Kapat" },
+        results: "Sonuçları gör", close: "Kapat",
+        news: "Duyuru", newsRead: "Okudum", newsLater: "Sonra okurum", newsLink: "Bağlantıyı aç",
+        newsWhere: "Yer", newsWhen: "Zaman",
+        newsMore: "Okunmamış {n} duyuru daha var. Hepsi İkizim sekmesinin üstünde duruyor." },
   en: { head: "A contest is running", go: "Go to the contest", later: "Later",
         left: "Ends in", day: "d",
         rules: "{cases} cases · {tries} tries per case · A full solve is worth {points} points",
         team: "Unit contest", solo: "Individual contest", badge: "Badge",
         note: "Your answers in a contest do not change your digital twin or your platform points.",
         closed: "The contest is over", still: "The contest goes on",
-        lesson: "What this contest is about", results: "See the results", close: "Close" },
+        lesson: "What this contest is about", results: "See the results", close: "Close",
+        news: "Announcement", newsRead: "I have read it", newsLater: "Read it later",
+        newsLink: "Open the link", newsWhere: "Where", newsWhen: "When",
+        newsMore: "{n} more unread announcements wait at the top of My twin.",
+        newsMoreOne: "{n} more unread announcement waits at the top of My twin." },
 };
 
 const SEEN_KEY = "yazem.contest.greeted";
@@ -789,29 +802,87 @@ function markClosingSeen(tag) {
 
 /* The windows a person meets on arrival, one after another: first how the
    contests they took part in went (their scene complete, or the contest over),
-   then the contest running now. */
-function ContestGreeting({ lang, list, serverNow, onOpen }) {
+   then the contest running now, then the newest announcement not read yet. */
+function ContestGreeting({ lang, list, serverNow, news, onOpen }) {
   const [queue, setQueue] = useState(() => {
     const seen = greeted();
     const told = closingsSeen();
     const closings = (list ?? []).filter((c) => c.result && !told.includes(`${c.id}:${c.result}`));
     const open = (list ?? []).find((c) => c.phase === "open" && c.popup && !seen.includes(c.id)
       && !closings.some((x) => x.id === c.id));
+    const unread = arrivalNews(news);
     return [...closings.map((c) => ({ kind: "closing", c })),
-            ...(open ? [{ kind: "open", c: open }] : [])];
+            ...(open ? [{ kind: "open", c: open }] : []),
+            ...(unread ? [{ kind: "news", n: unread.item, others: unread.others }] : [])];
   });
   const item = queue[0] ?? null;
   const next = () => {
     if (item?.kind === "open") markGreeted(item.c.id);
     if (item?.kind === "closing") markClosingSeen(`${item.c.id}:${item.c.result}`);
+    if (item?.kind === "news") markPopped(item.n.id);
     setQueue((q) => q.slice(1));
   };
   if (!item) return null;
+  if (item.kind === "news") {
+    return <NewsWindow key={`n${item.n.id}`} lang={lang} shown={item.n} others={item.others}
+      onRead={() => { markNews(item.n.id, "read"); next(); }} onClose={next} />;
+  }
   return item.kind === "closing"
     ? <ContestClosingWindow key={`c${item.c.id}`} lang={lang} shown={item.c} onClose={next}
         onOpen={onOpen} />
     : <ContestOpenWindow key={`o${item.c.id}`} lang={lang} shown={item.c} serverNow={serverNow}
         onClose={next} onOpen={onOpen} />;
+}
+
+/* An announcement not read yet, in a small window. Read, it leaves the list of
+   unread ones on the home screen; put off, it stays there and this window does
+   not open for it again. */
+function NewsWindow({ lang, shown, others, onRead, onClose }) {
+  const w = G[lang] ?? G.tr;
+  useEscape(onClose);
+  const locale = lang === "tr" ? "tr-TR" : "en-GB";
+  const day = (iso, withTime) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(locale, withTime
+      ? { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }
+      : { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
+  };
+  const link = typeof shown.link === "string" && /^https:\/\//i.test(shown.link) ? shown.link : null;
+  const more = others > 0
+    ? ((others === 1 && w.newsMoreOne) || w.newsMore).replace("{n}", others) : null;
+  return (
+    <div style={S.greetBack} role="presentation" onClick={onClose} data-panel="news-greeting"
+      data-announcement={shown.id}>
+      <div style={{ ...S.greet, width: "min(100%, 420px)" }} role="dialog" aria-modal="true"
+        aria-labelledby="news-greet-title" onClick={(e) => e.stopPropagation()}>
+        <div style={S.greetBody}>
+          <div style={S.greetCap}>{w.news} · {day(shown.starts_at, false)}</div>
+          <h2 id="news-greet-title" style={S.greetTitle} data-user-content>{shown.title}</h2>
+          {(shown.place_name || shown.event_at) && (
+            <p style={S.greetRules}>
+              {shown.place_name && <><b>{w.newsWhere}:</b> {shown.place_name[lang] ?? shown.place_name.tr}</>}
+              {shown.place_name && shown.event_at && " · "}
+              {shown.event_at && <><b>{w.newsWhen}:</b> {day(shown.event_at, true)}</>}
+            </p>
+          )}
+          <p style={S.newsGreetBody} data-user-content>{shown.body}</p>
+          {link && (
+            <p style={{ margin: "0 0 12px" }}>
+              <a href={link} target="_blank" rel="noopener noreferrer" style={S.newsGreetLink}>
+                {w.newsLink}</a>
+            </p>
+          )}
+          {more && <p style={S.greetNote}>{more}</p>}
+          <div style={S.greetActions}>
+            <button type="button" style={S.greetGo} data-action="news-greet-read" autoFocus
+              onClick={onRead}>{w.newsRead}</button>
+            <button type="button" style={S.greetLater} data-action="news-greet-later"
+              onClick={onClose}>{w.newsLater}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* A plain contest's ring carries its badge. */
@@ -965,6 +1036,9 @@ const S = {
                 border: `1px solid ${LINE}`, borderRadius: 10, padding: "8px 10px",
                 margin: "0 0 10px" },
   greetNote: { fontSize: 12, color: MUTED, margin: "0 0 14px", lineHeight: 1.5 },
+  newsGreetBody: { fontSize: 14, lineHeight: 1.55, margin: "0 0 12px", whiteSpace: "pre-line",
+                   maxHeight: "45vh", overflowY: "auto", overflowWrap: "anywhere" },
+  newsGreetLink: { color: ACCENT, fontWeight: 600, fontSize: 14 },
   greetLesson: { background: "var(--soft)", border: "1px solid var(--line)",
                  borderLeft: `3px solid ${ACCENT}`, borderRadius: 10, padding: "9px 11px",
                  margin: "4px 0 14px" },
