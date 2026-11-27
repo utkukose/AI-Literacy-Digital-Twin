@@ -94,7 +94,7 @@ const T = {
     usernameHint: "Kendine bir kullanıcı adı seç. Küçük harf, rakam, nokta, alt çizgi ve kısa çizgi kullanabilirsin. Türkçeye özgü harfler (ç, ğ, ı, ö, ş, ü) kullanılamaz.",
     unitLabel: "Birimin",
     profileNew: "Hesabını tamamlamak için birkaç bilgi gerekiyor. Bunları sonradan değiştirebilirsin.",
-    profileEdit: "Bilgilerin aşağıda. Değiştirmek istediğin alanı düzeltip kaydedebilirsin.",
+    profileEdit: "Bilgilerin aşağıda. Değiştirmek istediğin bir şey yoksa doğrudan devam edebilirsin, varsa düzeltip kaydedebilirsin.",
     saveProfile: "Kaydet ve devam et",
     saveFailed: "Kaydedilemedi. Yeniden dene.",
     pickUnit: "Birim seç…", joinFinish: "Kaydı tamamla",
@@ -285,6 +285,7 @@ const T = {
 
     // The profile
     avatarLabel: "Avatarın",
+    avatarOpen: "Avatarı değiştir", avatarFirst: "Avatar seç", avatarClose: "Seçenekleri gizle",
     avatarHelp: "Avatarın onay beklemeden hemen değişir.",
     avatarNone: "Baş harflerim",
     staffKind: "Görevin",
@@ -393,7 +394,7 @@ const T = {
     usernameHint: "The name shown on lists. Lowercase letters, digits, dots, underscores and hyphens.",
     unitLabel: "Your unit",
     profileNew: "Tell us who you are. You can change this later.",
-    profileEdit: "Here is what we have. Correct anything you want to change.",
+    profileEdit: "Here is what we have. Continue if nothing needs changing, or correct it and save.",
     saveProfile: "Save and continue",
     saveFailed: "Could not save, try again.",
     pickUnit: "Choose a unit…", joinFinish: "Finish and start",
@@ -581,6 +582,7 @@ const T = {
 
     // The profile
     avatarLabel: "Your avatar",
+    avatarOpen: "Change avatar", avatarFirst: "Choose an avatar", avatarClose: "Hide the choices",
     avatarHelp: "Your avatar changes at once, without waiting for approval.",
     avatarNone: "My initials",
     staffKind: "Your role",
@@ -3156,6 +3158,8 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const [optIn, setOptIn] = useState(false);
   const [seenOutside, setSeenOutside] = useState(false);
   const [gallery, setGallery] = useState([]);
+  // The avatar set opens on request, so the form stays short.
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);        // { field, text }
   const [notice, setNotice] = useState(null);      // what the last save did
@@ -3195,6 +3199,12 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const fieldError = (field) => error?.field === field && (
     <div style={S.fieldError} role="alert" data-error={field}>{error.text}</div>
   );
+  // A field the server turned down is brought into view, since the buttons
+  // may stand above the form.
+  useEffect(() => {
+    if (!error?.field) return;
+    document.querySelector(`[data-error="${error.field}"]`)?.scrollIntoView({ block: "center" });
+  }, [error]);
 
   const pickAvatar = async (code) => {
     setAvatar(code);
@@ -3262,21 +3272,65 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     unchanged: t.outUnchanged, waiting: t.outWaiting, role_waits: t.outRoleWaits,
   }[notice];
 
+  /* Someone coming back finds the buttons at the top, so going on, with or
+     without saving, needs no scrolling. A new profile is filled in first and
+     sent from the bottom. */
+  const onTop = Boolean(door && profile?.complete);
+  const actions = (
+    <div style={onTop ? S.profileActionsTop : null} data-actions={onTop ? "top" : "bottom"}>
+      {error && !["given_name", "family_name", "username", "unit_id", "bio"].includes(error.field) && (
+        <div style={S.errorBox} role="alert">{error.text}</div>
+      )}
+      {noticeText && (
+        <div style={S.sent} role="status" data-outcome={notice}>{noticeText}</div>
+      )}
+
+      {notice && onContinue && (["pending", "withdrawn", "role_waits"].includes(notice)) ? (
+        <button onClick={onContinue} style={{ ...S.primary, ...(onTop ? S.primaryTop : null) }}>
+          {t.goOn}</button>
+      ) : (
+        <>
+          <button onClick={save} disabled={busy || !ready} data-action="save-profile"
+            style={{ ...S.primary, ...(onTop ? S.primaryTop : null),
+                     ...(busy || !ready ? S.disabled : null) }}>
+            {busy ? t.sending : door ? (profile?.complete ? t.saveProfile : t.joinFinish) : t.saveOnly}
+          </button>
+          {/* A profile already in use need not be sent again to get in. */}
+          {door && profile?.complete && onContinue && (
+            <button onClick={onContinue} disabled={busy} style={S.skipButton}
+              data-action="skip-save">{t.skipSave}</button>
+          )}
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div data-form="profile">
       {door && <p style={S.body}>{profile?.complete ? t.profileEdit : t.profileNew}</p>}
       <ProfileStatus t={t} profile={profile} onWithdraw={withdraw} busy={busy} />
+      {onTop && actions}
 
       <div style={S.profileTop}>
         <Avatar code={avatar} label={label} size={60} />
         <div style={{ minWidth: 0 }}>
-          <div style={S.profileName}>{`${given} ${family}`.trim() || " "}</div>
-          <div style={S.profileHandle}>{username ? `@${username}` : " "}</div>
+          {/* Nothing typed yet: the button alone stands beside the picture. */}
+          {(given || family || username) && (
+            <>
+              <div style={S.profileName}>{`${given} ${family}`.trim() || " "}</div>
+              <div style={S.profileHandle}>{username ? `@${username}` : " "}</div>
+            </>
+          )}
+          {gallery.length > 0 && (
+            <button type="button" onClick={() => setPicking((v) => !v)} style={S.quietSmall}
+              aria-expanded={picking} aria-controls="avatar-choices" data-action="avatar-choices">
+              {picking ? t.avatarClose : avatar ? t.avatarOpen : t.avatarFirst}</button>
+          )}
         </div>
       </div>
 
-      {gallery.length > 0 && (
-        <>
+      {picking && gallery.length > 0 && (
+        <div id="avatar-choices">
           <div style={S.confLabel}>{t.avatarLabel}</div>
           <div style={S.avatarGrid} role="radiogroup" aria-label={t.avatarLabel}>
             <button type="button" role="radio" aria-checked={!avatar} title={t.avatarNone}
@@ -3294,7 +3348,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
             ))}
           </div>
           <p style={S.help}>{t.avatarHelp}</p>
-        </>
+        </div>
       )}
 
       <div style={S.nameRow}>
@@ -3407,28 +3461,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
       )}
 
       {door && <p style={S.help}>{t.joinNote}</p>}
-      {error && !["given_name", "family_name", "username", "unit_id", "bio"].includes(error.field) && (
-        <div style={S.errorBox} role="alert">{error.text}</div>
-      )}
-      {noticeText && (
-        <div style={S.sent} role="status" data-outcome={notice}>{noticeText}</div>
-      )}
-
-      {notice && onContinue && (["pending", "withdrawn", "role_waits"].includes(notice)) ? (
-        <button onClick={onContinue} style={S.primary}>{t.goOn}</button>
-      ) : (
-        <>
-          <button onClick={save} disabled={busy || !ready}
-            style={{ ...S.primary, ...(busy || !ready ? S.disabled : null) }}>
-            {busy ? t.sending : door ? (profile?.complete ? t.saveProfile : t.joinFinish) : t.saveOnly}
-          </button>
-          {/* A profile already in use need not be sent again to get in. */}
-          {door && profile?.complete && onContinue && (
-            <button onClick={onContinue} disabled={busy} style={S.skipButton}
-              data-action="skip-save">{t.skipSave}</button>
-          )}
-        </>
-      )}
+      {!onTop && actions}
     </div>
   );
 }
@@ -6466,6 +6499,9 @@ const S = {
           margin: "0 0 6px" },
 
   profileTop: { display: "flex", alignItems: "center", gap: 14, margin: "4px 0 6px" },
+  // the buttons of someone coming back, above their profile
+  profileActionsTop: { paddingBottom: 14, marginBottom: 12, borderBottom: `1px solid ${LINE}` },
+  primaryTop: { marginTop: 6 },
   profileName: { fontSize: 18, fontWeight: 700, letterSpacing: "-.015em", lineHeight: 1.25,
                  fontStretch: "106%", overflow: "hidden", textOverflow: "ellipsis",
                  whiteSpace: "nowrap" },

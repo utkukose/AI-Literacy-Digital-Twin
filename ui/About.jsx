@@ -101,7 +101,7 @@ const T = {
     use: [
       ["giris", "Sisteme giriş", [
         "Üniversite e-posta adresini yaz ve “Kod gönder” düğmesine bas. E-postana gelen altı haneli kodu yazıp “Doğrula” düğmesine ya da Enter tuşuna bas. Parola gerekmez.",
-        "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır."]],
+        "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır. Sonraki girişlerde bilgilerin gösterilir. Değiştirmek istediğin bir şey yoksa üstteki “Kaydetmeden devam et” düğmesiyle doğrudan geçebilirsin."]],
       ["sekmeler", "Sekmeler", [
         "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama ve Hakkında. Sana açık bir yarışma varsa Yarışma sekmesi de belirir.",
         "Sağdaki avatarına basınca profilin açılır, soru işareti ise bu rehberi açar. Yanlarındaki düğmelerle ekranı açık ya da koyu görünüme alabilir, dili değiştirebilirsin. Telefonda bu düğmeler ve rehberin bağlantısı profil ekranındadır."]],
@@ -130,7 +130,7 @@ const T = {
         "Sıralamada yalnızca görünmeyi seçenler kullanıcı adlarıyla yer alır. Sıralamaya katılmak ya da ayrılmak için sayfanın üstündeki düğmeyi kullanabilirsin.",
         "Rol ve birim seçerek listeyi daraltabilirsin. Yandaki özet, seçili grubun toplamlarını gösterir."]],
       ["profil", "Profil ve ayarlar", [
-        "Profilinde avatarını seçebilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür.",
+        "Profilinde avatarının yanındaki düğmeyle avatar seçeneklerini açabilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür.",
         "Arayüzün dilini, vakaların sunulacağı dilleri ve sıralamada görünüp görünmeyeceğini de buradan ayarlarsın."]],
     ],
     title: "Platform nasıl çalışıyor?",
@@ -412,7 +412,7 @@ const T = {
     use: [
       ["giris", "Signing in", [
         "Type your university e-mail address and press “Send code”. Type the six-digit code sent to your e-mail and press “Verify” or the Enter key. No password is needed.",
-        "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens."]],
+        "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens. On later sign-ins your details are shown. If nothing needs changing, “Continue without saving” at the top takes you straight in."]],
       ["sekmeler", "The tabs", [
         "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking and About. When a contest is open to you, a Contest tab appears too.",
         "Your avatar on the right opens your profile, and the question mark opens this guide. The buttons beside them switch between the light and dark look and change the language. On a phone these buttons, and the link to this guide, are on the profile screen."]],
@@ -441,7 +441,7 @@ const T = {
         "Only those who chose to appear are on the ranking, by username. The button at the top of the page lets you join or leave it.",
         "Choosing a role and a unit narrows the list. The summary beside it gives the totals of the selection."]],
       ["profil", "Profile and settings", [
-        "In your profile you can choose your avatar and correct your name, username, unit and bio. The avatar changes at once. The other changes appear once the administrators approve them.",
+        "In your profile, the button beside your avatar opens the avatar choices, and you can correct your name, username, unit and bio. The avatar changes at once. The other changes appear once the administrators approve them.",
         "You also set the interface language, the languages cases are offered in and whether you appear on the ranking here."]],
     ],
     title: "How the platform works",

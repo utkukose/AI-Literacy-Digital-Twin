@@ -29,7 +29,7 @@ import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf
 
 const L = {
   tr: {
-    app: "YAZEM Yönetim Paneli",
+    app: "Yönetim Paneli",
     tabs: ["Yayın", "Duyurular", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
     // publish
     cases: "Vakalar", unregistered: "Yayına alınmamış vakalar", noCases: "Kayıtlı vaka yok",
@@ -441,7 +441,7 @@ const L = {
     offline: "Sunucuya ulaşılamadı. Panelde gezinebilirsin ama veriler örnek, değişiklikler de kaydedilmiyor.",
   },
   en: {
-    app: "YAZEM Admin",
+    app: "Admin Panel",
     tabs: ["Publish", "Announcements", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
     cases: "Cases", unregistered: "Cases not yet published", noCases: "No registered cases",
     noCasesYet: "No cases published yet. Write one under Write, take it through "

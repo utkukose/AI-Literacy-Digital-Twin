@@ -214,7 +214,7 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   title     = {{AI Literacy Digital Twin: A Case-Based AI Literacy Platform with Personal and Campus Digital Twins}},
   year      = {2026},
   month     = nov,
-  version   = {1.2.3},
+  version   = {1.2.4},
   publisher = {GitHub},
   url       = {https://github.com/utkukose/AI-Literacy-Digital-Twin}
 }
