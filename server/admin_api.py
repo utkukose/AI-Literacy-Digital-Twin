@@ -17,13 +17,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime
+import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
 import psycopg
 from psycopg.types.json import Json
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Response, UploadFile
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
@@ -32,6 +33,7 @@ import awards
 import campus
 import case_images
 import case_loader as cl
+import demo
 import integrity
 import limits
 import mailer
@@ -42,8 +44,9 @@ import scoring
 import service
 import storage
 import suspensions
-from api import (CASE_ROOT, LOCAL_TZ, Principal, current_dsn, current_user, db, email_hash,
-                 english_names, renamed_choices, say)
+from api import (CASE_ROOT, CODE_MAX_ATTEMPTS, CODE_TTL, LOCAL_TZ, Principal, _deliver_code,
+                 _hash_code, _within_rate_limit, current_dsn, current_user, db, email_hash,
+                 english_names, renamed_choices, say, set_session_cookie)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -54,14 +57,25 @@ WRITE_ROLES = {"yazem_admin", "yazem_editor"}
 FULL_ROLES = {"yazem_admin"}
 
 
+# The panel reaches people's details, publishing and suspensions, so it asks
+# for a new code once the code that opened the session is older than this.
+# The rest of the platform keeps the week-long session.
+ADMIN_SESSION_TTL = timedelta(hours=12)
+
+
 class Admin(BaseModel):
     person_id: int
     admin_role: str
     locale: str
 
 
-def current_admin(user: Principal = Depends(current_user),
-                  conn: psycopg.Connection = Depends(db)) -> Admin:
+def fresh_enough(user: Principal) -> bool:
+    """Whether the session is young enough for the panel. The demo's sessions
+    end within the day on their own."""
+    return demo.active() or datetime.now(timezone.utc) - user.signed_in <= ADMIN_SESSION_TTL
+
+
+def _admin_role(conn: psycopg.Connection, user: Principal) -> str:
     row = conn.execute(
         "SELECT admin_role::text FROM app.admin_user"
         " WHERE person_id = %s AND revoked_at IS NULL",
@@ -69,7 +83,94 @@ def current_admin(user: Principal = Depends(current_user),
     ).fetchone()
     if row is None:
         raise HTTPException(403, "not an administrator")
-    return Admin(person_id=user.person_id, admin_role=row[0], locale=user.locale)
+    return row[0]
+
+
+def current_admin(user: Principal = Depends(current_user),
+                  conn: psycopg.Connection = Depends(db)) -> Admin:
+    role = _admin_role(conn, user)
+    if not fresh_enough(user):
+        # The panel reads the code and asks for a new code; the person stays
+        # signed in everywhere else.
+        raise HTTPException(403, {"code": "admin_reauth", "message": say(
+            user.locale,
+            "Güvenlik için yönetim paneli, kodla sisteme girişin üzerinden 12 saat geçince"
+            " yeni bir kod ister.",
+            "For security, the admin panel asks for a new code 12 hours after the last"
+            " sign-in with a code.")})
+    return Admin(person_id=user.person_id, admin_role=role, locale=user.locale)
+
+
+@router.post("/reauth/code", status_code=202)
+def reauth_code(background: BackgroundTasks, user: Principal = Depends(current_user),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """Send an administrator whose session is too old for the panel a new
+    code. The server reads the address itself, so nothing has to be typed and
+    no other address can be named."""
+    if demo.active():
+        raise HTTPException(403, "demo")
+    _admin_role(conn, user)
+    row = conn.execute("SELECT email_enc FROM identity.person_email WHERE person_id = %s",
+                       (user.person_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "no address")
+    address = mailer.decrypt_email(bytes(row[0]))
+    if not _within_rate_limit(conn, address):
+        raise HTTPException(429, say(
+            user.locale,
+            "Son bir saatte çok fazla kod istendi. Bir süre sonra yeniden denenebilir.",
+            "Too many codes were asked for in the last hour. Try again a little later."))
+    code = f"{secrets.randbelow(10**6):06d}"
+    row_id = conn.execute(
+        "INSERT INTO identity.verification_code"
+        " (email_hash, code_hash, purpose, expires_at) VALUES (%s, %s, 'reverify', %s)"
+        " RETURNING id",
+        (email_hash(address), _hash_code(code), datetime.now(timezone.utc) + CODE_TTL),
+    ).fetchone()[0]
+    conn.commit()
+    background.add_task(_deliver_code, address, code, row_id, user.locale)
+    return {"status": "accepted"}
+
+
+class ReauthCode(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
+
+
+@router.post("/reauth/verify")
+def reauth_verify(body: ReauthCode, response: Response,
+                  user: Principal = Depends(current_user),
+                  conn: psycopg.Connection = Depends(db)) -> dict:
+    """Take the code and open a new session, which the panel accepts for
+    another twelve hours."""
+    if demo.active():
+        raise HTTPException(403, "demo")
+    role = _admin_role(conn, user)
+    digest = conn.execute("SELECT email_hash FROM identity.person_email WHERE person_id = %s",
+                          (user.person_id,)).fetchone()
+    if digest is None:
+        raise HTTPException(404, "no address")
+    row = conn.execute(
+        "SELECT id, attempts FROM identity.verification_code"
+        " WHERE email_hash = %s AND consumed_at IS NULL AND expires_at > now()"
+        "   AND code_hash = %s"
+        " ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+        (digest[0], _hash_code(body.code)),
+    ).fetchone()
+    if row is None or row[1] >= CODE_MAX_ATTEMPTS:
+        conn.execute("UPDATE identity.verification_code SET attempts = attempts + 1"
+                     " WHERE email_hash = %s AND consumed_at IS NULL", (digest[0],))
+        conn.commit()
+        raise HTTPException(400, say(user.locale, "Kod geçersiz ya da süresi dolmuş.",
+                                     "The code is wrong or has expired."))
+    conn.execute("UPDATE identity.verification_code SET consumed_at = now() WHERE id = %s",
+                 (row[0],))
+    conn.execute("UPDATE app.person SET reverified_at = now(), last_seen_at = now()"
+                 " WHERE id = %s", (user.person_id,))
+    log(conn, Admin(person_id=user.person_id, admin_role=role, locale=user.locale),
+        "reauth", "app.person", str(user.person_id))
+    conn.commit()
+    set_session_cookie(response, user.person_id)
+    return {"ok": True}
 
 
 def require_write(admin: Admin) -> None:
@@ -472,6 +573,9 @@ class Selection(BaseModel):
     publish_at: datetime | None = None
     close_at: datetime | None = None
     audiences: Audiences = Field(default_factory=dict, max_length=1000)
+    # Unit rules every chosen case is published with, as the targeting form
+    # sets them for a single case. None: the case reaches its whole audience.
+    rules: list[TargetRule] = Field(default_factory=list, max_length=100)
 
 
 @router.post("/cases/publish-selected")
@@ -500,19 +604,30 @@ def publish_selected(body: Selection, admin: Admin = Depends(current_admin),
     cl.forget_files()
     known = {r[0] for r in conn.execute("SELECT case_key FROM app.case_registry").fetchall()}
     on_disk = {p.stem.rsplit(".", 1)[0] for p in Path(CASE_ROOT).rglob("*.yaml")}
+    # One rule per unit and mode, as the table keeps them: the first one given.
+    first: dict[tuple, TargetRule] = {}
+    for r in body.rules:
+        first.setdefault((r.unit_id, r.mode), r)
+    rules = list(first.values())
+    named = {r.unit_id for r in rules}
+    if named and len(conn.execute("SELECT id FROM app.unit WHERE id = ANY(%s)",
+                                  (list(named),)).fetchall()) != len(named):
+        raise HTTPException(400, say(admin.locale, "Seçilen birimlerden biri bulunamadı.",
+                                     "One of the chosen units was not found."))
     wanted = list(dict.fromkeys(k.strip() for k in body.keys if k.strip()))
     unknown = [k for k in wanted if k not in on_disk]
     already = [k for k in wanted if k in known]
     fresh = [k for k in wanted if k in on_disk and k not in known]
     chosen = _audiences(body.audiences, fresh)
-    published, failed = _register_files(conn, fresh, opens, body.close_at, chosen)
+    published, failed = _register_files(conn, fresh, opens, body.close_at, chosen, rules)
     conn.execute("SELECT app.refresh_case_status()")
     languages = sync_case_languages(conn)
     log(conn, admin, "publish_selected", "app.case_registry", None, None,
         {"published": published, "failed": len(failed), "unknown": unknown,
          "already": already, "publish_at": opens.isoformat(),
          "close_at": body.close_at.isoformat() if body.close_at else None,
-         "audiences": {k: v for k, v in chosen.items() if k in published}})
+         "audiences": {k: v for k, v in chosen.items() if k in published},
+         "rules": [r.model_dump() for r in rules]})
     conn.commit()
     return {"published": published, "failed": failed, "unknown": unknown,
             "already": already, "languages": languages,
@@ -537,6 +652,7 @@ def publish_order(keys: list[str]) -> list[str]:
 
 def _register_files(conn: psycopg.Connection, keys: list[str], publish_at,
                     close_at, audiences: dict[str, list[str]] | None = None,
+                    rules: list[TargetRule] | None = None,
                     ) -> tuple[list[str], list[dict]]:
     """Register case files one by one, each in its own transaction, so one file
     that does not load leaves the others published."""
@@ -544,7 +660,7 @@ def _register_files(conn: psycopg.Connection, keys: list[str], publish_at,
     for key in publish_order(keys):
         try:
             with conn.transaction():
-                _register(conn, key, publish_at, close_at, (audiences or {}).get(key))
+                _register(conn, key, publish_at, close_at, (audiences or {}).get(key), rules)
             published.append(key)
         except (HTTPException, cl.CaseNotFound, cl.LocaleMismatch, KeyError, ValueError,
                 psycopg.Error) as exc:
@@ -583,7 +699,8 @@ def sync_case_languages(conn: psycopg.Connection) -> dict:
 
 
 def _register(conn: psycopg.Connection, case_key: str, publish_at, close_at,
-              audience: list[str] | None = None) -> dict:
+              audience: list[str] | None = None,
+              rules: list[TargetRule] | None = None) -> dict:
     try:
         case = cl.load_case(Path(CASE_ROOT), case_key, "tr")
     except cl.CaseNotFound:
@@ -620,6 +737,12 @@ def _register(conn: psycopg.Connection, case_key: str, publish_at, close_at,
             " ON CONFLICT (case_id, step_key) DO UPDATE"
             "   SET dimension = EXCLUDED.dimension, points = EXCLUDED.points",
             (case_id, s["id"], s["dimension"], s["points"]),
+        )
+    for r in rules or []:
+        conn.execute(
+            "INSERT INTO app.case_target (case_id, unit_id, mode, subtree)"
+            " VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+            (case_id, r.unit_id, r.mode, r.subtree),
         )
     return {"case_id": case_id, "steps": len(steps),
             "locales": cl.available_locales(Path(CASE_ROOT), case_key, conn)}

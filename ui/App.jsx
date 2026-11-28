@@ -470,7 +470,11 @@ export default function App() {
         try {
           await get("/admin/units/tree");
           roles.admin = true;
-        } catch { /* not an administrator */ }
+        } catch (err) {
+          // An administrator whose session is too old for the panel still has
+          // the panel, which asks for a new code.
+          if (err.status === 403 && err.detail?.code === "admin_reauth") roles.admin = true;
+        }
         let open = [];
         try {
           const r = await get("/contests");

@@ -73,6 +73,22 @@ const L = {
     groupsApplied: "{n} vakanın hedef kitlesi değiştirildi.",
     groupsBack: "Seçilen vakalar yeniden dosyalarında yazan gruplara açılacak.",
     groupsSum: "Gruplara göre vaka sayısı:",
+    // the units the chosen cases are published with
+    unitsHead: "Seçilen vakaların birimleri",
+    unitsNone: "Birim eklenmezse seçilen vakalar gruplarındaki herkese açılır. Eklenen birim "
+      + "kuralları, yayına alınan bütün seçili vakalara uygulanır.",
+    unitsSome: "Bu kurallar, yayına alınan bütün seçili vakalara uygulanır. Yayından sonra bir "
+      + "vakanın kuralları vaka listesinden değiştirilebilir.",
+    unitsSum: "Birim kuralları:",
+    unitsNotAll: "Birim kuralları yalnızca seçilen vakalar yayına alınırken uygulanır.",
+    unitPeople: "{n} kişi", ruleDrop: "Kuralı kaldır",
+    // a new code for an administrator whose session is too old for the panel
+    reauthHead: "Yeniden doğrulama",
+    reauthWhat: "Güvenlik için yönetim paneli, kodla sisteme girişin üzerinden 12 saat geçince "
+      + "yeni bir kod ister. Kod üniversite e-posta adresine gönderilir. Platformun geri kalanı "
+      + "bu sırada açık kalır.",
+    reauthSend: "Kod gönder", reauthSent: "Kod üniversite e-posta adresine gönderildi. 15 dakika geçerli.",
+    reauthCode: "E-postadaki altı haneli kod", reauthVerify: "Doğrula", reauthAgain: "Yeni kod gönder",
     stateLabel: "Durum", stateAll: "Bütün durumlar",
     stateNames: { live: "Yayında", scheduled: "Zamanlandı", archived: "Arşivde" },
     listNone: "Süzgece uyan vaka yok.",
@@ -488,6 +504,20 @@ const L = {
     groupsAppliedOne: "{n} case now opens to these groups.",
     groupsBack: "The chosen cases open to the groups in their files again.",
     groupsSum: "Cases by group:",
+    unitsHead: "Units of the chosen cases",
+    unitsNone: "With no unit added, the chosen cases open to everyone in their groups. Unit "
+      + "rules apply to every chosen case that is published.",
+    unitsSome: "These rules apply to every chosen case that is published. A case's rules can be "
+      + "changed in the list of cases afterwards.",
+    unitsSum: "Unit rules:",
+    unitsNotAll: "Unit rules apply only when the chosen cases are published.",
+    unitPeople: "{n} people", unitPeopleOne: "{n} person", ruleDrop: "Remove the rule",
+    reauthHead: "Confirm it is you",
+    reauthWhat: "For security, the admin panel asks for a new code 12 hours after the last sign-in "
+      + "with a code. The code goes to your university e-mail address. The rest of the platform "
+      + "stays open meanwhile.",
+    reauthSend: "Send a code", reauthSent: "The code was sent to your university e-mail address. It is valid for 15 minutes.",
+    reauthCode: "The six-digit code in the e-mail", reauthVerify: "Verify", reauthAgain: "Send a new code",
     stateLabel: "Status", stateAll: "Any status",
     stateNames: { live: "Live", scheduled: "Scheduled", archived: "Archived" },
     listNone: "No case matches.",
@@ -918,9 +948,18 @@ async function call(path, { method = "GET", body, form } = {}) {
   if (res.status === 204) return null;
   let payload = null;
   try { payload = await res.json(); } catch { payload = null; }
-  if (!res.ok) throw new ApiError(res.status, detailText(payload?.detail, res.statusText), payload?.detail);
+  if (!res.ok) {
+    // The session is too old for the panel: the panel asks for a new code,
+    // whichever screen noticed it first.
+    if (res.status === 403 && payload?.detail?.code === "admin_reauth") {
+      window.dispatchEvent(new Event(REAUTH_EVENT));
+    }
+    throw new ApiError(res.status, detailText(payload?.detail, res.statusText), payload?.detail);
+  }
   return payload;
 }
+
+const REAUTH_EVENT = "yazem:admin-reauth";
 
 const admin = {
   cases: () => call("/admin/cases"),
@@ -955,9 +994,11 @@ const admin = {
   // groups differ from their files.
   publishAll: (audiences = {}) =>
     call("/admin/cases/publish-all", { method: "POST", body: { audiences } }),
-  publishChosen: (keys, publish_at, close_at, audiences = {}) =>
+  publishChosen: (keys, publish_at, close_at, audiences = {}, rules = []) =>
     call("/admin/cases/publish-selected",
-         { method: "POST", body: { keys, publish_at, close_at, audiences } }),
+         { method: "POST", body: { keys, publish_at, close_at, audiences, rules } }),
+  reauthCode: () => call("/admin/reauth/code", { method: "POST" }),
+  reauthVerify: (code) => call("/admin/reauth/verify", { method: "POST", body: { code } }),
   reschedule: (key, publish_at, close_at) =>
     call(`/admin/cases/${encodeURIComponent(key)}/schedule`,
          { method: "PUT", body: { publish_at, close_at } }),
@@ -1043,6 +1084,8 @@ function useAdminData() {
   const [data, setData] = useState(null);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState(null);
+  // True while the session is too old for the panel and a new code is needed.
+  const [reauth, setReauth] = useState(false);
 
   const load = React.useCallback(async () => {
     try {
@@ -1062,14 +1105,21 @@ function useAdminData() {
                 people: value(people), whoami: value(whoami) });
       setOffline(false);
       setError(null);
+      setReauth(false);
     } catch (e) {
       if (e.status === 0) { setOffline(true); setData(null); }
+      else if (e.detail?.code === "admin_reauth") { setReauth(true); setError(null); }
       else setError(e.message);
     }
   }, []);
 
   useEffect(() => { load(); }, [load]);
-  return { data, offline, error, reload: load };
+  useEffect(() => {
+    const on = () => setReauth(true);
+    window.addEventListener(REAUTH_EVENT, on);
+    return () => window.removeEventListener(REAUTH_EVENT, on);
+  }, []);
+  return { data, offline, error, reauth, reload: load };
 }
 
 const UNITS = [
@@ -1370,7 +1420,7 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
   const [tab, setTab] = useState(0);
   const current = TAB_KEYS[tab];
   const [narrow, setNarrow] = useState(false);
-  const { data, offline, error, reload } = useAdminData();
+  const { data, offline, error, reauth, reload } = useAdminData();
   const t = L[lang];
   // Closing reports updates the count on the tab without reloading the panel.
   const [openReports, setOpenReports] = useState(null);
@@ -1449,6 +1499,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         )}
       </header>
 
+      {reauth ? (
+        <main style={S.main}><Reauth t={t} onDone={reload} /></main>
+      ) : (<>
       <nav style={S.tabs} className="adm-tabs">
         {t.tabs.map((name, i) => (
           <button key={name} onClick={() => setTab(i)}
@@ -1515,11 +1568,64 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         )}
         {current === "stats" && <Reports t={t} lang={lang} live={live} offline={offline} />}
       </main>
+      </>)}
 
       {offline && <p style={S.demo}>{t.demo}</p>}
 
       {!embedded && <Colophon lang={lang} />}
     </div>
+  );
+}
+
+/* A session older than the panel accepts: a new code goes to the person's
+   own address, which the server reads, and the panel opens again. The rest
+   of the platform stays open meanwhile. */
+function Reauth({ t, onDone }) {
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+  const send = async () => {
+    setBusy(true); setNote(null);
+    try { await admin.reauthCode(); setSent(true); setCode(""); setNote(t.reauthSent); }
+    catch (e) { setNote(e.message); }
+    finally { setBusy(false); }
+  };
+  const check = async () => {
+    setBusy(true); setNote(null);
+    try { await admin.reauthVerify(code); await onDone(); }
+    catch (e) { setNote(e.message); setBusy(false); }
+  };
+  return (
+    <section style={{ ...S.card, maxWidth: 560 }} data-panel="reauth">
+      <div style={S.cardHead}>{t.reauthHead}</div>
+      <p style={S.hint}>{t.reauthWhat}</p>
+      {!sent ? (
+        <div style={S.actions}>
+          <button type="button" onClick={send} disabled={busy} style={S.smallPrimary}
+            data-action="reauth-send">{busy ? "…" : t.reauthSend}</button>
+        </div>
+      ) : (
+        <form data-form="reauth"
+          onSubmit={(e) => { e.preventDefault(); if (!busy && code.length === 6) check(); }}>
+          <label style={S.formField}>
+            <span style={S.fieldCap}>{t.reauthCode}</span>
+            <input value={code} inputMode="numeric" autoComplete="one-time-code" enterKeyHint="go"
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              style={{ ...S.formInput, maxWidth: 220, fontFamily: MONO, letterSpacing: ".3em" }}
+              data-field="reauth-code" />
+          </label>
+          <div style={{ ...S.actions, marginTop: 10 }}>
+            <button type="submit" disabled={busy || code.length !== 6} data-action="reauth-verify"
+              style={{ ...S.smallPrimary, ...(busy || code.length !== 6 ? S.disabled : null) }}>
+              {busy ? "…" : t.reauthVerify}</button>
+            <button type="button" onClick={send} disabled={busy} style={S.smallGhost}
+              data-action="reauth-again">{t.reauthAgain}</button>
+          </div>
+        </form>
+      )}
+      {note && <p style={S.hint} role="status" data-reauth-note>{note}</p>}
+    </section>
   );
 }
 
@@ -2267,13 +2373,71 @@ const sameGroups = (a, b) => a.length === b.length && a.every((r) => b.includes(
 const groupsText = (t, groups) => (sameGroups(groups ?? [], ROLE_KEYS)
   ? t.everyoneShort : ROLE_KEYS.filter((r) => groups?.includes(r)).map((r) => t.roles[r]).join(", "));
 
+/* Unit rules, as the targeting form of a case and the publishing of chosen
+   cases set them: each unit included or left out, alone or with the units
+   under it. */
+function UnitRules({ t, units, rules, setRules, field, people = false }) {
+  const addRule = (unit_id) =>
+    setRules((r) => (r.some((x) => x.unit_id === unit_id)
+      ? r : [...r, { unit_id, mode: "include", subtree: true }]));
+  const setRule = (unit_id, patch) =>
+    setRules((r) => r.map((x) => (x.unit_id === unit_id ? { ...x, ...patch } : x)));
+  const drop = (unit_id) => setRules((r) => r.filter((x) => x.unit_id !== unit_id));
+  return (
+    <>
+      {rules.map((r) => {
+        const u = units.find((x) => x.id === r.unit_id) ?? { name: `#${r.unit_id}` };
+        return (
+          <div key={r.unit_id} style={S.rule} data-rule={r.unit_id}>
+            <span style={{ ...S.ruleName, opacity: r.mode === "exclude" ? 0.65 : 1 }}>
+              {u.name}
+              {people && u.people != null && (
+                <span style={S.rulePeople}> · {plural(t, "unitPeople", u.people)
+                  .replace("{n}", u.people)}</span>
+              )}
+            </span>
+            <div style={S.miniSeg}>
+              {["include", "exclude"].map((m) => (
+                <button key={m} type="button" onClick={() => setRule(r.unit_id, { mode: m })}
+                  aria-pressed={r.mode === m} data-rule-mode={m}
+                  style={{ ...S.miniBtn,
+                           ...(r.mode === m
+                               ? (m === "exclude" ? S.miniExclude : S.miniInclude) : null) }}>
+                  {t[m]}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setRule(r.unit_id, { subtree: !r.subtree })}
+              style={S.subBtn} data-rule-subtree>{r.subtree ? t.subtree : t.onlyThis}</button>
+            <button type="button" onClick={() => drop(r.unit_id)} style={S.dropBtn}
+              aria-label={t.ruleDrop} data-rule-drop>✕</button>
+          </div>
+        );
+      })}
+      {rules.some((r) => r.mode === "exclude") && (
+        <p style={S.note}>{t.excludeWins}</p>
+      )}
+      <select value="" onChange={(e) => e.target.value && addRule(+e.target.value)}
+        style={S.select} data-field={field}>
+        <option value="">{t.addRule}…</option>
+        {units.filter((u) => u.depth > 0 && !rules.some((r) => r.unit_id === u.id))
+          .map((u) => (
+            <option key={u.id} value={u.id}>
+              {"— ".repeat(u.depth - 1)}{u.name}
+            </option>
+          ))}
+      </select>
+    </>
+  );
+}
+
 /* Case files on disk that are not published yet, as cards with their picture
    and opening lines. They can be chosen on their cards, by pasting their keys
    or all at once, and published with an opening and a closing time, so a wave
    or the case of a week can be set up ahead and opens by itself. Each card
    shows the groups its case will open to: those its file names, until they
    are changed on the card or for all the chosen cases at once. */
-function Unregistered({ t, lang, keys, files, images, offline, reload }) {
+function Unregistered({ t, lang, keys, files, images, units, offline, reload }) {
   const list = useMemo(() => (files ?? keys.map((key) => ({ key, title: key }))).slice()
     .sort((a, b) => ((TYPE_RANK[a.type] ?? 3) - (TYPE_RANK[b.type] ?? 3))
       || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)), [files, keys]);
@@ -2290,6 +2454,8 @@ function Unregistered({ t, lang, keys, files, images, offline, reload }) {
   const [onlyChosen, setOnlyChosen] = useState(false);
   const [bulk, setBulk] = useState(() => [...ROLE_KEYS]);
   const [bulkNote, setBulkNote] = useState(null);
+  // Unit rules the chosen cases are published with.
+  const [unitRules, setUnitRules] = useState([]);
   const [opens, setOpens] = useState("");
   const [closes, setCloses] = useState("");
   const [asking, setAsking] = useState(null);         // "chosen" | "all" | null
@@ -2376,18 +2542,26 @@ function Unregistered({ t, lang, keys, files, images, offline, reload }) {
     try {
       const r = asking === "all"
         ? await admin.publishAll(changedFor(new Set(keys)))
-        : await admin.publishChosen([...chosen], iso(opens), iso(closes), changedFor(chosen));
+        : await admin.publishChosen([...chosen], iso(opens), iso(closes), changedFor(chosen),
+                                    unitRules);
       setOutcome({ ...r, which: asking });
-      // The next set starts from empty fields, so no date is carried over to it.
+      // The next set starts from empty fields, so no date or unit is carried
+      // over to it.
       if (asking === "chosen") {
         setChosen(new Set()); setPaste(""); setPasteNote(null); setOpens(""); setCloses("");
-        setBulkNote(null);
+        setBulkNote(null); setUnitRules([]);
       }
       reload();
     } catch (e) { setOutcome({ note: e.message }); }
     finally { setBusy(false); setAsking(null); }
   };
   const n = chosen.size;
+  // The unit rules about to be applied, in words.
+  const unitSum = () => `${t.unitsSum} ${unitRules.map((r) => {
+    const u = (units ?? []).find((x) => x.id === r.unit_id);
+    return `${u?.name ?? `#${r.unit_id}`} (${t[r.mode].toLocaleLowerCase(locale)}, `
+      + `${r.subtree ? t.subtree : t.onlyThis})`;
+  }).join(", ")}.`;
   // How many of the cases about to be published open to each group.
   const groupSum = (wanted) => {
     const counted = list.filter((c) => wanted.has(c.key));
@@ -2563,6 +2737,14 @@ function Unregistered({ t, lang, keys, files, images, offline, reload }) {
                   style={{ ...S.smallGhost, ...(!n ? S.disabled : null) }}>{t.groupsFiles}</button>
               </div>
               {bulkNote && <p style={S.hint} role="status" data-groups-note>{bulkNote}</p>}
+              {units && (
+                <div style={S.unitBox} data-panel="chosen-units">
+                  <div style={S.fieldCap}>{t.unitsHead}</div>
+                  <p style={S.hint}>{unitRules.length ? t.unitsSome : t.unitsNone}</p>
+                  <UnitRules t={t} units={units} rules={unitRules} setRules={setUnitRules}
+                    field="chosen-unit" people />
+                </div>
+              )}
             </div>
           )}
 
@@ -2602,6 +2784,7 @@ function Unregistered({ t, lang, keys, files, images, offline, reload }) {
                     .replace("{opens}", whenText(opens, t.opensNow))
                     .replace("{closes}", whenText(closes, t.closesNever))}
                 {files && <> {groupSum(asking === "all" ? new Set(keys) : chosen)}</>}
+                {unitRules.length > 0 && <> {asking === "all" ? t.unitsNotAll : unitSum()}</>}
               </p>
               <div style={S.actions}>
                 <button onClick={go} disabled={busy} style={S.smallPrimary}
@@ -2744,13 +2927,6 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
   };
   const toggleRole = (role) =>
     setAudience((a) => (a.includes(role) ? a.filter((x) => x !== role) : [...a, role]));
-  const addRule = (unit_id) =>
-    setRules((r) => (r.some((x) => x.unit_id === unit_id)
-      ? r : [...r, { unit_id, mode: "include", subtree: true }]));
-  const setRule = (unit_id, patch) =>
-    setRules((r) => r.map((x) => (x.unit_id === unit_id ? { ...x, ...patch } : x)));
-  const drop = (unit_id) => setRules((r) => r.filter((x) => x.unit_id !== unit_id));
-
   const listLocale = lang === "tr" ? "tr-TR" : "en-GB";
   const listNeedle = listFind.trim().toLocaleLowerCase(listLocale);
   const listed = cases.filter((c) =>
@@ -2763,7 +2939,7 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
      read (the shell has no error boundary around this panel). */
   const waiting = (
     <Unregistered t={t} lang={lang} keys={live.unregistered} files={live.unregisteredCases}
-      images={live.images} offline={offline} reload={reload} />
+      images={live.images} units={live.units} offline={offline} reload={reload} />
   );
   if (!caseDef) {
     return (
@@ -2862,43 +3038,7 @@ function Publish({ t, lang, narrow, live, offline, reload }) {
 
         <div style={S.blockLabel}>{t.targeting}</div>
         {rules.length === 0 && <p style={S.hint}>{t.everyone}</p>}
-        {rules.map((r) => {
-          const u = live.units.find((x) => x.id === r.unit_id) ?? { name: `#${r.unit_id}` };
-          return (
-            <div key={r.unit_id} style={S.rule} data-rule={r.unit_id}>
-              <span style={{ ...S.ruleName, opacity: r.mode === "exclude" ? 0.65 : 1 }}>
-                {u.name}
-              </span>
-              <div style={S.miniSeg}>
-                {["include", "exclude"].map((m) => (
-                  <button key={m} onClick={() => setRule(r.unit_id, { mode: m })}
-                    style={{ ...S.miniBtn,
-                             ...(r.mode === m
-                                 ? (m === "exclude" ? S.miniExclude : S.miniInclude) : null) }}>
-                    {t[m]}
-                  </button>
-                ))}
-              </div>
-              <button onClick={() => setRule(r.unit_id, { subtree: !r.subtree })}
-                style={S.subBtn}>{r.subtree ? t.subtree : t.onlyThis}</button>
-              <button onClick={() => drop(r.unit_id)} style={S.dropBtn} aria-label="remove">✕</button>
-            </div>
-          );
-        })}
-        {rules.some((r) => r.mode === "exclude") && (
-          <p style={S.note}>{t.excludeWins}</p>
-        )}
-
-        <select value="" onChange={(e) => e.target.value && addRule(+e.target.value)}
-          style={S.select} data-field="add-rule">
-          <option value="">{t.addRule}…</option>
-          {live.units.filter((u) => u.depth > 0 && !rules.some((r) => r.unit_id === u.id))
-            .map((u) => (
-              <option key={u.id} value={u.id}>
-                {"— ".repeat(u.depth - 1)}{u.name}
-              </option>
-            ))}
-        </select>
+        <UnitRules t={t} units={live.units} rules={rules} setRules={setRules} field="add-rule" />
 
         <div style={S.reachBox}>
           <div style={S.reachTop}>
@@ -6578,6 +6718,8 @@ const S = {
   pasteHead: { fontSize: 13, fontWeight: 600, cursor: "pointer" },
   groupBox: { display: "grid", gap: 6, padding: "10px 12px", borderRadius: 9, margin: "0 0 12px",
               border: `1px solid ${LINE}`, background: "var(--soft)" },
+  unitBox: { display: "grid", gap: 6, marginTop: 8, paddingTop: 10, borderTop: `1px solid ${LINE}` },
+  rulePeople: { color: MUTED, fontSize: 12, fontWeight: 400 },
   // the list of published cases
   caseList: { display: "flex", flexDirection: "column", gap: 6, maxHeight: 720, overflowY: "auto" },
   caseGroups: { fontSize: 11.5, color: TEXT },

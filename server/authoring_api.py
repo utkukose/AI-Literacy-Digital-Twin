@@ -34,7 +34,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Json
 from pydantic import BaseModel, Field
 
-from admin_api import WRITE_ROLES, Admin, current_admin, log, require_write
+from admin_api import WRITE_ROLES, Admin, current_admin, fresh_enough, log, require_write
 from api import CASE_ROOT, Principal, current_user, db, say
 
 router = APIRouter(prefix="/authoring", tags=["authoring"])
@@ -877,7 +877,8 @@ def discard_draft(draft_id: int, user: Principal = Depends(current_user),
     admin_role = conn.execute(
         "SELECT admin_role::text FROM app.admin_user WHERE person_id = %s AND revoked_at IS NULL",
         (user.person_id,)).fetchone()
-    is_admin = admin_role is not None and admin_role[0] in WRITE_ROLES
+    # An administrator acts here as in the panel, with a session young enough.
+    is_admin = admin_role is not None and admin_role[0] in WRITE_ROLES and fresh_enough(user)
     own = (draft["created_by"] == user.person_id
            and draft["state"] in ("draft", "changes_requested"))
     open_states = ("draft", "in_review", "changes_requested", "approved")
