@@ -398,7 +398,7 @@ const T = {
     saveProfile: "Save and continue",
     saveFailed: "Could not save, try again.",
     pickUnit: "Choose a unit…", joinFinish: "Finish and start",
-    joinNote: "Saving opens your account at once. What you write is shown to others after YAZEM approves it.",
+    joinNote: "Saving opens your account at once. What you write is shown to others after AIARC / YAZEM approves it.",
     signOut: "Sign out",
     level: "Level", areaLevels: "Area levels", nextLevel: "Next level",
     needDims: "Do well enough in {n} areas", needCases: "Finish {n} cases",
@@ -419,7 +419,7 @@ const T = {
     calibHelp: "How closely your confidence in an answer matches how right you were.",
     weekly: "Case of the Week", core: "Core Case", open: "Case", start: "Start",
     resume: "unfinished", doneShort: "done",
-    levelUp: "You levelled up", newAreaLevel: "New area level",
+    levelUp: "You leveled up", newAreaLevel: "New area level",
     newMark: "New rare mark", newMedal: "New {g}",
     keptGoing: "This case did not change your badge, but your twin got a little sharper.",
     step: "Step", of: "of", submit: "Submit", next: "Next", finish: "Finish",
@@ -624,7 +624,7 @@ const T = {
     fieldNames: { given_name: "first name", family_name: "surname", title: "title",
                   username: "username", unit_id: "unit", role: "role", bio: "bio" },
     fieldErrors: {
-      characters: "Only letters, spaces, full stops, apostrophes and hyphens are allowed here.",
+      characters: "Only letters, spaces, periods, apostrophes and hyphens are allowed here.",
       too_short: "This needs at least two letters.",
       name_too_long: "This can be at most 60 characters.",
       profanity: "This contains wording that is not allowed.",
@@ -641,7 +641,7 @@ const T = {
     suspUntil: "The suspension ends on {date}.",
     suspOpen: "The suspension has no end date and lasts until the administration lifts it.",
     suspReason: "Reason",
-    suspHelp: "You cannot use the platform while your account is suspended. Your data has not been deleted. If you think this is a mistake, contact the Artificial Intelligence Application and Research Centre.",
+    suspHelp: "You cannot use the platform while your account is suspended. Your data has not been deleted. If you think this is a mistake, contact the Artificial Intelligence Application and Research Center.",
   },
 };
 
@@ -792,7 +792,7 @@ function extractSpans(marked) {
    person can see what the next level asks for; the server decides who has it. */
 const LEVELS = [
   { level: 1, tr: "Başlangıç", en: "Newcomer",  dims: 1, theta: -0.5, cases: 0,  brier: null },
-  { level: 2, tr: "Uygulayıcı", en: "Practised", dims: 3, theta: 0.0,  cases: 12, brier: null },
+  { level: 2, tr: "Uygulayıcı", en: "Practiced", dims: 3, theta: 0.0,  cases: 12, brier: null },
   { level: 3, tr: "Denetleyen", en: "Reviewer",  dims: 5, theta: 0.5,  cases: 30, brier: 0.20 },
   { level: 4, tr: "Yetkin",     en: "Capable",   dims: 6, theta: 1.0,  cases: 60, brier: 0.15 },
   { level: 5, tr: "Rehber",     en: "Guide",     dims: 7, theta: 1.5,  cases: 100, brier: 0.12 },
@@ -3842,7 +3842,7 @@ const ORG = {
   },
   en: {
     university: "Süleyman Demirel University",
-    centre: "Artificial Intelligence Application and Research Centre",
+    centre: "Artificial Intelligence Application and Research Center",
     credits: CREDITS.en.heading,
     people: CREDITS.en.people,
   },

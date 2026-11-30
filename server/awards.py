@@ -485,7 +485,7 @@ def _whole(value, low: int, high: int, tr: str, en: str) -> int:
 def clean_rule(conn: psycopg.Connection, raw) -> dict:
     """The condition, checked and with only its own settings kept."""
     if not isinstance(raw, dict) or raw.get("kind") not in RULE_KINDS:
-        raise Refused("Koşul türü tanınmadı.", "The kind of condition is not recognised.")
+        raise Refused("Koşul türü tanınmadı.", "The kind of condition is not recognized.")
     kind = raw["kind"]
     if kind == "manual":
         return {"kind": kind}
@@ -502,7 +502,7 @@ def clean_rule(conn: psycopg.Connection, raw) -> dict:
     if kind == "area":
         dimension = raw.get("dimension")
         if dimension != "any" and dimension not in DIMENSIONS:
-            raise Refused("Alan tanınmadı.", "The area is not recognised.")
+            raise Refused("Alan tanınmadı.", "The area is not recognized.")
         tier = _whole(raw.get("tier"), 1, 3, "Alan seviyesi", "The area level")
         if dimension == "any":
             count = _whole(raw.get("count"), 1, 7, "Alan sayısı", "The number of areas")

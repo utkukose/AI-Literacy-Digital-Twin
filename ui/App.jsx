@@ -58,7 +58,7 @@ const SHORT_TITLE = {
 
 const SUBTITLE = {
   tr: "Yapay Zeka Uygulama ve Araştırma Merkezi",
-  en: "Artificial Intelligence Application and Research Centre",
+  en: "Artificial Intelligence Application and Research Center",
 };
 
 const ORG = {
@@ -70,7 +70,7 @@ const ORG = {
   },
   en: {
     university: "Süleyman Demirel University",
-    centre: "Artificial Intelligence Application and Research Centre",
+    centre: "Artificial Intelligence Application and Research Center",
     credits: CREDITS.en.heading,
     people: CREDITS.en.people,
   },

@@ -894,7 +894,7 @@ def admin_edit(contest_id: int, body: ContestIn, admin: Admin = Depends(current_
     before = _owned(conn, contest_id)
     if before["state"] == "cancelled":
         raise HTTPException(409, say(admin.locale, "İptal edilmiş bir yarışma değiştirilemez.",
-                                     "A cancelled contest cannot be changed."))
+                                     "A canceled contest cannot be changed."))
     f = _fields(conn, admin, body)
     if _tried(conn, contest_id):
         was = {**before, "case_ids": [c["id"] for c in before["cases"]],
@@ -954,7 +954,7 @@ def admin_state(contest_id: int, body: StateIn, admin: Admin = Depends(current_a
     loc = admin.locale
     if contest["state"] == "cancelled":
         raise HTTPException(409, say(loc, "İptal edilmiş bir yarışma yeniden açılamaz.",
-                                     "A cancelled contest cannot be opened again."))
+                                     "A canceled contest cannot be opened again."))
     if body.state == "published":
         if not contest["cases"]:
             raise HTTPException(400, say(loc, "Yayımlamadan önce en az bir vaka seç.",

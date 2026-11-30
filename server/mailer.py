@@ -196,10 +196,10 @@ BODY = {
         "Your verification code for SDÜ AI Literacy:\n\n"
         "    {code}\n\n"
         "The code is valid for {minutes} minutes. Do not share it with anyone; "
-        "YAZEM will never ask you for it.\n\n"
+        "AIARC / YAZEM will never ask you for it.\n\n"
         "If you did not request this, there is nothing to do; the code will "
         "expire on its own.\n\n"
-        "SDÜ Artificial Intelligence Application and Research Centre\n"
+        "SDÜ Artificial Intelligence Application and Research Center\n"
     ),
 }
 

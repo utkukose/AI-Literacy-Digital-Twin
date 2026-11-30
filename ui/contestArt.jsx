@@ -251,8 +251,8 @@ export const SCENE_TEXT = {
       loseHead: "The sky did not fully clear this time",
       lose: "Every chimney put out still made the air a little cleaner. Next time the sky may"
         + " clear completely.",
-      lesson: "Every request sent to an AI tool uses electricity in a data centre. The"
-        + " International Energy Agency expects the electricity used by data centres to more"
+      lesson: "Every request sent to an AI tool uses electricity in a data center. The"
+        + " International Energy Agency expects the electricity used by data centers to more"
         + " than double by 2030. Asking a question well the first time, and skipping requests"
         + " that are not needed, is also a way to cut carbon.",
     },

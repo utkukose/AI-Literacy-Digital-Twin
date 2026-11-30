@@ -383,7 +383,7 @@ const ORG = {
   },
   en: {
     university: "Süleyman Demirel University",
-    centre: "Artificial Intelligence Application and Research Centre",
+    centre: "Artificial Intelligence Application and Research Center",
     credits: CREDITS.en.heading,
     people: CREDITS.en.people,
   },
@@ -891,7 +891,7 @@ function DraftList({ rows, error, carried, onOpen }) {
     <>
       <header style={S.header}>
         <div>
-          <div style={S.eyebrow}>{say("YAZEM · VAKA YAZIMI", "YAZEM · CASE WRITING")}</div>
+          <div style={S.eyebrow}>{say("YAZEM · VAKA YAZIMI", "AIARC / YAZEM · CASE WRITING")}</div>
           <h1 style={S.h1}>{say("Vaka yazımı", "Case writing")}</h1>
           <p style={S.lead}>
             {say("Yeni bir vaka yaz, taslaklarına devam et ya da başka yazarların taslaklarını incele.",
@@ -1205,7 +1205,7 @@ function FormEditor({ initial, draft, offline, carried, onBack, onCreated }) {
       {onBack && <BackLink onBack={() => onBack()} />}
       <header style={S.header}>
         <div>
-          <div style={S.eyebrow}>{say("YAZEM · VAKA YAZIMI", "YAZEM · CASE WRITING")}</div>
+          <div style={S.eyebrow}>{say("YAZEM · VAKA YAZIMI", "AIARC / YAZEM · CASE WRITING")}</div>
           <h1 style={S.h1} lang={c.title ? c.language : undefined}>
             {c.title || say("Adsız vaka", "Untitled case")}
           </h1>
@@ -1579,7 +1579,7 @@ function BodyEditor({ draft, editable, carried, onBack, reload, onOpen }) {
       <BackLink onBack={() => onBack()} />
       <header style={S.header}>
         <div>
-          <div style={S.eyebrow}>{say("YAZEM · VAKA YAZIMI", "YAZEM · CASE WRITING")}</div>
+          <div style={S.eyebrow}>{say("YAZEM · VAKA YAZIMI", "AIARC / YAZEM · CASE WRITING")}</div>
           <h1 style={S.h1} lang={body.title ? draft.locale ?? body.language : undefined}>
             {body.title || draft.case_key}
           </h1>

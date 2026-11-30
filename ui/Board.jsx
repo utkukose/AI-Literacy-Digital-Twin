@@ -95,7 +95,7 @@ const STRINGS = {
     you: "you", points: "points", level: "Level",
     loading: "Loading…", failed: "The ranking could not be loaded. Try reloading the page.",
     offline: "No connection. The ranking you see is a sample.",
-    levelNames: ["Newcomer", "Practised", "Reviewer", "Capable", "Guide"],
+    levelNames: ["Newcomer", "Practiced", "Reviewer", "Capable", "Guide"],
     tiers: ["", "Basic", "Solid", "Expert"],
     areaNames: { verification: "Verification", privacy: "Privacy", prompt_design: "Prompting",
                  integrity: "Citation", manipulation: "Manipulation", op_security: "Security",

@@ -608,7 +608,7 @@ const L = {
     awLevel: "Level", awWeeks: "Weeks in a row", awBrier: "Self-knowledge at most",
     awAnswers: "Over at least this many answers", awPoints: "Points",
     awTiers: ["Basic", "Solid", "Expert"],
-    awLevels: { 2: "Practised", 3: "Reviewer", 4: "Capable", 5: "Guide" },
+    awLevels: { 2: "Practiced", 3: "Reviewer", 4: "Capable", 5: "Guide" },
     awDims: { prompt_design: "Task and Prompt Design", verification: "Verification and Hallucination Detection",
               integrity: "Citation and Academic Integrity", privacy: "Data Privacy",
               manipulation: "Manipulation Resistance", op_security: "Institutional Information Security",
@@ -850,7 +850,7 @@ const L = {
     pcBio: "Bio (optional)", pcReason: "Reason (shown to the person)",
     pcSave: "Save the edit", pcDone: "The profile was edited.",
     fieldErrors: {
-      characters: "Only letters, spaces, full stops, apostrophes and hyphens are allowed here.",
+      characters: "Only letters, spaces, periods, apostrophes and hyphens are allowed here.",
       too_short: "This needs at least two letters.",
       name_too_long: "This can be at most 60 characters.",
       profanity: "This contains wording that is not allowed.",
@@ -1238,7 +1238,7 @@ const ORG = {
   },
   en: {
     university: "Süleyman Demirel University",
-    centre: "Artificial Intelligence Application and Research Centre",
+    centre: "Artificial Intelligence Application and Research Center",
     credits: CREDITS.en.heading,
     people: CREDITS.en.people,
   },
@@ -1281,7 +1281,7 @@ const APP_TITLE = {
 
 const APP_SUB = {
   tr: "Yapay Zeka Uygulama ve Araştırma Merkezi",
-  en: "Artificial Intelligence Application and Research Centre",
+  en: "Artificial Intelligence Application and Research Center",
 };
 
 /* The tabs, in the order of t.tabs. */
@@ -1714,7 +1714,7 @@ const CL = {
       + " digital twin, the platform's points or the ranking.",
     list: "Contests", none: "No contest yet.", add: "New contest", edit: "Edit the contest",
     new: "New contest", results: "Results", open: "Open", close: "Close",
-    phase: { draft: "Draft", cancelled: "Cancelled", upcoming: "Not started", open: "Running",
+    phase: { draft: "Draft", cancelled: "Canceled", upcoming: "Not started", open: "Running",
              ended: "Over" },
     title: "Title", titleEn: "Title (English, optional)",
     story: "The contest's story", storyEn: "Story (English, optional)",
@@ -1725,7 +1725,7 @@ const CL = {
               lavender: "Feed the bees in the lavender field",
               forest: "Plant a forest on the slope above Gölcük",
               plain: "Plain: No scene, a still progress ring" },
-    plainHint: "Nothing moves in a plain contest. The ring fills towards the goal, and the"
+    plainHint: "Nothing moves in a plain contest. The ring fills toward the goal, and the"
       + " contest's badge, if it has one, sits in its middle.",
     wordsHead: "The contest's messages",
     wordsHint: "For every box left empty the scene's own text is shown. The short lines after each"

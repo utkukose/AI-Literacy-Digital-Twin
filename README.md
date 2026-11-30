@@ -5,9 +5,9 @@
 ### A case-based AI literacy platform with personal and campus digital twins
 
 **SDÜ Yapay Zeka Okuryazarlığı: Kampüs İkizi Platformu**<br>
-Developed for the AI Application and Research Center (YAZEM), Süleyman Demirel University, Isparta, Türkiye
+Developed for the Artificial Intelligence Application and Research Center (AIARC / YAZEM), Süleyman Demirel University, Isparta, Türkiye
 
-[![Developed for SDÜ YAZEM](https://img.shields.io/badge/Developed%20for-SD%C3%9C%20YAZEM-B5121B)](#acknowledgements)
+[![Developed for SDÜ AIARC / YAZEM](https://img.shields.io/badge/Developed%20for-SD%C3%9C%20AIARC%20%2F%20YAZEM-B5121B)](#acknowledgments)
 [![License: source-available, view only](https://img.shields.io/badge/License-Source--available%2C%20view%20only-555555)](LICENSE)
 [![Interface: Turkish and English](https://img.shields.io/badge/Interface-Turkish%20%C2%B7%20English-1F5F8B)](#overview)
 <br>
@@ -20,7 +20,7 @@ Developed for the AI Application and Research Center (YAZEM), Süleyman Demirel 
 
 **Prof. Dr. Utku Köse**<br>
 Department of Computer Engineering, Süleyman Demirel University, Isparta, Türkiye<br>
-Founding Director, AI Application and Research Center (YAZEM), Süleyman Demirel University<br>
+Founding Director, Artificial Intelligence Application and Research Center (AIARC / YAZEM), Süleyman Demirel University<br>
 University of North Dakota, Grand Forks, USA · Universidad Panamericana, Mexico City, Mexico · Vel Tech University, Chennai, India<br>
 IEEE Senior Member · ACM Professional Member
 
@@ -45,14 +45,14 @@ Research Developer · Undergraduate Student, Süleyman Demirel University, Ispar
 
 <p align="center">
 <img src="docs/screenshots/en/twin-rose.webp" width="900" alt="The My twin screen: a rose chart of the seven areas of AI literacy, each petal with a pale halo for the uncertainty of its estimate"><br>
-<sub>The My twin screen. Each petal of the rose is one of the seven areas of AI literacy, and its pale halo shows how certain the twin is of the estimate. The user's avatar and level sit at the centre.</sub>
+<sub>The My twin screen. Each petal of the rose is one of the seven areas of AI literacy, and its pale halo shows how certain the twin is of the estimate. The user's avatar and level sit at the center.</sub>
 </p>
 
 ## Overview
 
-AI Literacy Digital Twin is a web platform that measures and develops the AI literacy of a university campus through realistic cases. It was developed for the AI Application and Research Center (YAZEM) of Süleyman Demirel University (SDÜ) in Isparta, Türkiye, and it addresses students, academic staff and administrative staff alike. The interface is available in Turkish and in English.
+AI Literacy Digital Twin is a web platform that measures and develops the AI literacy of a university campus through realistic cases. It was developed for the Artificial Intelligence Application and Research Center (AIARC / YAZEM) of Süleyman Demirel University (SDÜ) in Isparta, Türkiye, and it addresses students, academic staff and administrative staff alike. The interface is available in Turkish and in English.
 
-Users solve cases drawn from everyday and working life on campus, such as checking a reference list written by a chat model, deciding what may be shared with an AI tool or recognising a cloned voice. Every answer updates the user's digital twin, a model that estimates the user's competence in seven areas of AI literacy together with the uncertainty of each estimate. Before each step, the twin predicts the chance of a correct answer and seals this prediction with a cryptographic hash, so that anyone can verify afterwards that the prediction was made before the answer. The twin then chooses the next case from what it has learned. The users' twins together form a campus twin, which shows on a live campus map where the campus stands in each area without exposing any individual.
+Users solve cases drawn from everyday and working life on campus, such as checking a reference list written by a chat model, deciding what may be shared with an AI tool or recognizing a cloned voice. Every answer updates the user's digital twin, a model that estimates the user's competence in seven areas of AI literacy together with the uncertainty of each estimate. Before each step, the twin predicts the chance of a correct answer and seals this prediction with a cryptographic hash, so that anyone can verify afterwards that the prediction was made before the answer. The twin then chooses the next case from what it has learned. The users' twins together form a campus twin, which shows on a live campus map where the campus stands in each area without exposing any individual.
 
 No generative AI runs inside the platform. Every outcome, score and recommendation is computed by explicit rules and formulas that can be traced step by step. This keeps every result explainable, which also matters for the right to object to decisions based solely on automated processing under Article 11 of the Turkish Personal Data Protection Law (KVKK).
 
@@ -66,7 +66,7 @@ The screenshots were taken from the platform's demonstration mode, which runs on
 | <img src="docs/screenshots/en/cases.webp" width="430" alt="The case list"><br><sub>The case list opens with the case the twin recommends and the reason for it.</sub> | <img src="docs/screenshots/en/step.webp" width="430" alt="A step of a case"><br><sub>A step: the twin's sealed prediction, then the answer and a confidence between 50% and 90%. The case text is blurred here.</sub> |
 | <img src="docs/screenshots/en/campus.webp" width="430" alt="The campus map"><br><sub>The campus map under the real sky of Isparta, with participation and the campus twin.</sub> | <img src="docs/screenshots/en/ranking.webp" width="430" alt="The ranking"><br><sub>The optional ranking lists only those who chose to join, by username, and can be narrowed by role and unit.</sub> |
 | <img src="docs/screenshots/en/admin.webp" width="430" alt="The administration panel"><br><sub>The administration panel, here adding rare marks and medals with conditions.</sub> | <img src="docs/screenshots/en/how-it-works.webp" width="430" alt="How the platform works"><br><sub>The About page explains the measurement with its formulas and references.</sub> |
-| <img src="docs/screenshots/en/contest.webp" width="430" alt="A unit contest"><br><sub>A unit contest: every solve waters the rose garden, the countdown runs and the unit's progress fills towards the goal.</sub> | <img src="docs/screenshots/en/contest-message.webp" width="430" alt="The window shown when a unit reaches the goal"><br><sub>When the goal is reached, a window tells what the scene stands for in real life.</sub> |
+| <img src="docs/screenshots/en/contest.webp" width="430" alt="A unit contest"><br><sub>A unit contest: every solve waters the rose garden, the countdown runs and the unit's progress fills toward the goal.</sub> | <img src="docs/screenshots/en/contest-message.webp" width="430" alt="The window shown when a unit reaches the goal"><br><sub>When the goal is reached, a window tells what the scene stands for in real life.</sub> |
 
 ## The seven areas and the cases
 
@@ -78,7 +78,7 @@ AI literacy is not a single skill but a combination of different competencies [1
 | Verification and Hallucination Detection | Noticing invented facts and sources, and testing a claim against other sources. |
 | Citation and Academic Integrity | Citing sources, declaring the use of AI and protecting authorship. |
 | Data Privacy | Stopping to think before sharing personal or sensitive data with an AI tool. |
-| Manipulation Resistance | Recognising fake voices and images, and content built to persuade. |
+| Manipulation Resistance | Recognizing fake voices and images, and content built to persuade. |
 | Institutional Information Security | Using institutional accounts and third-party tools properly, and reporting a security incident. |
 | Limits and Bias Awareness | Knowing about bias, the limits of models and the situations where AI should not be used. |
 
@@ -118,11 +118,11 @@ If the user has asked for an area, the case comes from that area. Otherwise the 
 
 ## Hints and the built-in experiment
 
-When the sealed prediction for a step is below 45%, a strategy hint suited to the kind of step is shown before it. The hint does not give the answer. Whether hints help is tested in a built-in randomised experiment: for every eligible step a coin decides whether the hint is shown, and the decision is stored with the step. For each user, the difference between the mean of x − P on eligible steps with a hint and on those without is computed. The effect is the mean of these differences over users, reported with a 95% confidence interval once at least 20 users have steps of both kinds. Since every user experiences both conditions, the later influence of a hint on the twin falls equally on both. A user whose confidence in an area, in statements above 50%, has stayed clearly above their accuracy also sees a short warning when choosing a confidence of 80% or more.
+When the sealed prediction for a step is below 45%, a strategy hint suited to the kind of step is shown before it. The hint does not give the answer. Whether hints help is tested in a built-in randomized experiment: for every eligible step a coin decides whether the hint is shown, and the decision is stored with the step. For each user, the difference between the mean of x − P on eligible steps with a hint and on those without is computed. The effect is the mean of these differences over users, reported with a 95% confidence interval once at least 20 users have steps of both kinds. Since every user experiences both conditions, the later influence of a hint on the twin falls equally on both. A user whose confidence in an area, in statements above 50%, has stayed clearly above their accuracy also sees a short warning when choosing a confidence of 80% or more.
 
 ## The badge
 
-The badge shows a user's progress in four parts. The level (Newcomer, Practised, Reviewer, Capable and Guide) and the area levels (Basic, Solid and Expert in each of the seven areas) are read from the twin's current estimates, so they follow competence rather than the number of cases solved. A level requires, all at once, a minimum chance of success on a step of average difficulty in enough areas, a number of finished cases and, from the third level on, a good enough calibration. Rare marks reward a way of working, for example sensing ten wrong answers in advance with a low confidence, and medals in the Super, Mega and Ultra groups are added by the administration with conditions or granted by hand. Marks and medals are checked whenever a case is finished and, once earned, are kept. The only exception is an attempt that the administration sets aside for breaking the rules, which takes back only what that attempt earned.
+The badge shows a user's progress in four parts. The level (Newcomer, Practiced, Reviewer, Capable and Guide) and the area levels (Basic, Solid and Expert in each of the seven areas) are read from the twin's current estimates, so they follow competence rather than the number of cases solved. A level requires, all at once, a minimum chance of success on a step of average difficulty in enough areas, a number of finished cases and, from the third level on, a good enough calibration. Rare marks reward a way of working, for example sensing ten wrong answers in advance with a low confidence, and medals in the Super, Mega and Ultra groups are added by the administration with conditions or granted by hand. Marks and medals are checked whenever a case is finished and, once earned, are kept. The only exception is an attempt that the administration sets aside for breaking the rules, which takes back only what that attempt earned.
 
 ## The campus twin and privacy
 
@@ -136,7 +136,7 @@ Contests are time-limited games that the administration opens for chosen units a
 
 Contest answers are kept apart from the measurement. They change neither the digital twin nor the difficulty of the steps, the confidence measures, the campus twin, the platform's points or the ranking, because a case solved against the clock, and possibly more than once, would distort the twin's estimates.
 
-Every solve moves a scene drawn in code. A rose garden comes into bloom, the sky over the campus clears, Eğirdir Lake comes back to life, a party climbs to the top of Mount Davraz, the bees of the lavender field of Kuyucak are fed or a forest grows on the slope above Gölcük. In a unit contest a scene is complete after ⌈g · V · max(n, n_min)⌉ solves, where g is the goal set by the administration, V the number of cases, n the number of people in the unit to whom the contest is open and n_min the smallest team size. A large unit therefore cannot get ahead by its size alone, nor a small unit with a handful of people. When no solve comes for a while, the scene starts to fade. A contest may also have no scene, and then a still ring fills towards the goal. A contest can carry a badge of its own, given to everyone who completes the contest, to those who finish at the top alone or with their unit, or to those who helped a unit reach the goal. The badge then appears next to the medals on the person's badge.
+Every solve moves a scene drawn in code. A rose garden comes into bloom, the sky over the campus clears, Eğirdir Lake comes back to life, a party climbs to the top of Mount Davraz, the bees of the lavender field of Kuyucak are fed or a forest grows on the slope above Gölcük. In a unit contest a scene is complete after ⌈g · V · max(n, n_min)⌉ solves, where g is the goal set by the administration, V the number of cases, n the number of people in the unit to whom the contest is open and n_min the smallest team size. A large unit therefore cannot get ahead by its size alone, nor a small unit with a handful of people. When no solve comes for a while, the scene starts to fade. A contest may also have no scene, and then a still ring fills toward the goal. A contest can carry a badge of its own, given to everyone who completes the contest, to those who finish at the top alone or with their unit, or to those who helped a unit reach the goal. The badge then appears next to the medals on the person's badge.
 
 So that a contest is more than a game, every scene carries a message about its counterpart in real life, such as the energy that AI consumes, the water of Eğirdir Lake or forest fires. A short line follows each try, whether the case is solved or not, and the message itself is given after a person's first solve. Those who reach the goal see a message of success, and when a contest ends short of its goal, those who took part see a message of encouragement. A window shows this message once more the next time they sign in. The administration can also write these messages for each contest, in Turkish and in English.
 
@@ -188,7 +188,7 @@ The server is a FastAPI application in Python 3.12 that uses psycopg 3 to talk t
 
 ## Evaluation before deployment
 
-Before the platform was opened to real users, its rules were evaluated in a simulation environment that runs the platform's own scoring, estimation and selection code with synthetic users on a synthetic campus modelled on the university. The same synthetic users were also run through the real server, and the two gave identical results step by step. Several of the rules described above came out of this evaluation: the schedule of the difficulty rate, the error variance behind the halo, the alternating review, the reading of confidence that allows for the 50% floor, the step-level hint experiment and the estimation of units from all of their answers. The case bank was reviewed before deployment as well. The Turkish of every case was revised for clarity, and the rules that grade rewritten texts were tested against answers written in natural Turkish and corrected wherever they marked a correct answer down. A paper reporting the evaluation is in preparation. The simulation environment is not part of this repository.
+Before the platform was opened to real users, its rules were evaluated in a simulation environment that runs the platform's own scoring, estimation and selection code with synthetic users on a synthetic campus modeled on the university. The same synthetic users were also run through the real server, and the two gave identical results step by step. Several of the rules described above came out of this evaluation: the schedule of the difficulty rate, the error variance behind the halo, the alternating review, the reading of confidence that allows for the 50% floor, the step-level hint experiment and the estimation of units from all of their answers. The case bank was reviewed before deployment as well. The Turkish of every case was revised for clarity, and the rules that grade rewritten texts were tested against answers written in natural Turkish and corrected wherever they marked a correct answer down. A paper reporting the evaluation is in preparation. The simulation environment is not part of this repository.
 
 ## About this repository
 
@@ -214,7 +214,7 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   title     = {{AI Literacy Digital Twin: A Case-Based AI Literacy Platform with Personal and Campus Digital Twins}},
   year      = {2026},
   month     = nov,
-  version   = {1.2.5},
+  version   = {1.2.6},
   publisher = {GitHub},
   url       = {https://github.com/utkukose/AI-Literacy-Digital-Twin}
 }
@@ -252,9 +252,9 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
 
 [15] Liang, K.-Y., & Zeger, S. L. (1986). Longitudinal data analysis using generalized linear models. *Biometrika*, *73*(1), 13–22. https://doi.org/10.1093/biomet/73.1.13
 
-## Acknowledgements
+## Acknowledgments
 
-The platform was developed for the AI Application and Research Center (YAZEM) of Süleyman Demirel University. The developers thank Süleyman Demirel University for its support of YAZEM's work on AI literacy on campus.
+The platform was developed for the Artificial Intelligence Application and Research Center (AIARC / YAZEM) of Süleyman Demirel University. The developers thank Süleyman Demirel University for its support of the center's work on AI literacy on campus.
 
 ---
 
@@ -440,7 +440,7 @@ Platform, Süleyman Demirel Üniversitesi Yapay Zeka Uygulama ve Araştırma Mer
 <div align="center">
 
 **Prof. Dr. Utku Köse · Enes Şenol**<br>
-AI Application and Research Center (YAZEM) · Süleyman Demirel University · Isparta, Türkiye<br>
+Artificial Intelligence Application and Research Center (AIARC / YAZEM) · Süleyman Demirel University · Isparta, Türkiye<br>
 [utkukose.com](https://www.utkukose.com) · [ORCID 0000-0002-9652-6415](https://orcid.org/0000-0002-9652-6415) · [github.com/utkukose](https://github.com/utkukose)
 
 <sub>Copyright © 2026 Utku Köse and Enes Şenol. All rights reserved. Source-available, view only.</sub>

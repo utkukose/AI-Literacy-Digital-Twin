@@ -120,7 +120,7 @@ const L = {
     trWhy: "Yalnızca cevapları açıklanmış vakalar ve en az {n} kişinin cevapladığı adımlar sayılır.",
   },
   en: {
-    eyebrow: "YAZEM, AI Literacy",
+    eyebrow: "AIARC / YAZEM, AI Literacy",
     title: "Campus Pulse",
     registered: "registered", active: "last 7 days",
     west: "West Campus", east: "East Campus", districts: "District Units",
@@ -240,7 +240,7 @@ const APP_TITLE = {
 
 const APP_SUB = {
   tr: "Yapay Zeka Uygulama ve Araştırma Merkezi",
-  en: "Artificial Intelligence Application and Research Centre",
+  en: "Artificial Intelligence Application and Research Center",
 };
 
 const SKIN = {
@@ -502,7 +502,7 @@ const POI = {
   mosque:   { tr: "Cami", en: "Mosque" },
   sport:    { tr: "Spor Alanı", en: "Sports Ground" },
   cafe:     { tr: "Kafeterya", en: "Cafeteria" },
-  amphi:    { tr: "Amfi Tiyatro", en: "Amphitheatre" },
+  amphi:    { tr: "Amfi Tiyatro", en: "Amphitheater" },
   print:    { tr: "Matbaa", en: "Printery" },
 };
 const POI_ALWAYS = ["gate", "entrance", "dorm", "bus"];
@@ -2160,7 +2160,7 @@ const ORG = {
   },
   en: {
     university: "Süleyman Demirel University",
-    centre: "Artificial Intelligence Application and Research Centre",
+    centre: "Artificial Intelligence Application and Research Center",
     credits: CREDITS.en.heading,
     people: CREDITS.en.people,
   },

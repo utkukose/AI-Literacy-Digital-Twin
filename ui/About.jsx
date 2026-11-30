@@ -418,7 +418,7 @@ const T = {
         "Your avatar on the right opens your profile, and the question mark opens this guide. The buttons beside them switch between the light and dark look and change the language. On a phone these buttons, and the link to this guide, are on the profile screen."]],
       ["rozet", "My twin: the badge", [
         "The My twin tab opens with your badge. It shows your level and what the next level asks for.",
-        "Area levels, rare marks and medals each sit on a line of their own that opens when you press it. Those you have not earned yet are shown in grey."]],
+        "Area levels, rare marks and medals each sit on a line of their own that opens when you press it. Those you have not earned yet are shown in gray."]],
       ["gul", "My twin: the rose", [
         "Each petal of the rose is an area. The longer the petal, the likelier you are to get a step in that area right. Your avatar and your level sit in the middle.",
         "Pressing a petal opens the area's details. The slider under the chart shows how your twin looked in the past."]],
@@ -501,7 +501,7 @@ const T = {
         "Citation and Academic Integrity",
         "Citing sources, declaring the use of AI and protecting authorship.",
       ],
-      manipulation: ["Manipulation Resistance", "Recognising fake voices and images, and content built to persuade."],
+      manipulation: ["Manipulation Resistance", "Recognizing fake voices and images, and content built to persuade."],
       op_security: [
         "Institutional Information Security",
         "Using institutional accounts and third-party tools properly, and reporting a security incident.",
@@ -516,13 +516,13 @@ const T = {
     badge1: "The badge at the top of the My twin tab shows a user's progress in four parts: the level, the area levels, the rare marks and the medals. The level and the area levels are worked out from the twin's current estimates, so they can change as competence changes. Rare marks and medals, once earned, are kept. Points are not part of the badge: they build up with the answers, while the level is set by the measured competence alone.",
     levelsHead: "Levels",
     levels1: "There are five levels. A level is reached when all of its conditions are met at once: the chance of getting a step of average difficulty right reaches a given value in enough areas, a given number of cases is finished and, from the third level on, the self-knowledge score stays below a given value. The self-knowledge score is the measure described in “Confidence and calibration”, and lower is better.",
-    levelNames: ["Newcomer", "Practised", "Reviewer", "Capable", "Guide"],
+    levelNames: ["Newcomer", "Practiced", "Reviewer", "Capable", "Guide"],
     levelWord: "Level",
     levelStart: "Everyone using the platform starts at this level.",
     levelAreas: "At least {p}% in {k} areas", levelCases: "Finish {n} cases",
     levelCal: "Self-knowledge score {b} or below",
     tiersHead: "Area levels",
-    tiers1: "Each of the seven areas has a level of its own: Basic, Solid and Expert. An area's level looks at the chance of getting a step of average difficulty right in that area and at the number of steps answered in it. The number of steps keeps an estimate built on a few answers from earning a level. Once an area reaches Basic, its emblem takes on its colours on the badge.",
+    tiers1: "Each of the seven areas has a level of its own: Basic, Solid and Expert. An area's level looks at the chance of getting a step of average difficulty right in that area and at the number of steps answered in it. The number of steps keeps an estimate built on a few answers from earning a level. Once an area reaches Basic, its emblem takes on its colors on the badge.",
     tierNames: ["Basic", "Solid", "Expert"],
     tierNeed: "At least {p}% and {n} steps in the area",
     areaShort: { prompt_design: "Task and Prompt Design", verification: "Verification and Hallucination Detection",
@@ -535,7 +535,7 @@ const T = {
     medals1: "Medals come in three groups, Super, Mega and Ultra, and the platform's administration adds them from time to time. A medal's condition might be finishing a number of cases, reaching a level in an area or finishing cases in weeks in a row. A medal with a condition is given to everyone who meets it, on its own. When a new medal is added, those who already met its condition earn it too. Some medals are given by the administration by hand, for example for help with an event.",
     groupEmpty: "No medal in this group yet.",
     handTag: "given by hand",
-    surprise: "The pictures of the marks and medals are shown in grey here. Their colours appear on a user's badge once they are earned.",
+    surprise: "The pictures of the marks and medals are shown in gray here. Their colors appear on a user's badge once they are earned.",
     measureHead: "Measurement: competence and difficulty",
     measure1: "Every user has a competence level in each area, and every step has a difficulty level. The twin works out the chance that a user gets a step right from the difference between the two: the further competence exceeds difficulty, the higher the chance. In Item Response Theory this approach is known as the Rasch model [1]. The theory's ability parameter corresponds to competence here, and item difficulty to the difficulty of a step.",
     measure2: "When an answer arrives, the twin looks at how far the outcome departs from what was expected. A better result than expected raises the estimate of the user's competence and lowers the step's difficulty a little, and a worse result does the opposite. This update rule of the Elo rating system, developed to rate chess players, is also widely used in adaptive educational systems [2, 3]. Since a partly correct answer also carries information, the outcome is recorded not simply as right or wrong but as a value between 0 and 1.",
@@ -562,7 +562,7 @@ const T = {
       ],
       [
         "V ← (1 − K w)² V + K² w + 0.008,   w = P(1 − P)",
-        "The halo is drawn from the variance (V) of the error in the twin's estimate of competence, which starts at 1. Each answer shrinks the earlier error a little (the first term) and adds its own chance variation (the second). The last term leaves room for competence to change as the user practises. The range shown is θ ± 1.28 √V, meant to contain the user's competence four times out of five.",
+        "The halo is drawn from the variance (V) of the error in the twin's estimate of competence, which starts at 1. Each answer shrinks the earlier error a little (the first term) and adds its own chance variation (the second). The last term leaves room for competence to change as the user practices. The range shown is θ ± 1.28 √V, meant to contain the user's competence four times out of five.",
       ],
     ],
     modelNote: "The logistic model used here can show step by step how each result was calculated. This matters for KVKK as well: Article 11 of Türkiye's personal data protection law gives a person the right to object to a result against them that arises solely from automated analysis of their data. Such an objection can only be answered if the grounds of the result can be explained.",
@@ -648,7 +648,7 @@ const T = {
     contestHead: "Contests",
     contest1: "Contests are games the administration opens for a while, run apart from the digital twin. A contest opens to the units and groups of people chosen for it. While it is open it greets people with a window when they sign in, and the time left until its end is counted down. Its cases are solved step by step as usual and graded by the platform's own graders, but no confidence is asked.",
     contest2: "Answers in a contest do not change the digital twin, the difficulty of the steps, the confidence measures, the campus twin, the platform's points or the ranking. In a contest a case can be tried more than once and is solved against the clock, so its tries are kept apart. The twin's measurement therefore stays independent of the contest.",
-    contest3: "Every right answer moves a scene: the rose garden comes into bloom, the sky over the campus clears, Eğirdir Lake comes back to life, the party climbs to the top of Davraz, the bees of Kuyucak's lavender field are fed or a forest grows on the slope above Gölcük. In a unit contest the people of a unit move the scene together, in an individual contest everyone moves their own. When no answer comes for a while, the scene starts to fade. The administration may also open a plain contest with no scene, where a still ring fills towards the goal instead. A contest keeps its points apart. Its badge, once earned, shows on the person's badge with the other medals.",
+    contest3: "Every right answer moves a scene: the rose garden comes into bloom, the sky over the campus clears, Eğirdir Lake comes back to life, the party climbs to the top of Davraz, the bees of Kuyucak's lavender field are fed or a forest grows on the slope above Gölcük. In a unit contest the people of a unit move the scene together, in an individual contest everyone moves their own. When no answer comes for a while, the scene starts to fade. The administration may also open a plain contest with no scene, where a still ring fills toward the goal instead. A contest keeps its points apart. Its badge, once earned, shows on the person's badge with the other medals.",
     contest4: "So that a contest is more than a game, every scene carries a message. After each try, whether the case is solved or not, a short line about the scene is shown. After a person's first solve and when the contest ends, what the scene stands for in real life is told: the carbon scene recalls the energy AI uses, the lake scene the water of Eğirdir Lake and the forest scene forest fires. When the contest ends, those who took part see a message of success if they reached the goal and one of encouragement if they did not, and a window shows it again the next time they sign in. The administration may also write these messages itself for each contest.",
     contestD: [
       [
@@ -673,7 +673,7 @@ const T = {
       ],
       [
         "Σ [x − σ(θ_U − b)] = θ_U − θ_C",
-        "A unit's level in an area (θ_U) is estimated not from the mean of its users' twins but from all of their answers in that area together. x is an answer's outcome and b the difficulty the step had when its prediction was sealed. The right-hand side keeps a unit with few answers close to the campus level (θ_C), with a weight of about four answers. The campus level is found the same way from all answers. Since a personal twin comes only part of the way towards its user after a few answers, the mean of the twins makes the differences between units look smaller than they are, so units are compared on the answers directly.",
+        "A unit's level in an area (θ_U) is estimated not from the mean of its users' twins but from all of their answers in that area together. x is an answer's outcome and b the difficulty the step had when its prediction was sealed. The right-hand side keeps a unit with few answers close to the campus level (θ_C), with a weight of about four answers. The campus level is found the same way from all answers. Since a personal twin comes only part of the way toward its user after a few answers, the mean of the twins makes the differences between units look smaller than they are, so units are compared on the answers directly.",
       ],
       [
         "Δθ = θ_U − θ_C,   Δθ ± 1.96 · SE",
@@ -703,7 +703,7 @@ const T = {
     ],
     refsHead: "References",
     teamHead: CREDITS.en.heading,
-    org: "Süleyman Demirel University, Artificial Intelligence Application and Research Centre",
+    org: "Süleyman Demirel University, Artificial Intelligence Application and Research Center",
     cite: "Source",
   },
 };

@@ -28,7 +28,7 @@ const ORG = {
   },
   en: {
     university: "Süleyman Demirel University",
-    centre: "Artificial Intelligence Application and Research Centre",
+    centre: "Artificial Intelligence Application and Research Center",
     credits: CREDITS.en.heading,
     people: CREDITS.en.people,
   },
@@ -122,7 +122,7 @@ export function tierFor(theta, attempts) {
 
 export const LEVELS = [
   { level: 1, tr: "Başlangıç",  en: "Newcomer",  dims: 1, theta: -0.5, cases: 0 },
-  { level: 2, tr: "Uygulayıcı", en: "Practised", dims: 3, theta: 0.0,  cases: 12 },
+  { level: 2, tr: "Uygulayıcı", en: "Practiced", dims: 3, theta: 0.0,  cases: 12 },
   { level: 3, tr: "Denetleyen", en: "Reviewer",  dims: 5, theta: 0.5,  cases: 30, brier: 0.20 },
   { level: 4, tr: "Yetkin",     en: "Capable",   dims: 6, theta: 1.0,  cases: 60, brier: 0.15 },
   { level: 5, tr: "Rehber",     en: "Guide",     dims: 7, theta: 1.5,  cases: 100, brier: 0.12 },

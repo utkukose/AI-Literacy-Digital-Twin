@@ -20,7 +20,7 @@ from validate_case import place_of
 
 # The spots the printed map marks without a number, in Turkish and English.
 SPOT_NAMES = {
-    "amphi": ("Amfi Tiyatro", "Amphitheatre"),
+    "amphi": ("Amfi Tiyatro", "Amphitheater"),
     "bus": ("Otobüs Durağı", "Bus Stop"),
     "cafe": ("Kafeterya", "Cafeteria"),
     "dorm": ("Öğrenci Yurtları", "Dormitories"),

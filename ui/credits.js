@@ -11,7 +11,7 @@ export const CREDITS = {
   en: {
     heading: "Developers",
     people: [
-      ["Prof. Dr. Utku Köse", "Director of YAZEM & Faculty Member, Computer Engineering"],
+      ["Prof. Dr. Utku Köse", "Director of AIARC / YAZEM & Faculty Member, Computer Engineering"],
       ["Enes Şenol", "Research Developer & Undergraduate Student"],
     ],
   },

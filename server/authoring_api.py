@@ -947,7 +947,7 @@ async def upload_file(draft_id: int,
                                      "Files can be added only while the draft is being edited."))
     if release_at not in RELEASES:
         raise HTTPException(400, say(ui, "Dosyanın ne zaman gösterileceği anlaşılamadı.",
-                                     "The file's release time was not recognised."))
+                                     "The file's release time was not recognized."))
 
     allowed = conn.execute(
         "SELECT max_bytes FROM app.attachment_type WHERE media_type = %s",
