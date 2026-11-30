@@ -10,6 +10,7 @@ import { TRAINING_URL } from "./links.js";
 import { PLATFORM_MARKS, AWARD_GROUPS, platformMark } from "./marks.js";
 import { SAMPLE_CASES } from "./sampleCases.js";
 import { NEWS_CHANGED, markNews, newsMarks } from "./newsMarks.js";
+import { newsIn } from "./newsText.js";
 import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, lessonOf, sceneWords, timeLeft,
          tryLine } from "./contestArt.jsx";
 
@@ -1482,16 +1483,18 @@ function momentText(iso, lang) {
 
 function NewsItem({ t, lang, item, read = false, onNews }) {
   const [open, setOpen] = useState(false);
-  const long = item.body.length > NEWS_CUT;
-  const cut = item.body.slice(0, NEWS_CUT - 20);
+  const words = newsIn(item, lang);
+  const long = words.body.length > NEWS_CUT;
+  const cut = words.body.slice(0, NEWS_CUT - 20);
   const short = `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 120)).trimEnd()}…`;
   const link = typeof item.link === "string" && /^https:\/\//i.test(item.link) ? item.link : null;
   return (
     <article style={{ ...S.newsItem, ...(read ? S.newsItemRead : null) }}
       data-announcement={item.id} data-read={onNews ? (read ? "1" : "0") : undefined}>
       <div style={S.newsTop}>
-        {/* An announcement is shown in the language the centre wrote it in. */}
-        <h3 style={S.newsTitle} data-user-content>{item.title}</h3>
+        {/* In English when the announcement has an English version, and
+            otherwise in the language the centre wrote it in. */}
+        <h3 style={S.newsTitle} data-user-content lang={words.lang}>{words.title}</h3>
         {onNews && !read && (
           <button onClick={() => onNews(item.id, "read")} style={S.newsClose} title={t.newsClose}
             aria-label={t.newsClose} data-action="dismiss-news">
@@ -1512,7 +1515,9 @@ function NewsItem({ t, lang, item, read = false, onNews }) {
           {item.event_at && <span><b>{t.newsWhen}:</b> {momentText(item.event_at, lang)}</span>}
         </div>
       )}
-      <p style={S.newsBody} data-user-content>{long && !open ? short : item.body}</p>
+      <p style={S.newsBody} data-user-content lang={words.lang}>
+        {long && !open ? short : words.body}
+      </p>
       {(long || link || onNews) && (
         <div style={S.newsActions}>
           {long && (

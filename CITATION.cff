@@ -20,7 +20,7 @@ authors:
   - family-names: "Şenol"
     given-names: "Enes"
     affiliation: "Süleyman Demirel University, Isparta, Türkiye"
-version: "1.2.7"
+version: "1.2.8"
 date-released: "2026-11-30"
 license-url: "https://github.com/utkukose/AI-Literacy-Digital-Twin/blob/main/LICENSE"
 url: "https://github.com/utkukose/AI-Literacy-Digital-Twin"

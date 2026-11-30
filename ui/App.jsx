@@ -11,6 +11,7 @@ import { AwardImage, awardSrc } from "./badgeArt.jsx";
 import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, timeLeft } from "./contestArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
 import { arrivalNews, markNews, markPopped } from "./newsMarks.js";
+import { newsIn } from "./newsText.js";
 import { THEME_CSS, ThemeSwitch, THEME_PREFS } from "./theme.jsx";
 import { darkness, sunPosition } from "./campusSky.js";
 import { CREDITS } from "./credits.js";
@@ -852,6 +853,7 @@ function NewsWindow({ lang, shown, others, onRead, onClose }) {
       : { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
   };
   const link = typeof shown.link === "string" && /^https:\/\//i.test(shown.link) ? shown.link : null;
+  const words = newsIn(shown, lang);
   const more = others > 0
     ? ((others === 1 && w.newsMoreOne) || w.newsMore).replace("{n}", others) : null;
   return (
@@ -861,7 +863,8 @@ function NewsWindow({ lang, shown, others, onRead, onClose }) {
         aria-labelledby="news-greet-title" onClick={(e) => e.stopPropagation()}>
         <div style={S.greetBody}>
           <div style={S.greetCap}>{w.news} · {day(shown.starts_at, false)}</div>
-          <h2 id="news-greet-title" style={S.greetTitle} data-user-content>{shown.title}</h2>
+          <h2 id="news-greet-title" style={S.greetTitle} data-user-content
+            lang={words.lang}>{words.title}</h2>
           {(shown.place_name || shown.event_at) && (
             <p style={S.greetRules}>
               {shown.place_name && <><b>{w.newsWhere}:</b> {shown.place_name[lang] ?? shown.place_name.tr}</>}
@@ -869,7 +872,7 @@ function NewsWindow({ lang, shown, others, onRead, onClose }) {
               {shown.event_at && <><b>{w.newsWhen}:</b> {day(shown.event_at, true)}</>}
             </p>
           )}
-          <p style={S.newsGreetBody} data-user-content>{shown.body}</p>
+          <p style={S.newsGreetBody} data-user-content lang={words.lang}>{words.body}</p>
           {link && (
             <p style={{ margin: "0 0 12px" }}>
               <a href={link} target="_blank" rel="noopener noreferrer" style={S.newsGreetLink}>

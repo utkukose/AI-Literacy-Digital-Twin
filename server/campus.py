@@ -373,7 +373,7 @@ def light_of(conn: psycopg.Connection, person_id: int, tz: str) -> dict:
 # ---------------------------------------------------------------------------
 
 EVENTS_SQL = """
-SELECT id, title, body, link_url, place, event_at
+SELECT id, title, body, link_url, place, event_at, title_en, body_en
 FROM app.announcement
 WHERE place IS NOT NULL AND audience = ANY(%(aud)s)
   AND starts_at <= now() AND (ends_at IS NULL OR ends_at > now())
@@ -387,5 +387,6 @@ def events_for(conn: psycopg.Connection, audiences: list[str]) -> list[dict]:
     """Announcements in force that name a place, for these audiences. An event
     stays on the map for three hours after it starts."""
     return [{"id": r[0], "title": r[1], "body": r[2], "link": r[3], "place": r[4],
-             "event_at": r[5].isoformat() if r[5] else None}
+             "event_at": r[5].isoformat() if r[5] else None,
+             "title_en": r[6], "body_en": r[7]}
             for r in conn.execute(EVENTS_SQL, {"aud": audiences}).fetchall()]

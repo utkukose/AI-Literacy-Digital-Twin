@@ -68,33 +68,54 @@ def _unsafe(text: str, newlines: bool) -> bool:
     return False
 
 
-def clean_title(raw: str) -> str:
+# How a field is named in a refusal: the one the announcement is written with,
+# and its English version.
+_TITLE = {False: ("Başlık", "The title"), True: ("İngilizce başlık", "The English title")}
+_BODY = {False: ("Metin", "The text"), True: ("İngilizce metin", "The English text")}
+
+
+def clean_title(raw: str, english: bool = False) -> str:
     title = " ".join((raw or "").split())
+    tr, en = _TITLE[english]
     if _unsafe(title, newlines=False):
-        raise Refused("Başlıkta görünmeyen ya da yazı yönünü değiştiren bir karakter var.",
-                      "The title holds a hidden character or one that changes the direction of text.")
+        raise Refused(f"{tr} görünmeyen ya da yazı yönünü değiştiren bir karakter içeriyor.",
+                      f"{en} holds a hidden character or one that changes the direction of text.")
     if len(title) < 3:
-        raise Refused("Başlık en az 3 karakter olmalı.",
-                      "The title must be at least 3 characters long.")
+        raise Refused(f"{tr} en az 3 karakter olmalı.",
+                      f"{en} must be at least 3 characters long.")
     if len(title) > TITLE_MAX:
-        raise Refused(f"Başlık en çok {TITLE_MAX} karakter olabilir.",
-                      f"The title can be at most {TITLE_MAX} characters long.")
+        raise Refused(f"{tr} en çok {TITLE_MAX} karakter olabilir.",
+                      f"{en} can be at most {TITLE_MAX} characters long.")
     return title
 
 
-def clean_body(raw: str) -> str:
+def clean_body(raw: str, english: bool = False) -> str:
     lines = [" ".join(line.split()) for line in (raw or "").replace("\r\n", "\n")
              .replace("\r", "\n").split("\n")]
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    tr, en = _BODY[english]
     if _unsafe(body, newlines=True):
-        raise Refused("Metinde görünmeyen ya da yazı yönünü değiştiren bir karakter var.",
-                      "The text holds a hidden character or one that changes the direction of text.")
+        raise Refused(f"{tr} görünmeyen ya da yazı yönünü değiştiren bir karakter içeriyor.",
+                      f"{en} holds a hidden character or one that changes the direction of text.")
     if not body:
-        raise Refused("Duyuru metni boş olamaz.", "The announcement needs a text.")
+        raise Refused("İngilizce metin boş olamaz." if english else "Duyuru metni boş olamaz.",
+                      "The English version needs a text." if english
+                      else "The announcement needs a text.")
     if len(body) > BODY_MAX:
-        raise Refused(f"Metin en çok {BODY_MAX} karakter olabilir.",
-                      f"The text can be at most {BODY_MAX} characters long.")
+        raise Refused(f"{tr} en çok {BODY_MAX} karakter olabilir.",
+                      f"{en} can be at most {BODY_MAX} characters long.")
     return body
+
+
+def clean_english(title: str | None, body: str | None) -> tuple[str | None, str | None]:
+    """The English version: both fields or neither. Spaces alone count as
+    nothing written."""
+    if not (title or "").strip() and not (body or "").strip():
+        return None, None
+    if not (title or "").strip() or not (body or "").strip():
+        raise Refused("İngilizce başlık ve metin birlikte yazılmalı.",
+                      "The English title and text go together: write both or neither.")
+    return clean_title(title, english=True), clean_body(body, english=True)
 
 
 def clean_link(raw: str | None) -> str | None:
@@ -141,13 +162,17 @@ def _row(r, names: dict) -> dict:
             "place": place,
             "place_name": ({"tr": names[place][0], "en": names[place][1]}
                            if place in names else None),
-            "event_at": r[8].isoformat() if r[8] else None}
+            "event_at": r[8].isoformat() if r[8] else None,
+            # The English version, which the English interface shows in their
+            # place when it is there.
+            "title_en": r[9], "body_en": r[10]}
 
 
 def shown_to(conn: psycopg.Connection, audiences: list[str], limit: int = SHOWN) -> list[dict]:
     """The announcements in force for these audiences, newest first."""
     rows = conn.execute(
-        "SELECT id, title, body, link_url, audience, starts_at, ends_at, place, event_at"
+        "SELECT id, title, body, link_url, audience, starts_at, ends_at, place, event_at,"
+        "       title_en, body_en"
         " FROM app.announcement"
         " WHERE starts_at <= now() AND (ends_at IS NULL OR ends_at > now())"
         "   AND audience = ANY(%s)"

@@ -2252,6 +2252,9 @@ class AnnouncementIn(BaseModel):
     # in plain words.
     title: str = Field(max_length=1000)
     body: str = Field(max_length=5000)
+    # The English version, shown in the English interface. Both or neither.
+    title_en: str | None = Field(default=None, max_length=1000)
+    body_en: str | None = Field(default=None, max_length=5000)
     link: str | None = Field(default=None, max_length=2000)
     audience: Literal["public", "members", "student", "staff"] = "public"
     starts_at: datetime | None = None
@@ -2272,8 +2275,10 @@ def _aware(moment: datetime | None) -> datetime | None:
 def _announcement_fields(conn: psycopg.Connection, body: AnnouncementIn,
                          locale: str = "tr") -> dict:
     try:
+        title_en, body_en = announcements.clean_english(body.title_en, body.body_en)
         fields = {"title": announcements.clean_title(body.title),
                   "body": announcements.clean_body(body.body),
+                  "title_en": title_en, "body_en": body_en,
                   "link_url": announcements.clean_link(body.link),
                   "audience": body.audience}
     except announcements.Refused as exc:
@@ -2308,11 +2313,12 @@ def _announcement_out(r, now: datetime) -> dict:
             "created_at": r[7].isoformat(),
             "updated_at": r[8].isoformat() if r[8] else None,
             "place": r[9], "event_at": r[10].isoformat() if r[10] else None,
+            "title_en": r[11], "body_en": r[12],
             "state": announcements.state_of(r[5], r[6], now)}
 
 
 _ANNOUNCEMENT_COLUMNS = ("id, title, body, link_url, audience, starts_at, ends_at,"
-                         " created_at, updated_at, place, event_at")
+                         " created_at, updated_at, place, event_at, title_en, body_en")
 
 
 @router.get("/announcements")
@@ -2333,14 +2339,14 @@ def add_announcement(body: AnnouncementIn, admin: Admin = Depends(current_admin)
     require_write(admin)
     f = _announcement_fields(conn, body, admin.locale)
     row = conn.execute(
-        "INSERT INTO app.announcement (title, body, link_url, audience, starts_at, ends_at,"
-        "                              place, event_at, created_by)"
-        " VALUES (%(title)s, %(body)s, %(link_url)s, %(audience)s, %(starts_at)s,"
-        "         %(ends_at)s, %(place)s, %(event_at)s, %(by)s)"
+        "INSERT INTO app.announcement (title, body, title_en, body_en, link_url, audience,"
+        "                              starts_at, ends_at, place, event_at, created_by)"
+        " VALUES (%(title)s, %(body)s, %(title_en)s, %(body_en)s, %(link_url)s, %(audience)s,"
+        "         %(starts_at)s, %(ends_at)s, %(place)s, %(event_at)s, %(by)s)"
         f" RETURNING {_ANNOUNCEMENT_COLUMNS}",
         {**f, "by": admin_user_id(conn, admin)}).fetchone()
     log(conn, admin, "announcement_add", "app.announcement", str(row[0]), None,
-        {"title": f["title"], "audience": f["audience"],
+        {"title": f["title"], "title_en": f["title_en"], "audience": f["audience"],
          "starts_at": f["starts_at"].isoformat(),
          "ends_at": f["ends_at"].isoformat() if f["ends_at"] else None,
          "place": f["place"],
@@ -2356,7 +2362,8 @@ def edit_announcement(announcement_id: int, body: AnnouncementIn,
                       conn: psycopg.Connection = Depends(db)) -> dict:
     require_write(admin)
     before = conn.execute(
-        "SELECT title, body, link_url, audience, starts_at, ends_at, place, event_at"
+        "SELECT title, body, link_url, audience, starts_at, ends_at, place, event_at,"
+        "       title_en, body_en"
         " FROM app.announcement WHERE id = %s FOR UPDATE", (announcement_id,)).fetchone()
     if before is None:
         raise HTTPException(404, say(admin.locale, "Böyle bir duyuru yok.",
@@ -2364,6 +2371,7 @@ def edit_announcement(announcement_id: int, body: AnnouncementIn,
     f = _announcement_fields(conn, body, admin.locale)
     row = conn.execute(
         "UPDATE app.announcement SET title = %(title)s, body = %(body)s,"
+        "       title_en = %(title_en)s, body_en = %(body_en)s,"
         "       link_url = %(link_url)s, audience = %(audience)s,"
         "       starts_at = %(starts_at)s, ends_at = %(ends_at)s,"
         "       place = %(place)s, event_at = %(event_at)s,"
@@ -2375,8 +2383,10 @@ def edit_announcement(announcement_id: int, body: AnnouncementIn,
         {"title": before[0], "body": before[1], "link": before[2], "audience": before[3],
          "starts_at": before[4].isoformat(),
          "ends_at": before[5].isoformat() if before[5] else None,
-         "place": before[6], "event_at": before[7].isoformat() if before[7] else None},
+         "place": before[6], "event_at": before[7].isoformat() if before[7] else None,
+         "title_en": before[8], "body_en": before[9]},
         {"title": f["title"], "body": f["body"], "link": f["link_url"],
+         "title_en": f["title_en"], "body_en": f["body_en"],
          "audience": f["audience"], "starts_at": f["starts_at"].isoformat(),
          "ends_at": f["ends_at"].isoformat() if f["ends_at"] else None,
          "place": f["place"],
@@ -2394,7 +2404,8 @@ def remove_announcement(announcement_id: int, admin: Admin = Depends(current_adm
     require_write(admin)
     row = conn.execute(
         "DELETE FROM app.announcement WHERE id = %s"
-        " RETURNING title, body, link_url, audience, starts_at, ends_at, place, event_at",
+        " RETURNING title, body, link_url, audience, starts_at, ends_at, place, event_at,"
+        "           title_en, body_en",
         (announcement_id,)).fetchone()
     if row is None:
         raise HTTPException(404, say(admin.locale, "Böyle bir duyuru yok.",
@@ -2402,7 +2413,8 @@ def remove_announcement(announcement_id: int, admin: Admin = Depends(current_adm
     log(conn, admin, "announcement_remove", "app.announcement", str(announcement_id),
         {"title": row[0], "body": row[1], "link": row[2], "audience": row[3],
          "starts_at": row[4].isoformat(), "ends_at": row[5].isoformat() if row[5] else None,
-         "place": row[6], "event_at": row[7].isoformat() if row[7] else None},
+         "place": row[6], "event_at": row[7].isoformat() if row[7] else None,
+         "title_en": row[8], "body_en": row[9]},
         None)
     conn.commit()
     announcements.forget()

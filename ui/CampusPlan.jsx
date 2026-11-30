@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { CAMPUS } from "./campusGeometry";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
+import { newsIn } from "./newsText.js";
 import { autumnTurn, darkness, mixHex, mixSkin, moonPhase, moonPosition, moonWord, pineCandles,
          roseStage, seasonOf, skyColours, sunPosition, sunTimes } from "./campusSky.js";
 import { sha256Hex } from "./sha256.js";
@@ -1920,9 +1921,13 @@ function HereList({ t, lang, cases, events, visitor }) {
           <div style={S.hereHead}>{t.hereEvents}</div>
           {events.map((e) => (
             <div key={e.id} style={S.hereEvent} data-here-event={e.id}>
-              <div style={S.hereTitle} data-user-content>{e.title}</div>
+              <div style={S.hereTitle} data-user-content lang={newsIn(e, lang).lang}>
+                {newsIn(e, lang).title}
+              </div>
               {e.event_at && <div style={S.hereMeta}>{momentText(e.event_at, lang)}</div>}
-              <div style={S.hereBody} data-user-content>{e.body}</div>
+              <div style={S.hereBody} data-user-content lang={newsIn(e, lang).lang}>
+                {newsIn(e, lang).body}
+              </div>
               {typeof e.link === "string" && /^https:\/\//i.test(e.link) && (
                 <a href={e.link} target="_blank" rel="noopener noreferrer" style={S.hereLink}>
                   {t.eventLink}

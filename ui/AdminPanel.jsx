@@ -134,6 +134,10 @@ const L = {
     newsNew: "Yeni duyuru", newsEdit: "Duyuruyu düzenle",
     newsTitle: "Başlık", newsBody: "Metin",
     newsBodyHint: "Düz metin olarak görünür, satır başları korunur.",
+    newsTitleEn: "İngilizce başlık (isteğe bağlı)", newsBodyEn: "İngilizce metin (isteğe bağlı)",
+    newsEnHint: "İngilizce arayüzde bu başlık ve metin görünür, ikisi birlikte yazılır. Boş bırakılırsa İngilizce arayüzde de Türkçesi görünür.",
+    newsEnHalf: "İngilizce başlık ve metin birlikte yazılmalı.",
+    newsPreviewEn: "İngilizce önizleme", newsHasEn: "İngilizcesi",
     newsLink: "Bağlantı (isteğe bağlı)", newsLinkHint: "Yalnızca https:// ile başlayan adresler kabul edilir.",
     newsAudience: "Kimler görsün?",
     newsAudiences: { public: "Herkes (giriş sayfasında da görünür)",
@@ -564,6 +568,10 @@ const L = {
     newsNew: "New announcement", newsEdit: "Edit the announcement",
     newsTitle: "Title", newsBody: "Text",
     newsBodyHint: "Shown as plain text; line breaks are kept.",
+    newsTitleEn: "English title (optional)", newsBodyEn: "English text (optional)",
+    newsEnHint: "The English interface shows this title and text, and the two go together. Left empty, the English interface shows the Turkish ones.",
+    newsEnHalf: "The English title and text go together: write both or neither.",
+    newsPreviewEn: "English preview", newsHasEn: "In English",
     newsLink: "Link (optional)", newsLinkHint: "Only an address that starts with https://.",
     newsAudience: "Who sees it?",
     newsAudiences: { public: "Everyone (also on the sign-in page)",
@@ -3316,9 +3324,8 @@ const SAMPLE_NEWS = [
 ];
 
 const NEWS_LIMITS = { title: 120, body: 600 };
-const EMPTY_NEWS = { id: null, title: "", body: "", link: "", audience: "public", place: "",
-                     event: "", starts: "",
-                     ends: "" };
+const EMPTY_NEWS = { id: null, title: "", body: "", title_en: "", body_en: "", link: "",
+                     audience: "public", place: "", event: "", starts: "", ends: "" };
 const NEWS_TONE = { live: GOOD, scheduled: WARN, ended: MUTED };
 
 /* A moment as a datetime-local field holds it: the browser's own time. */
@@ -3386,14 +3393,21 @@ function Announcements({ t, lang, narrow, live, offline }) {
   useEffect(() => { load(); }, [load]);
 
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setFlash(null); };
+  // The English version is optional, but its title and text come together.
+  const enTitle = form.title_en.trim(), enBody = form.body_en.trim();
+  const enHalf = Boolean(enTitle) !== Boolean(enBody);
+  const enOk = !enTitle && !enBody
+    || (enTitle.length >= 3 && enBody.length > 0
+        && form.title_en.length <= NEWS_LIMITS.title && form.body_en.length <= NEWS_LIMITS.body);
   const ready = form.title.trim().length >= 3 && form.body.trim().length > 0
-    && form.title.length <= NEWS_LIMITS.title && form.body.length <= NEWS_LIMITS.body;
+    && form.title.length <= NEWS_LIMITS.title && form.body.length <= NEWS_LIMITS.body && enOk;
 
   const save = async () => {
     if (offline) { setFlash({ ok: false, text: t.notSaved }); return; }
     setBusy(true); setError(null); setFlash(null);
     const body = {
       title: form.title, body: form.body, link: form.link.trim() || null,
+      title_en: enTitle ? form.title_en : null, body_en: enBody ? form.body_en : null,
       audience: form.audience,
       starts_at: form.starts ? new Date(form.starts).toISOString() : null,
       ends_at: form.ends ? new Date(form.ends).toISOString() : null,
@@ -3426,6 +3440,7 @@ function Announcements({ t, lang, narrow, live, offline }) {
 
   const edit = (item) => {
     setForm({ id: item.id, title: item.title, body: item.body, link: item.link ?? "",
+              title_en: item.title_en ?? "", body_en: item.body_en ?? "",
               audience: item.audience, starts: localInput(item.starts_at),
               ends: localInput(item.ends_at), place: item.place ?? "",
               event: localInput(item.event_at) });
@@ -3461,6 +3476,32 @@ function Announcements({ t, lang, narrow, live, offline }) {
                 .replace("{max}", NEWS_LIMITS.body)}
             </span>
           </label>
+          <div style={S.newsEnglish} data-panel="news-english">
+            <label style={S.newsField}>
+              <span style={S.fieldCap}>{t.newsTitleEn}</span>
+              <input value={form.title_en} onChange={(e) => set({ title_en: e.target.value })}
+                maxLength={NEWS_LIMITS.title + 20} style={{ ...S.input, width: "100%" }}
+                lang="en" data-field="news-title-en" />
+              <span style={S.newsCount}>
+                {t.newsChars.replace("{n}", form.title_en.length).replace("{max}", NEWS_LIMITS.title)}
+              </span>
+            </label>
+            <label style={S.newsField}>
+              <span style={S.fieldCap}>{t.newsBodyEn}</span>
+              <textarea value={form.body_en} onChange={(e) => set({ body_en: e.target.value })}
+                rows={4} style={{ ...S.textarea, minHeight: 90 }} lang="en"
+                data-field="news-body-en" />
+              <span style={S.newsCount}>
+                {t.newsChars.replace("{n}", form.body_en.length).replace("{max}", NEWS_LIMITS.body)}
+              </span>
+            </label>
+            <p style={{ ...S.newsCount, margin: 0 }}>{t.newsEnHint}</p>
+            {enHalf && (
+              <p style={{ ...S.errline, margin: "6px 0 0" }} role="status" data-news-en-half>
+                {t.newsEnHalf}
+              </p>
+            )}
+          </div>
           <label style={S.newsField}>
             <span style={S.fieldCap}>{t.newsLink}</span>
             <input value={form.link} onChange={(e) => set({ link: e.target.value })}
@@ -3534,6 +3575,16 @@ function Announcements({ t, lang, narrow, live, offline }) {
               <span style={S.newsPreviewLink}>{preview.link}</span>
             )}
           </div>
+          {enTitle && enBody && (
+            <>
+              <div style={S.blockLabel}>{t.newsPreviewEn}</div>
+              <div style={S.newsPreview} data-panel="news-preview-en" lang="en">
+                <div style={S.newsPreviewTitle} data-user-content>{enTitle}</div>
+                <div style={S.newsPreviewDate}>{fullDay(preview.starts_at, "en")}</div>
+                <p style={S.newsPreviewBody} data-user-content>{enBody}</p>
+              </div>
+            </>
+          )}
 
           {error && <div style={{ ...S.errline, margin: "12px 0 0" }} role="alert">{error}</div>}
           <div style={S.actions}>
@@ -3582,6 +3633,11 @@ function Announcements({ t, lang, narrow, live, offline }) {
                 </div>
               )}
               <p style={S.newsRowBody} data-user-content>{item.body}</p>
+              {item.title_en && (
+                <div style={S.newsRowMeta} data-news-english lang="en">
+                  {t.newsHasEn}: <span data-user-content>{item.title_en}</span>
+                </div>
+              )}
               {canWrite && (asking === item.id ? (
                 <div style={S.confirm}>
                   <p style={S.confirmBody}>{t.newsDeleteAsk}</p>
@@ -6806,6 +6862,7 @@ const S = {
              borderRadius: 9, minWidth: 0 },
   newsRowTitle: { fontSize: 14.5, fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" },
   newsRowMeta: { fontSize: 12, color: MUTED },
+  newsEnglish: { borderLeft: `2px solid ${LINE}`, padding: "2px 0 2px 12px", margin: "4px 0 12px" },
   newsRowBody: { fontSize: 13, lineHeight: 1.5, margin: 0, whiteSpace: "pre-line",
                  overflowWrap: "anywhere", color: TEXT },
   headRow: { display: "flex", alignItems: "center", justifyContent: "space-between",
