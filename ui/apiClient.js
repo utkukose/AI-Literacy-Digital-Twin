@@ -237,9 +237,9 @@ export const news = {
 
 export const reports = {
   /* A problem in a case, on one step or on the case as a whole. */
-  send: (caseKey, stepKey, kind, body) =>
+  send: (caseKey, stepKey, kind, body, locale) =>
     call(`/cases/${encodeURIComponent(caseKey)}/report`, {
-      method: "POST", body: { step_key: stepKey ?? null, kind, body } }),
+      method: "POST", body: { step_key: stepKey ?? null, kind, body, ...(locale ? { locale } : {}) } }),
 };
 
 export const files = {

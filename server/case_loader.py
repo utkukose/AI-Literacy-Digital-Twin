@@ -160,6 +160,35 @@ def available_locales(root: Path, case_key: str, conn=None) -> list[str]:
     return sorted(found)
 
 
+def titles_in(root: Path, case_keys, locale: str, conn=None) -> dict[str, str]:
+    """The titles of the cases that have a version in one language, by key.
+
+    Lists name many cases at once, so the published versions are read in one
+    query and the files from the parsed bodies. A case with no version in the
+    language is left out, and the caller names it as it otherwise would.
+    """
+    keys = list(dict.fromkeys(case_keys))
+    found: dict[str, str] = {}
+    if not keys or locale not in SUPPORTED_LOCALES:
+        return found
+    if conn is not None:
+        for key, title in conn.execute(
+                "SELECT case_key, body->>'title' FROM app.case_draft"
+                " WHERE locale = %s::app.locale AND state = 'published'"
+                "   AND case_key = ANY(%s)", (locale, keys)).fetchall():
+            if title:
+                found[key] = title
+    for key in keys:
+        if key in found:
+            continue
+        path = _find_file(root, f"{key}.{locale}.yaml")
+        if path is not None:
+            title = _read_body(path).get("title")
+            if isinstance(title, str) and title.strip():
+                found[key] = title
+    return found
+
+
 def assert_locale_parity(root: Path, case_key: str) -> None:
     """Check that localized bodies are structurally identical.
 

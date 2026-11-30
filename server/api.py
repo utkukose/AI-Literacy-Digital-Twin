@@ -202,6 +202,50 @@ def case_language(available: list[str], offered: list[str], locale: str) -> str:
     return cl.DEFAULT_LOCALE
 
 
+def _title_in(conn: psycopg.Connection, case_key: str, title_tr: str, locale: str) -> str | None:
+    """A registered case's title in one language, or None when the case has
+    no version in it. The registry keeps the title the case was registered
+    with, which is the Turkish one whenever the case has Turkish."""
+    if locale == cl.DEFAULT_LOCALE:
+        return title_tr
+    try:
+        return cl.load_case(CASE_ROOT, case_key, locale, conn, exact=True).body["title"]
+    except (cl.CaseNotFound, KeyError):
+        return None
+
+
+def _finished_case(conn: psycopg.Connection, case_key: str, available: list[str] | None,
+                   solved_in: str, variant_key: str | None, locale: str) -> "cl.Case":
+    """A finished case as it is shown again: in the language on screen when it
+    has that version with the person's variant, otherwise as it was solved."""
+    shown = shown_language(available or [solved_in], [], locale, solved_in, True)
+    if shown != solved_in:
+        try:
+            case = cl.load_case(CASE_ROOT, case_key, shown, conn, exact=True)
+            if not case.variant_keys or variant_key in case.variant_keys:
+                return case
+        except cl.CaseNotFound:
+            pass
+    return cl.load_case(CASE_ROOT, case_key, solved_in, conn, exact=True)
+
+
+def shown_language(available: list[str], offered: list[str], locale: str,
+                   solved_in: str | None = None, finished: bool = False) -> str:
+    """The language a case is shown to a person in.
+
+    A case not begun opens as case_language chooses. A case in progress stays
+    in the language it was begun in, because its steps are graded with that
+    language's answer key. A finished case is shown in the language on screen
+    when it has a version in it, and otherwise in the language it was solved
+    in; the screens then say which language that was.
+    """
+    if solved_in is None:
+        return case_language(available, offered, locale)
+    if finished and locale in available:
+        return locale
+    return solved_in
+
+
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 MILLISECOND = timedelta(milliseconds=1)
 
@@ -668,23 +712,24 @@ def twin_history(user: Principal = Depends(current_user),
     rows = conn.execute(
         "SELECT sr.dimension::text, sr.answered_at, sr.theta_after, sr.outcome_x,"
         "       sr.confidence_c, sr.p_predicted, cr.case_key, cs.step_key, cr.title_tr,"
-        "       a.locale::text"
+        "       a.locale::text, a.finished_at IS NOT NULL, cr.locales::text[]"
         " FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id"
         " JOIN app.case_step cs ON cs.id = sr.case_step_id"
         " JOIN app.case_registry cr ON cr.id = a.case_id"
         " WHERE a.person_id = %s ORDER BY sr.answered_at, sr.id",
         (user.person_id,),
     ).fetchall()
-    # Each case is named in the language it was solved in.
-    titles = {}
-    for key, title, locale in {(r[6], r[8], r[9]) for r in rows}:
-        titles[key] = title
-        if locale != cl.DEFAULT_LOCALE:
-            try:
-                titles[key] = cl.load_case(CASE_ROOT, key, locale, conn,
-                                           exact=True).body["title"]
-            except (cl.CaseNotFound, KeyError):
-                pass
+    # A case in progress is named in the language it is being solved in, and
+    # a finished one in the language on screen when it has that version.
+    titles, solved = {}, {}
+    for key, title, solved_in, finished, available in {
+            (r[6], r[8], r[9], r[10], tuple(r[11] or [cl.DEFAULT_LOCALE])) for r in rows}:
+        locale = shown_language(list(available), [], user.locale, solved_in, finished)
+        named = _title_in(conn, key, title, locale)
+        if named is None:
+            locale, named = solved_in, _title_in(conn, key, title, solved_in) or title
+        titles[key] = named
+        solved[key] = solved_in if locale != solved_in else None
     # The twin's prediction is of the graded outcome; beside it, the chance of
     # a success the campus record gives it, the event a confidence is about.
     cells, kinds = success_map.current(conn, CASE_ROOT)
@@ -694,7 +739,7 @@ def twin_history(user: Principal = Depends(current_user),
     return {"steps": [
         {"dimension": r[0], "at": r[1].isoformat(), "theta": r[2], "outcome": r[3],
          "confidence": r[4], "predicted": r[5], "case": r[6], "step": r[7],
-         "title": titles[r[6]],
+         "title": titles[r[6]], "solved_in": solved[r[6]],
          "success_chance": (None if r[5] is None else
                             round(success_map.chance(cells, kinds.get((r[6], r[7])), r[5]), 4))}
         for r in rows
@@ -1260,9 +1305,10 @@ def open_cases(user: Principal = Depends(current_user),
     for key, title, kind, status, close_at, attempted, finished in rows:
         available = languages.get(key) or [cl.DEFAULT_LOCALE]
         if key in started:
-            # A case already begun stays in its language, whatever the person
-            # is offered now.
-            locale = started[key][1]
+            # A case in progress stays in its language, whatever the person is
+            # offered now; a finished one follows the screen when it can.
+            locale = shown_language(available, offered, user.locale, started[key][1],
+                                    bool(finished))
         elif not set(available) & set(offered):
             continue
         else:
@@ -1294,6 +1340,10 @@ def open_cases(user: Principal = Depends(current_user),
             # The attempt was set aside by an administrator, when and why.
             "voided": set_aside.get(key),
             "locale": case.locale,
+            # A finished case shown in another language than it was solved in
+            # names the one it was solved in.
+            "solved_in": (started[key][1] if finished and key in started
+                          and started[key][1] != case.locale else None),
             "locales": available,
             # Where on the campus map the case is set, when it is set there.
             "place": validate_case.place_of(case.body.get("place")),
@@ -1349,21 +1399,23 @@ def solution(case_key: str, user: Principal = Depends(current_user),
     decision.
     """
     row = conn.execute(
-        "SELECT a.variant_key, cr.id, a.id, a.locale::text FROM app.attempt a"
-        " JOIN app.case_registry cr ON cr.id = a.case_id"
+        "SELECT a.variant_key, cr.id, a.id, a.locale::text, cr.locales::text[]"
+        " FROM app.attempt a JOIN app.case_registry cr ON cr.id = a.case_id"
         " WHERE cr.case_key = %s AND a.person_id = %s AND a.finished_at IS NOT NULL",
         (case_key, user.person_id),
     ).fetchone()
     if row is None:
         raise HTTPException(404, "not_finished")
-    variant_key, case_id, attempt_id, attempt_locale = row
+    variant_key, case_id, attempt_id, attempt_locale, available = row
     if not _reveal_open(conn, case_id, check=True):
         held = conn.execute(
             "SELECT EXISTS (SELECT 1 FROM app.case_reveal"
             " WHERE case_id = %s AND reason = 'held')", (case_id,)).fetchone()[0]
         return {"key": case_key, "open": False, "held": held,
                 "progress": None if held else _reveal_share(conn, case_id)}
-    case = cl.load_case(CASE_ROOT, case_key, attempt_locale, conn, exact=True)
+    # The case is finished, so its answers are shown in the language on screen
+    # when it has that version: the versions share their steps and variants.
+    case = _finished_case(conn, case_key, available, attempt_locale, variant_key, user.locale)
     outcomes = dict(conn.execute(
         "SELECT cs.step_key, sr.outcome_x FROM app.step_result sr"
         " JOIN app.case_step cs ON cs.id = sr.case_step_id WHERE sr.attempt_id = %s",
@@ -1375,6 +1427,8 @@ def solution(case_key: str, user: Principal = Depends(current_user),
     return {
         "key": case_key,
         "open": True,
+        "locale": case.locale,
+        "solved_in": attempt_locale if case.locale != attempt_locale else None,
         "title": cl.substitute_all(case.body["title"], values),
         "debrief": cl.substitute_all(case.body.get("debrief"), values),
         "steps": [
@@ -1444,7 +1498,8 @@ def start_case(case_key: str, body: StartIn | None = None,
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
                  (f"start:{user.person_id}",))
     resuming = conn.execute(
-        "SELECT a.locale::text, v.voided_at, v.reason FROM app.attempt a"
+        "SELECT a.locale::text, v.voided_at, v.reason, a.finished_at IS NOT NULL,"
+        "       cr.locales::text[], a.variant_key FROM app.attempt a"
         " JOIN app.case_registry cr ON cr.id = a.case_id"
         " LEFT JOIN app.attempt_void v ON v.attempt_id = a.id"
         " WHERE cr.case_key = %s AND a.person_id = %s", (case_key, user.person_id)).fetchone()
@@ -1458,8 +1513,14 @@ def start_case(case_key: str, body: StartIn | None = None,
     # they are offered, and a case they reached some other way in whatever
     # language it has. A case has one attempt per person in any language.
     exact = True
+    finished_case = None
     if resuming is not None:
         locale = resuming[0]
+        if resuming[3]:
+            # A finished case opens on its solution note, which follows the
+            # screen when the case has a version in its language.
+            finished_case = _finished_case(conn, case_key, resuming[4], resuming[0],
+                                           resuming[5], user.locale)
     else:
         row = conn.execute(
             "SELECT locales::text[] FROM app.case_registry WHERE case_key = %s",
@@ -1498,14 +1559,16 @@ def start_case(case_key: str, body: StartIn | None = None,
 
     if done >= len(steps):
         # Every step is answered: the person goes to the solution note.
+        shown = finished_case or case
         return {
             "attempt_id": attempt["attempt_id"],
-            "locale": case.locale,
+            "locale": shown.locale,
+            "solved_in": attempt["locale"] if shown.locale != attempt["locale"] else None,
             "step_index": len(steps) + 1,
             "step_count": len(steps),
             "finished": True,
             "step": None,
-            "debrief": _debrief(case, attempt["variant_key"],
+            "debrief": _debrief(shown, attempt["variant_key"],
                                 _reveal_open(conn, attempt["case_id"], check=True)),
         }
 
@@ -2180,25 +2243,33 @@ def map_trap(user: Principal = Depends(current_user),
         if attempt and attempt[3]:
             # Set aside: the case cannot be tried again, so it is not offered.
             continue
-        if attempt:
-            locale = attempt[1]
-        elif not set(available) & set(offered):
-            continue
+        finished = bool(attempt and attempt[2])
+        if attempt and finished:
+            try:
+                case = _finished_case(conn, key, available, attempt[1], attempt[0], user.locale)
+            except cl.CaseNotFound:
+                continue
         else:
-            locale = case_language(available, offered, user.locale)
-        try:
-            case = cl.load_case(CASE_ROOT, key, locale, conn)
-        except cl.CaseNotFound:
-            continue
+            if attempt:
+                locale = attempt[1]
+            elif not set(available) & set(offered):
+                continue
+            else:
+                locale = case_language(available, offered, user.locale)
+            try:
+                case = cl.load_case(CASE_ROOT, key, locale, conn)
+            except cl.CaseNotFound:
+                continue
         ids = [s["id"] for s in case.body.get("steps", [])]
         if step_key not in ids:
             continue
         values = _values_for(case, user, attempt[0] if attempt else None)
-        finished = bool(attempt and attempt[2])
         notes = (case.body.get("debrief") or {}).get("per_step") or {}
         return {"threshold": floor_n, "trap": {
             "key": key, "title": cl.substitute_all(case.body.get("title"), values),
-            "locale": case.locale, "step": ids.index(step_key) + 1, "steps": len(ids),
+            "locale": case.locale,
+            "solved_in": attempt[1] if finished and attempt[1] != case.locale else None,
+            "step": ids.index(step_key) + 1, "steps": len(ids),
             "dimension": dimension, "people": people, "wrong": round(float(wrong), 3),
             "days": days, "finished": finished,
             "note": cl.substitute_all(notes.get(step_key), values) if finished else None}}
@@ -2506,6 +2577,8 @@ class ReportIn(BaseModel):
     step_key: str | None = Field(default=None, max_length=40)
     kind: str = Field(pattern="^(" + "|".join(REPORT_KINDS) + ")$")
     body: str = Field(min_length=5, max_length=1000)
+    # The language version on the screen the report is sent from.
+    locale: Literal["tr", "en"] | None = None
 
 
 @app.post("/cases/{case_key}/report", status_code=201)
@@ -2519,12 +2592,13 @@ def report_problem(case_key: str, body: ReportIn, user: Principal = Depends(curr
     wrote it.
     """
     row = conn.execute(
-        "SELECT id FROM app.case_registry WHERE case_key = %s", (case_key,)).fetchone()
+        "SELECT id, locales::text[] FROM app.case_registry WHERE case_key = %s",
+        (case_key,)).fetchone()
     if row is None:
         raise HTTPException(404, "no such case")
-    case_id = row[0]
+    case_id, available = row[0], row[1] or [cl.DEFAULT_LOCALE]
     attempt = conn.execute(
-        "SELECT id, variant_key, locale::text FROM app.attempt"
+        "SELECT id, variant_key, locale::text, finished_at IS NOT NULL FROM app.attempt"
         " WHERE person_id = %s AND case_id = %s",
         (user.person_id, case_id)).fetchone()
     if attempt is None and not conn.execute(
@@ -2546,13 +2620,19 @@ def report_problem(case_key: str, body: ReportIn, user: Principal = Depends(curr
             (user.person_id, case_id, body.step_key)).fetchone():
         raise HTTPException(409, {"code": "report_exists"})
 
-    # The version on the person's screen: the one in the language they solve
-    # the case in, when the case has versions in two.
-    solved_in = attempt[2] if attempt else None
+    # The version on the person's screen: a case in progress is on screen in
+    # the language it is being solved in; otherwise the screen says which
+    # version it shows, and without that it is the one it was solved in.
+    if attempt and not attempt[3]:
+        on_screen = attempt[2]
+    elif body.locale in available:
+        on_screen = body.locale
+    else:
+        on_screen = attempt[2] if attempt else None
     version = conn.execute(
         "SELECT version FROM app.case_draft WHERE case_key = %s AND state = 'published'"
         " ORDER BY locale::text = %s DESC NULLS LAST, version DESC LIMIT 1",
-        (case_key, solved_in)).fetchone()
+        (case_key, on_screen)).fetchone()
     variant = attempt[1] if attempt else scoring.assign_variant(
         user.pseudonym, case_key, case.variant_keys)
     report_id = conn.execute(
@@ -2574,12 +2654,21 @@ def my_reports(user: Principal = Depends(current_user),
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             "SELECT r.id, cr.case_key, cr.title_tr AS title, r.step_key, r.kind::text,"
-            "       r.state::text, r.created_at, r.closed_at, r.close_note"
+            "       r.state::text, r.created_at, r.closed_at, r.close_note,"
+            "       cr.locales::text[] AS locales, a.locale::text AS solved_in,"
+            "       a.finished_at IS NOT NULL AS finished"
             " FROM app.case_report r JOIN app.case_registry cr ON cr.id = r.case_id"
+            " LEFT JOIN app.attempt a ON a.case_id = r.case_id AND a.person_id = r.person_id"
             " WHERE r.person_id = %s ORDER BY r.created_at DESC LIMIT 50",
             (user.person_id,))
         rows = cur.fetchall()
+    offered = case_locales_of(user.case_locales, user.locale)
     for r in rows:
+        # Each case is named as the case list names it.
+        available = r.pop("locales") or [cl.DEFAULT_LOCALE]
+        locale = shown_language(available, offered, user.locale, r.pop("solved_in"),
+                                r.pop("finished"))
+        r["title"] = _title_in(conn, r["case_key"], r["title"], locale) or r["title"]
         r["created_at"] = r["created_at"].isoformat()
         r["closed_at"] = r["closed_at"].isoformat() if r["closed_at"] else None
     return {"reports": rows, "per_day": REPORTS_PER_DAY}

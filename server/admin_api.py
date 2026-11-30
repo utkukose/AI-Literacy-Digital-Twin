@@ -224,6 +224,9 @@ def list_cases(admin: Admin = Depends(current_admin),
     known = {r[1] for r in rows}
     on_disk = sorted({p.stem.rsplit(".", 1)[0] for p in Path(CASE_ROOT).rglob("*.yaml")})
     waiting = [k for k in on_disk if k not in known]
+    if waiting:
+        # A file added since the bank was last read is described too.
+        cl.forget_files()
     # The unit rules of each case, so the targeting form opens with them and
     # saving a new audience keeps them.
     targets: dict[int, list[dict]] = {}
@@ -232,10 +235,12 @@ def list_cases(admin: Admin = Depends(current_admin),
             " ORDER BY case_id, unit_id, mode").fetchall():
         targets.setdefault(case_id, []).append(
             {"unit_id": unit_id, "mode": mode, "subtree": subtree})
+    titles = _titles(conn, [r[1] for r in rows], admin.locale)
 
     return {
         "registered": [
-            {"id": r[0], "key": r[1], "title": r[2], "type": r[3], "status": r[4],
+            {"id": r[0], "key": r[1], "title": titles.get(r[1], r[2]), "type": r[3],
+             "status": r[4],
              "audience": r[5], "publish_at": r[6], "close_at": r[7],
              "rules": r[8], "attempts": r[9], "locales": r[10],
              "target_rules": targets.get(r[0], [])}
@@ -244,16 +249,31 @@ def list_cases(admin: Admin = Depends(current_admin),
         "unregistered": waiting,
         # The same files described, so the ones to publish can be chosen by
         # their titles and audiences.
-        "unregistered_cases": [_file_summary(k) for k in waiting],
+        "unregistered_cases": [_file_summary(k, admin.locale) for k in waiting],
         # The picture each case is shown with, by key.
         "images": case_images.described(conn, CASE_ROOT),
     }
 
 
-def _file_summary(key: str) -> dict:
-    """A case file as the list of files waiting to be published shows it."""
+def _titles(conn: psycopg.Connection, keys: list[str], locale: str) -> dict[str, str]:
+    """The titles of cases in the panel's language, for the cases that have a
+    version in it. The registry keeps the Turkish title, so a Turkish panel
+    needs nothing more."""
+    if locale == cl.DEFAULT_LOCALE or not keys:
+        return {}
+    # Only a language the case is published in: a version held back for
+    # departing from the case does not name it.
+    having = [k for k, locales in conn.execute(
+        "SELECT case_key, locales::text[] FROM app.case_registry WHERE case_key = ANY(%s)",
+        (list(dict.fromkeys(keys)),)).fetchall() if locale in (locales or [])]
+    return cl.titles_in(Path(CASE_ROOT), having, locale, conn)
+
+
+def _file_summary(key: str, locale: str = cl.DEFAULT_LOCALE) -> dict:
+    """A case file as the list of files waiting to be published shows it, in
+    the panel's language when the case has a version in it."""
     try:
-        body = cl.load_case(Path(CASE_ROOT), key, cl.DEFAULT_LOCALE).body
+        body = cl.load_case(Path(CASE_ROOT), key, locale).body
     except (cl.CaseNotFound, ValueError):
         return {"key": key, "title": key, "type": None, "audience": None,
                 "minutes": None, "dimensions": [], "preview": ""}
@@ -841,10 +861,12 @@ def reveal_state(admin: Admin = Depends(current_admin),
         "       app.reveal_progress(cr.id)"
         " FROM app.case_registry cr LEFT JOIN app.case_reveal cv ON cv.case_id = cr.id"
         " ORDER BY cr.case_key").fetchall()
+    titles = _titles(conn, [r[0] for r in rows], admin.locale)
     return {
         "rule": {"min_answers": rule[0], "min_share": float(rule[1])},
         "cases": [
-            {"key": r[0], "title": r[1], "open": r[2] is not None and r[2] != "held",
+            {"key": r[0], "title": titles.get(r[0], r[1]),
+             "open": r[2] is not None and r[2] != "held",
              "reason": r[2],
              "opened_at": r[3], "finished": r[4]["finished"], "reach": r[4]["reach"],
              "share": float(r[4]["share"]) if r[4]["share"] is not None else None}
@@ -929,6 +951,7 @@ def review_queue(state: str = "open",
     ).fetchall()
     names = english_names(conn, admin.locale)
     titles = dict(conn.execute("SELECT case_key, title_tr FROM app.case_registry").fetchall())
+    titles.update(_titles(conn, list(titles), admin.locale))
     return [
         {"id": r[0], "reason": r[1], "detail": None if r[1] == "fast_finish" else r[2],
          "opened_at": r[3], "name": r[4], "unit": names.get(r[5], r[5]), "role": r[6],
@@ -1302,10 +1325,11 @@ def person_detail(person_id: int, admin: Admin = Depends(current_admin),
         " WHERE a.person_id = %s ORDER BY v.voided_at DESC",
         (person_id,),
     ).fetchall()
+    void_titles = _titles(conn, [v[0] for v in voids], admin.locale)
     return {
         "voids": [
-            {"case_key": v[0], "title": v[1], "at": v[2], "reason": v[3],
-             "points": float(v[4]), "steps": v[5], "by": v[6]}
+            {"case_key": v[0], "title": void_titles.get(v[0], v[1]), "at": v[2],
+             "reason": v[3], "points": float(v[4]), "steps": v[5], "by": v[6]}
             for v in voids],
         **_rows(conn, admin, [row])[0],
         "suspensions": [
@@ -1688,11 +1712,12 @@ def case_reports(state: str = "open", admin: Admin = Depends(current_admin),
             " ORDER BY r.created_at DESC",
             {"state": state})
         rows = cur.fetchall()
+    titles = _titles(conn, [r["case_key"] for r in rows], admin.locale)
     cases: dict[str, dict] = {}
     for r in rows:
         group = cases.setdefault(r["case_key"], {
-            "case_key": r["case_key"], "title": r["title"], "locales": r["locales"],
-            "open": 0, "reports": []})
+            "case_key": r["case_key"], "title": titles.get(r["case_key"], r["title"]),
+            "locales": r["locales"], "open": 0, "reports": []})
         group["open"] += r["state"] == "open"
         r["created_at"] = r["created_at"].isoformat()
         r["closed_at"] = r["closed_at"].isoformat() if r["closed_at"] else None

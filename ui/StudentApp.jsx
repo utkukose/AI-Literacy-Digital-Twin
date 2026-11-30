@@ -197,6 +197,9 @@ const T = {
     versionNote: "Bu vakanın iki dilde sürümü var. Hangisini çözersen çöz, aynı vakayı çözmüş olursun.",
     versionStarted: "Bu vakaya {l} başladın, aynı dilde devam edeceksin.",
     versionFinished: "Bu vakayı {l} çözdün.",
+    versionShown: "Bu vakayı {l} çözdün. Burada {o} gösteriliyor.",
+    langShown: { tr: "Türkçesi", en: "İngilizcesi" },
+    solvedIn: "({l} çözüldü)",
     versionFailed: "Bu sürüm şu an açılamadı. Biraz sonra yeniden dene.",
     showMore: "Daha fazla göster", nothingHere: "Bu filtreye uyan vaka yok.",
     newShort: "yeni", revealedShort: "cevaplar açıklandı", voidedShort: "geçersiz sayıldı",
@@ -319,7 +322,7 @@ const T = {
     profileTitle: "Profilin",
     profileLede: "Adın, kullanıcı adın, görevin, unvanın, birimin ve biyografin yönetim onayladıktan sonra güncellenir. Avatarın ve sıralama tercihin hemen değişir.",
     caseLangHead: "Vaka dili",
-    caseLangLede: "Hangi dildeki vakaların sana gösterileceğini seç. İki dilde sürümü olan bir vakayı açarken dilini de seçebilirsin. Bir vakaya hangi dilde başladıysan o dilde devam eder.",
+    caseLangLede: "Hangi dildeki vakaların sana gösterileceğini seç. İki dilde sürümü olan bir vakayı açarken dilini de seçebilirsin. Yarım bıraktığın bir vaka başladığın dilde devam eder, bitirdiğin bir vaka ise ekranın dilinde gösterilir.",
     caseLangBoth: "İkisi de",
     caseLangAuto: "Bir seçim yapmadığın sürece arayüz Türkçeyken Türkçe vakalar, İngilizceyken iki dildeki vakalar gösterilir.",
     caseLangSaved: "Kaydedildi.", caseLangFailed: "Kaydedilemedi. Yeniden dene.",
@@ -495,6 +498,9 @@ const T = {
     versionNote: "This case comes in two languages. Whichever you choose, you solve the same case.",
     versionStarted: "You started this case in {l}; it continues in that language.",
     versionFinished: "You solved this case in {l}.",
+    versionShown: "You solved this case in {l}. It is shown here in {o}.",
+    langShown: { tr: "Turkish", en: "English" },
+    solvedIn: "(solved in {l})",
     versionFailed: "This version could not be opened just now. Try again in a moment.",
     showMore: "Show more", nothingHere: "No case matches this filter.",
     newShort: "new", revealedShort: "answers revealed", voidedShort: "set aside",
@@ -616,7 +622,7 @@ const T = {
     profileTitle: "Your profile",
     profileLede: "Your name, username, role, title, unit and bio change after approval. Your avatar and ranking choice change at once.",
     caseLangHead: "Case language",
-    caseLangLede: "Choose which languages your cases are offered in. When a case comes in both languages, you can also choose the language as you open it. A case you have started stays in the language you started it in.",
+    caseLangLede: "Choose which languages your cases are offered in. When a case comes in both languages, you can also choose the language as you open it. A case you leave half done continues in the language you started it in, and a finished one is shown in the language on screen.",
     caseLangBoth: "Both",
     caseLangAuto: "Until you choose, a Turkish interface offers Turkish cases and an English one offers cases in both languages.",
     caseLangSaved: "Saved.", caseLangFailed: "Could not be saved. Try again.",
@@ -1261,6 +1267,8 @@ function caseSummary(o) {
       image: o.image ?? null,
       // The language the case is shown in, and every language it has.
       locale: o.locale ?? "tr", locales: o.locales ?? [o.locale ?? "tr"],
+      // A finished case shown in another language: the one it was solved in.
+      solvedIn: o.solved_in ?? null,
     };
   }
   return {
@@ -1727,7 +1735,14 @@ function AreaDetail({ t, lang, dim, model, onClose, onStart, findInArea }) {
             {recent.map((h, i) => (
               <li key={i} style={S.recentRow}>
                 <Bead outcome={h.outcome} />
-                <span style={S.recentTitle}>{h.title ?? "—"}</span>
+                <span style={S.recentTitle}>
+                  {h.title ?? "—"}
+                  {h.solved_in && (
+                    <span style={S.solvedIn} data-solved-in={h.solved_in}>
+                      {" "}{fill(t.solvedIn, { l: t.langNames[h.solved_in] ?? h.solved_in })}
+                    </span>
+                  )}
+                </span>
                 <span style={S.recentWhen}>{shortDate(h.at, lang)}</span>
               </li>
             ))}
@@ -2666,6 +2681,8 @@ const SAMPLE_REPORTS = [
 
 /* The form a person fills in about a step or the case as a whole. */
 function ReportForm({ t, caseKey, steps, current, offline, onClose }) {
+  // The version on screen, which the report is about.
+  const caseLang = useContext(CaseLang);
   const [where, setWhere] = useState(current ?? "case");
   const [kind, setKind] = useState(null);
   const [body, setBody] = useState("");
@@ -2676,7 +2693,7 @@ function ReportForm({ t, caseKey, steps, current, offline, onClose }) {
     if (offline) { setError(t.reportOffline); return; }
     setState("sending"); setError(null);
     try {
-      await reports.send(caseKey, where === "case" ? null : where, kind, body.trim());
+      await reports.send(caseKey, where === "case" ? null : where, kind, body.trim(), caseLang);
       setState("sent");
     } catch (e) {
       setState("idle");
@@ -2826,7 +2843,14 @@ function CaseList({ t, lang, list, onStart, canStart = true, title }) {
               {c.type !== "open" && (
                 <span style={S.caseKind}>{c.type === "weekly" ? t.weekly : t.core}</span>
               )}
-              <span style={S.caseTitle} lang={c.locale}>{c.title[lang]}</span>
+              <span style={S.caseTitle} lang={c.locale}>
+                {c.title[lang]}
+                {c.solvedIn && (
+                  <span style={S.solvedIn} lang={lang} data-solved-in={c.solvedIn}>
+                    {" "}{fill(t.solvedIn, { l: t.langNames[c.solvedIn] ?? c.solvedIn })}
+                  </span>
+                )}
+              </span>
               <span style={S.caseMeta}>
                 {mixed && (() => {
                   const vs = versionsOf(c);
@@ -4382,9 +4406,13 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
             </div>
           )}
           {!choosable && !offline && versions.length > 1 && caseDef.attempted && version && (
-            <p style={{ ...S.versionNote, margin: "2px 0 10px" }} data-version-fixed={version}>
-              {fill(caseDef.finished ? t.versionFinished : t.versionStarted,
-                    { l: t.langNames[version] ?? version })}
+            <p style={{ ...S.versionNote, margin: "2px 0 10px" }} data-version-fixed={version}
+              data-solved-in={caseDef.finished && caseDef.solvedIn ? caseDef.solvedIn : undefined}>
+              {caseDef.finished && caseDef.solvedIn && caseDef.solvedIn !== version
+                ? fill(t.versionShown, { l: t.langNames[caseDef.solvedIn] ?? caseDef.solvedIn,
+                                         o: t.langShown[version] ?? version })
+                : fill(caseDef.finished ? t.versionFinished : t.versionStarted,
+                       { l: t.langNames[version] ?? version })}
             </p>
           )}
           <h2 style={S.h2} lang={caseLang}>{caseTitle}</h2>
@@ -6124,6 +6152,7 @@ const S = {
   recentTitle: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",
                  whiteSpace: "nowrap" },
   recentWhen: { fontSize: 12, color: MUTED, flexShrink: 0 },
+  solvedIn: { fontWeight: 400, fontSize: "0.86em", color: MUTED },
 
   next: { border: `1px solid ${ACCENT}`, borderRadius: 14, padding: "14px 16px 16px",
           background: "linear-gradient(180deg, var(--accent-soft), var(--card) 70%)" },

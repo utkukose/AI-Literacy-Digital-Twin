@@ -115,6 +115,7 @@ const L = {
     ccWait: "Bir alanın burada görünmesi için o alanda en az {n} kişinin güven bildirmesi gerekiyor.",
     trHead: "Haftanın tuzağı", trHeadMonth: "Ayın tuzağı",
     trLede: "{title}, {step}. adım: Kampüste bu adımı doğru çözemeyenlerin oranı %{p}.",
+    trSolvedIn: { tr: "(Türkçe çözüldü)", en: "(İngilizce çözüldü)" },
     trArea: "Alan", trNote: "Bu adımın açıklaması", trTry: "Sen de dene",
     trNone: "Cevapları açıklanmış vakalarda henüz yeterli cevap yok.",
     trWhy: "Yalnızca cevapları açıklanmış vakalar ve en az {n} kişinin cevapladığı adımlar sayılır.",
@@ -221,6 +222,7 @@ const L = {
     ccWait: "An area appears here once at least {n} people have stated their confidence in it.",
     trHead: "Trap of the week", trHeadMonth: "Trap of the month",
     trLede: "{title}, step {step}: {p}% of those on campus who answered it got it wrong.",
+    trSolvedIn: { tr: "(solved in Turkish)", en: "(solved in English)" },
     trArea: "Area", trNote: "This step explained", trTry: "Try it yourself",
     trNone: "Not enough answers yet in cases whose correct answers have been revealed.",
     trWhy: "Only cases whose correct answers have been revealed, and steps answered by at least {n} people, count.",
@@ -2130,6 +2132,9 @@ function TrapCard({ t, lang, data }) {
         <>
           <p style={S.todayText} data-trap={trap.key}>
             {before}<span lang={trap.locale}>{trap.title}</span>
+            {trap.solved_in && (
+              <span data-solved-in={trap.solved_in}> {t.trSolvedIn[trap.solved_in] ?? ""}</span>
+            )}
             {after.replace("{step}", trap.step).replace("{p}", Math.round(trap.wrong * 100))}
           </p>
           <p style={S.todaySmall}>{t.trArea}: {AREA[lang][trap.dimension] ?? trap.dimension}</p>

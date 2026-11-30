@@ -30,7 +30,7 @@ import scoring
 import storage
 from api import (CASE_ROOT, PATTERN_TEXT_MAX, Principal, StartIn, _node_after, case_language,
                  case_locales_of, current_user, db, say)
-from admin_api import Admin, WRITE_ROLES, current_admin, log, require_write
+from admin_api import Admin, WRITE_ROLES, _titles, current_admin, log, require_write
 from grading import GRADERS, normalise_submission
 
 router = APIRouter(tags=["contests"])
@@ -741,6 +741,7 @@ def _reach(conn: psycopg.Connection, roles: list[str], unit_ids: list[int], mode
 
 def _admin_view(conn: psycopg.Connection, admin: Admin, contest: dict) -> dict:
     now = C.db_now(conn)
+    case_titles = _titles(conn, [c["case_key"] for c in contest["cases"]], admin.locale)
     counts = conn.execute(
         "SELECT (SELECT count(*) FROM app.contest_member WHERE contest_id = %(id)s),"
         "       count(*), count(*) FILTER (WHERE finished_at IS NOT NULL),"
@@ -772,7 +773,8 @@ def _admin_view(conn: psycopg.Connection, admin: Admin, contest: dict) -> dict:
            for field in WORDS_MIN for lang in ("tr", "en")},
         "phase": C.phase(contest, now), "settled_at": _iso(contest["settled_at"]),
         "award": _admin_award(conn, contest["award_id"]),
-        "cases": [{"id": c["id"], "key": c["case_key"], "title": c["title_tr"],
+        "cases": [{"id": c["id"], "key": c["case_key"],
+                   "title": case_titles.get(c["case_key"], c["title_tr"]),
                    "status": c["status"], **per_case.get(c["id"], {"tries": 0, "solved": 0,
                                                                    "mean": None})}
                   for c in contest["cases"]],
@@ -830,7 +832,9 @@ def admin_list(admin: Admin = Depends(current_admin),
             "       count(DISTINCT (person_id, case_id)) FILTER (WHERE score >= %(ok)s)"
             " FROM app.contest_attempt WHERE contest_id = %(id)s",
             {"id": contest_id, "ok": C.SUCCESS}).fetchone()
-        out.append({"id": contest_id, "title": contest["title_tr"], "scene": contest["scene"],
+        title = (contest["title_en"] if admin.locale == "en" and contest["title_en"]
+                 else contest["title_tr"])
+        out.append({"id": contest_id, "title": title, "scene": contest["scene"],
                     "mode": contest["mode"], "state": contest["state"],
                     "phase": C.phase(contest, now), "starts_at": _iso(contest["starts_at"]),
                     "ends_at": _iso(contest["ends_at"]), "cases": len(contest["cases"]),
