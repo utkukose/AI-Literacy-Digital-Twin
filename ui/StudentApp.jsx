@@ -61,6 +61,7 @@ const T = {
     verify: "Doğrula",
     wrongDomain: "Kişisel e-posta adresleriyle giriş yapılamaz. Üniversite e-posta adresini kullanmalısın.",
     badEmail: "Bu e-posta adresi geçerli görünmüyor. Yazdığın adresi kontrol et.",
+    studentDomain: "Öğrenci adresleri @ogr.sdu.edu.tr ile biter. Yazdığın adresi kontrol et.",
 
     // The page people see before signing in
     landingSub: "Kampüs İkizi Platformu",
@@ -365,6 +366,7 @@ const T = {
     verify: "Verify",
     wrongDomain: "That is a personal address. Please sign in with your university e-mail address.",
     badEmail: "Check the email address.",
+    studentDomain: "Student addresses end in @ogr.sdu.edu.tr. Check the address you typed.",
 
     landingSub: "Campus Twin Platform",
     landingLede: "Here you solve cases about AI that you may come across in everyday life and at work. With every answer your digital twin gets to know you a little better and shows which of the seven areas you are strong in and which you find hard. The aim is to raise your own AI awareness and that of the whole campus.",
@@ -827,11 +829,18 @@ const PERSONAL_MAIL = [
   "yandex.ru", "mail.ru", "proton.me", "protonmail.com", "gmx.com", "gmx.de", "mynet.com",
 ];
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/;
+/* A student number at SDÜ: a letter code (l, ol, yl, d) and digits. At the
+   staff domain it has no mailbox, so a code sent there would come back. */
+const STUDENT_NUMBER = /^(l|ol|yl|d)\d{6,}$/;
 
 function addressProblem(address, t) {
   if (!EMAIL_SHAPE.test(address)) return t.badEmail;
   const domain = address.split("@").pop();
   if (PERSONAL_MAIL.some((d) => domain === d || domain.endsWith(`.${d}`))) return t.wrongDomain;
+  // Only the rule is said, never an address, so the message cannot be read
+  // as the platform knowing someone's address.
+  const local = address.slice(0, address.lastIndexOf("@"));
+  if (domain === "sdu.edu.tr" && STUDENT_NUMBER.test(local)) return t.studentDomain;
   return null;
 }
 
