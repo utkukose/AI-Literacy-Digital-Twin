@@ -58,6 +58,7 @@ const L = {
     pastQuiet: "{date} günü cevap yok.",
     timeNote: "Geçmiş bir an seçildiğinde harita o güne kadar kaydolanları ve o güne kadarki yedi günde vaka bitirenleri gösterir.",
     daysHidden: "Günlük dağılım, kayıtlı kişi sayısı eşiği geçen birimlerde gösteriliyor.",
+    pastHidden: "Geçmiş günler, kayıtlı kişi sayısı eşiği geçen birimlerde gösteriliyor.",
     weekTrend: "Son 8 hafta: Her hafta vaka bitiren kişi sayısı",
     campusTwin: "Kampüs ikizi", campusFill: "Kampüs", you: "Sen",
     campusThen: "Seçilen gün", campusNow: "Bugün",
@@ -165,6 +166,7 @@ const L = {
     pastQuiet: "No answers on {date}.",
     timeNote: "At a moment in the past the map shows the people registered by that day and those who finished a case in the seven days up to it.",
     daysHidden: "Daily figures are shown for units above the registration threshold.",
+    pastHidden: "Past days are shown for units above the registration threshold.",
     weekTrend: "The last 8 weeks, people finishing each week",
     campusTwin: "The campus twin", campusFill: "Campus", you: "You",
     campusThen: "Chosen day", campusNow: "Today",
@@ -2307,17 +2309,24 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
   }, [history]);
   const replayDay = replay && history
     ? Math.max(0, Math.min(history.days - 1, replay.day)) : null;
+  /* A day before today. The last day of the bar is today, the map as it
+     stands, so only an earlier day swaps the counts. */
+  const pastDay = replayDay != null && replayDay < history.days - 1 ? replayDay : null;
   const pastTwin = useMemo(() => twinOnDay(history, replayDay), [history, replayDay]);
-  /* Everything below reads DATA, so a moment in the past only swaps the counts. */
+  /* Everything below reads DATA, so a moment in the past only swaps the counts.
+     A building under the threshold has no history, so on an earlier day it
+     shows no figures rather than today's. The weekly bars belong to today. */
   const DATA = useMemo(() => {
-    if (replayDay == null) return NOW;
+    if (pastDay == null) return NOW;
     const out = {};
     for (const [k, v] of Object.entries(NOW)) {
       const s = series[k];
-      out[k] = s ? { ...v, reg: s.reg[replayDay], act: s.act[replayDay] } : { ...v, act: 0 };
+      out[k] = s
+        ? { ...v, reg: s.reg[pastDay], act: s.act[pastDay], weeks: null, days: null }
+        : { ...v, reg: null, act: null, weeks: null, days: null };
     }
     return out;
-  }, [NOW, replayDay, series]);
+  }, [NOW, pastDay, series]);
   const windowLabel = (tt) => (replay
     ? tt.activeAt.replace("{date}", dateLong(replay.dayStart, lang)) : tt.active);
   /* Language and the app chrome belong to whoever is hosting this screen.
@@ -2518,11 +2527,14 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
 
   const nameOf = (p) => (lang === "tr" ? p.name : p.en || p.name);
   const passes = (act) => filter === "all" || (filter === "busy" ? act > 0 : act === 0);
+  /* A figure, or a dash for a day the building has no history for. */
+  const fig = (n) => (n == null ? "—" : n);
 
   const totals = useMemo(() => {
     const agg = (list, k) => list.reduce(
-      (a, p) => ({ reg: a.reg + DATA[k(p)].reg, act: a.act + DATA[k(p)].act }),
-      { reg: 0, act: 0 });
+      (a, p) => ({ reg: a.reg + (DATA[k(p)].reg ?? 0), act: a.act + (DATA[k(p)].act ?? 0),
+                   unknown: a.unknown || DATA[k(p)].act == null }),
+      { reg: 0, act: 0, unknown: false });
     return {
       west: agg(PLACES.filter((p) => p.campus === "w"), idOf),
       east: agg(PLACES.filter((p) => p.campus === "e"), idOf),
@@ -2531,14 +2543,18 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
     // Recomputed when the server's counts arrive.
   }, [DATA]);
 
-  const grandAct = totals.west.act + totals.east.act + totals.districts.act;
-  const grandReg = totals.west.reg + totals.east.reg + totals.districts.reg;
+  /* On an earlier day the campus counts come from its own history, which every
+     building is part of whatever its size. */
+  const grandAct = pastDay != null ? history.campus.active[pastDay]
+    : totals.west.act + totals.east.act + totals.districts.act;
+  const grandReg = pastDay != null ? history.campus.registered[pastDay]
+    : totals.west.reg + totals.east.reg + totals.districts.reg;
 
   const shownReg = useCountUp(grandReg);
   const shownAct = useCountUp(grandAct, 1100);
 
   const ordered = useMemo(() => Object.entries(DATA)
-    .sort((a, b) => b[1].act - a[1].act).map(([k]) => k), [DATA]);
+    .sort((a, b) => (b[1].act ?? -1) - (a[1].act ?? -1)).map(([k]) => k), [DATA]);
   const rank = sel ? ordered.indexOf(String(sel.key ?? idOf(sel))) + 1 : 0;
 
   // Units are numbered on the printed map; the server keys them by unit id, and
@@ -2630,7 +2646,7 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
           <div style={S.count}>
             {replay == null && <span className="beacon" />}
             <span style={S.countNum} data-count>
-              {replayDay != null ? history.campus.active[replayDay] : grandAct}
+              {grandAct}
             </span>
             <span style={S.countCap}>{windowLabel(t)}</span>
           </div>
@@ -3005,7 +3021,7 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                   onFocus={() => setHover(uid)}
                   onBlur={() => setHover(null)}
                   tabIndex={dim ? -1 : 0} role="button"
-                  aria-label={`${nameOf(p)}: ${d.reg} ${t.registered}, ${d.act} ${windowLabel(t)}`}
+                  aria-label={`${nameOf(p)}: ${fig(d.reg)} ${t.registered}, ${fig(d.act)} ${windowLabel(t)}`}
                 >
                   <circle cx={ax} cy={ay} r="9" fill="transparent" />
 
@@ -3174,7 +3190,7 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(d); }
                     }}
                     onMouseEnter={() => setHover(null)}
-                    aria-label={`${nameOf(d)}, ${d.district[lang]}, ${d.km} km, ${v.reg} ${t.registered}`}>
+                    aria-label={`${nameOf(d)}, ${d.district[lang]}, ${d.km} km, ${fig(v.reg)} ${t.registered}`}>
                     <rect x={x0} y={y0 - 8} width={colW - 12} height={DIST_H - 40} rx="8"
                       fill={on ? C.tint : "transparent"}
                       stroke={on ? C.text : "transparent"} strokeWidth="1" />
@@ -3197,9 +3213,9 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                       {d.district[lang]} · {d.km} km
                     </text>
                     <text x={x0 + colW - 26} y={y0 + 114} textAnchor="end" style={SVGT.insetNum}>
-                      <tspan fill={v.act ? roof : C.muted}>{v.act}</tspan>
+                      <tspan fill={v.act ? roof : C.muted}>{fig(v.act)}</tspan>
                       <tspan fill={C.muted}> / </tspan>
-                      <tspan>{v.reg}</tspan>
+                      <tspan>{fig(v.reg)}</tspan>
                     </text>
                   </g>
                 );
@@ -3244,7 +3260,7 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
               const v = DATA[idOf(p)];
               // The second line is usually the longer one, so the plate is
               // sized from both and then kept inside the sheet.
-              const meta = `${v.reg} ${t.registered} · ${v.act} ${windowLabel(t)}`;
+              const meta = `${fig(v.reg)} ${t.registered} · ${fig(v.act)} ${windowLabel(t)}`;
               // Estimating text width from a character count is unreliable once
               // a font falls back, so the plate is generous and also clips.
               const w = Math.max(line.length * 6.4, meta.length * 5.8) + 26;
@@ -3270,8 +3286,8 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                     fill={C.card} stroke={C.text} strokeWidth=".9" />
                   <text x={bx + 11} y={by + 14} clipPath="url(#tipclip)" style={SVGT.tipName}>{line}</text>
                   <text x={bx + 11} y={by + 26} clipPath="url(#tipclip)" style={SVGT.tipMeta}>
-                    {`${v.reg} ${t.registered} · `}
-                    <tspan fill={v.act ? roofOf(v.act) : C.muted}>{v.act}</tspan>
+                    {`${fig(v.reg)} ${t.registered} · `}
+                    <tspan fill={v.act ? roofOf(v.act) : C.muted}>{fig(v.act)}</tspan>
                     {` ${windowLabel(t)}`}
                   </text>
                 </g>
@@ -3364,19 +3380,21 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                   {...hereOf(placesOfUnit(sel))} />
               )}
               <div style={S.figs}>
-                <div><div style={S.fig}>{detail.reg}</div><div style={S.figCap}>{t.registered}</div></div>
+                <div><div style={S.fig}>{fig(detail.reg)}</div><div style={S.figCap}>{t.registered}</div></div>
                 <div>
-                  <div style={{ ...S.fig, color: detail.act ? "var(--ink)" : "var(--muted)" }}>{detail.act}</div>
+                  <div style={{ ...S.fig, color: detail.act ? "var(--ink)" : "var(--muted)" }}>{fig(detail.act)}</div>
                   <div style={S.figCap}>{windowLabel(t)}</div>
                 </div>
               </div>
               <Bars title={t.week} values={detail.days} colour={roofOf(detail.act)}
-                hidden={t.daysHidden} />
+                hidden={pastDay == null ? t.daysHidden : null} />
               <Bars title={t.weekTrend} values={detail.weeks} colour={roofOf(detail.act)}
                 mark={7} />
               <UnitAwareness data={unitAwareness} lang={lang} t={t} today={replay != null} />
 
-              {detail.act === 0 ? (
+              {detail.act == null ? (
+                <p style={S.quiet}>{t.pastHidden}</p>
+              ) : detail.act === 0 ? (
                 <p style={S.quiet}>{t.nothing}</p>
               ) : (
                 <div style={S.meta}>
@@ -3413,17 +3431,18 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                   <span style={S.splitName}>{t[k]}</span>
                   <div style={S.splitBar}>
                     <div className="bar-fill" style={{
-                      width: `${(totals[k].act / Math.max(1, grandAct)) * 100}%`,
+                      width: totals[k].unknown ? 0 : `${(totals[k].act / Math.max(1, grandAct)) * 100}%`,
                       background: roofOf(totals[k].act),
                     }} />
                   </div>
-                  <span style={S.mono}>{totals[k].act}</span>
+                  <span style={S.mono}>{totals[k].unknown ? "—" : totals[k].act}</span>
                 </div>
               ))}
               </div>
               <div style={S.topList}>
                 {[...PLACES, ...DISTRICTS]
                   .map((u) => ({ u, v: DATA[u.key ?? idOf(u)] }))
+                  .filter(({ v }) => v.act != null)
                   .sort((a, b) => b.v.act - a.v.act).slice(0, 6)
                   .map(({ u, v }) => (
                     <button key={u.key ?? u.no} onClick={() => setSel(u)} style={S.topRow}>

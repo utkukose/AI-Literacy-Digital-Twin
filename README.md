@@ -16,7 +16,7 @@ Developed for the Artificial Intelligence Application and Research Center (AIARC
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![React 18](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev)
 
-**First version: October 2026. Last update: November 2026.**
+**First version: October 2026. Last update: December 2026.**
 
 **Prof. Dr. Utku Köse**<br>
 Department of Computer Engineering, Süleyman Demirel University, Isparta, Türkiye<br>
@@ -142,7 +142,7 @@ So that a contest is more than a game, every scene carries a message about its c
 
 ## Signing in and personal data
 
-The platform has no passwords. Users sign in with a six-digit code, valid for fifteen minutes, which is sent to their university e-mail address (@stud.sdu.edu.tr for students and @sdu.edu.tr for staff), and personal e-mail addresses are refused. E-mail addresses are stored encrypted in the database, and what users write about themselves is approved by the administration before others can see it. Users can download everything the platform holds about them as a single file and can close their own account, in line with the rights set out in Article 11 of the KVKK. Closing an account ends all of its sessions at once. A session lasts a week, but the administration panel asks for a new code twelve hours after the last sign-in with a code, and sends it to the administrator's own university address without the address being typed. The e-mail address and the profile are deleted at the end of the retention period, while the pseudonymous record is kept so that past figures do not change. The fonts are served by the platform itself, so opening a page sends no request to third parties. Every result can be explained step by step, as described above.
+The platform has no passwords. Users sign in with a six-digit code, valid for fifteen minutes, which is sent to their university e-mail address (@ogr.sdu.edu.tr for students and @sdu.edu.tr for staff), and personal e-mail addresses are refused. E-mail addresses are stored encrypted in the database, and what users write about themselves is approved by the administration before others can see it. Users can download everything the platform holds about them as a single file and can close their own account, in line with the rights set out in Article 11 of the KVKK. Closing an account ends all of its sessions at once. A session lasts a week, but the administration panel asks for a new code twelve hours after the last sign-in with a code, and sends it to the administrator's own university address without the address being typed. The e-mail address and the profile are deleted at the end of the retention period, while the pseudonymous record is kept so that past figures do not change. The fonts are served by the platform itself, so opening a page sends no request to third parties. Every result can be explained step by step, as described above.
 
 ## Administration and case authoring
 
@@ -213,8 +213,8 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   author    = {K{\"o}se, Utku and {\c{S}}enol, Enes},
   title     = {{AI Literacy Digital Twin: A Case-Based AI Literacy Platform with Personal and Campus Digital Twins}},
   year      = {2026},
-  month     = nov,
-  version   = {1.2.8},
+  month     = dec,
+  version   = {1.2.9},
   publisher = {GitHub},
   url       = {https://github.com/utkukose/AI-Literacy-Digital-Twin}
 }
@@ -361,7 +361,7 @@ Yarışmanın yalnızca bir oyun olarak kalmaması için her sahne, gerçek haya
 
 ## Giriş ve kişisel veriler
 
-Platformda parola yoktur. Kullanıcılar üniversite e-posta adreslerine (öğrenciler için @stud.sdu.edu.tr, personel için @sdu.edu.tr) gönderilen ve on beş dakika geçerli olan altı haneli bir kodla giriş yapar. Kişisel e-posta adresleri kabul edilmez. E-posta adresleri veritabanında şifreli olarak saklanır ve kullanıcıların kendileri hakkında yazdıkları bilgiler, başkalarına görünmeden önce yönetimin onayından geçer. Kullanıcılar, platformun kendileri hakkında tuttuğu bütün bilgileri tek bir dosya olarak indirebilir ve KVKK'nın 11. maddesinde tanınan haklar doğrultusunda hesaplarını kendileri kapatabilir. Hesap kapatıldığında bütün oturumlar hemen sona erer. Oturum bir hafta sürer, yönetim paneli ise kodla girişin üzerinden on iki saat geçince yeni bir kod ister ve bu kodu yöneticinin kendi üniversite e-posta adresine adres yazılmadan gönderir. E-posta adresi ve profil saklama süresinin sonunda silinir, geçmiş bilgilerin değişmemesi için takma kimlikli kayıt ise korunmaktadır. Yazı tipleri platformun kendi sunucusundan sunulur, bu nedenle bir sayfanın açılması üçüncü taraflara herhangi bir istek göndermez. Yukarıda anlatıldığı gibi her sonuç adım adım açıklanabilmektedir.
+Platformda parola yoktur. Kullanıcılar üniversite e-posta adreslerine (öğrenciler için @ogr.sdu.edu.tr, personel için @sdu.edu.tr) gönderilen ve on beş dakika geçerli olan altı haneli bir kodla giriş yapar. Kişisel e-posta adresleri kabul edilmez. E-posta adresleri veritabanında şifreli olarak saklanır ve kullanıcıların kendileri hakkında yazdıkları bilgiler, başkalarına görünmeden önce yönetimin onayından geçer. Kullanıcılar, platformun kendileri hakkında tuttuğu bütün bilgileri tek bir dosya olarak indirebilir ve KVKK'nın 11. maddesinde tanınan haklar doğrultusunda hesaplarını kendileri kapatabilir. Hesap kapatıldığında bütün oturumlar hemen sona erer. Oturum bir hafta sürer, yönetim paneli ise kodla girişin üzerinden on iki saat geçince yeni bir kod ister ve bu kodu yöneticinin kendi üniversite e-posta adresine adres yazılmadan gönderir. E-posta adresi ve profil saklama süresinin sonunda silinir, geçmiş bilgilerin değişmemesi için takma kimlikli kayıt ise korunmaktadır. Yazı tipleri platformun kendi sunucusundan sunulur, bu nedenle bir sayfanın açılması üçüncü taraflara herhangi bir istek göndermez. Yukarıda anlatıldığı gibi her sonuç adım adım açıklanabilmektedir.
 
 ## Yönetim ve vaka yazımı
 
