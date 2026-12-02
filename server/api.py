@@ -436,30 +436,69 @@ MAIL_HINTS = {
 }
 
 
-def _deliver_code(email: str, code: str, row_id: int, locale: str = "tr") -> None:
+# A code the relay turns back for now is tried again after these waits, in
+# seconds, while it is still unused and valid: a reply in the 4xx range, as
+# when more messages went out within the minute than the relay takes, or a
+# connection that dropped. A refusal for good is not tried again.
+CODE_RETRY_WAITS = (20, 60, 180)
+
+
+def _deliver_code(email: str, code: str, row_id: int, locale: str = "tr",
+                  attempt: int = 1) -> None:
     """Send a code after the response has gone. A code that could not be sent
     is removed, so no row says it was."""
     try:
         _send_code(email, code, locale)
     except Exception as exc:                 # noqa: BLE001 - any relay failure
-        # Only the kind of failure is logged: a relay's own message can carry
-        # the address. A changed certificate says which one it now is.
+        # Only the kind of failure and the relay's reply code are logged: a
+        # relay's own words can carry the address. A changed certificate says
+        # which one it now is.
+        what = mailer.failure(exc)
+        if (mailer.is_temporary(exc) and attempt <= len(CODE_RETRY_WAITS)
+                and _code_waiting(row_id, CODE_RETRY_WAITS[attempt - 1])):
+            wait = CODE_RETRY_WAITS[attempt - 1]
+            log.warning("code mail not sent: %s, trying again in %g s", what, wait)
+            again = threading.Timer(wait, _deliver_code,
+                                    (email, code, row_id, locale, attempt + 1))
+            again.daemon = True
+            again.start()
+            return
         name = type(exc).__name__
         note = str(exc) if isinstance(exc, mailer.PinMismatch) else MAIL_HINTS.get(name)
-        log.warning("code mail not sent: %s%s", name, f" ({note})" if note else "")
+        log.warning("code mail not sent: %s%s", what, f" ({note})" if note else "")
         try:
             with psycopg.connect(DATABASE_URL) as conn:
                 conn.execute("DELETE FROM identity.verification_code WHERE id = %s",
                              (row_id,))
         except psycopg.Error as db_exc:
             log.warning("unsent code not removed: %s", type(db_exc).__name__)
+        return
+    if attempt > 1:
+        log.warning("code mail sent on try %d", attempt)
+
+
+def _code_waiting(row_id: int, wait: float) -> bool:
+    """Whether a code is still unused and will still be valid a while after
+    the wait, so that sending it again is worth it."""
+    try:
+        with psycopg.connect(DATABASE_URL) as conn:
+            return conn.execute(
+                "SELECT 1 FROM identity.verification_code"
+                " WHERE id = %s AND consumed_at IS NULL"
+                "   AND expires_at > now() + make_interval(secs => %s)",
+                (row_id, wait + 60)).fetchone() is not None
+    except psycopg.Error:
+        return False
 
 
 def _mailed_today(conn: psycopg.Connection) -> tuple[int, int]:
-    """Codes mailed over the last day: all of them, and those that went to an
-    address without an account."""
+    """Messages handed to the relay over the last day: every code and every
+    e-mail from the administration, and the codes that went to an address
+    without an account."""
     return conn.execute(
-        "SELECT count(*), count(*) FILTER (WHERE NOT EXISTS ("
+        "SELECT count(*) + (SELECT count(*) FROM app.mail_recipient"
+        "                    WHERE state = 'sent' AND sent_at > now() - interval '1 day'),"
+        "       count(*) FILTER (WHERE NOT EXISTS ("
         "    SELECT 1 FROM identity.person_email e WHERE e.email_hash = vc.email_hash))"
         " FROM identity.verification_code vc"
         " WHERE vc.created_at > now() - interval '1 day'").fetchone()
@@ -832,14 +871,17 @@ def read_profile(user: Principal = Depends(current_user),
     for u in units:
         u["name"] = names.get(u["name"], u["name"])
     choices = renamed_choices(conn.execute("SELECT app.unit_choices()").fetchone()[0], names)
-    public = conn.execute("SELECT board_public FROM app.person WHERE id = %s",
-                          (user.person_id,)).fetchone()[0]
+    public, no_mail = conn.execute(
+        "SELECT board_public, bulk_mail_opt_out FROM app.person WHERE id = %s",
+        (user.person_id,)).fetchone()
     # Students are not asked for a title, so they are not sent the list either.
     return {**row, "titles": [] if row["role"] == "student" else titles,
             "units": units, "unit_choices": choices, "bio_max": profile_check.BIO_MAX,
             # Whether the person agreed to be seen on the ranking from outside
             # the platform, and whether visitors can see the ranking now.
-            "board_public": public, "board_public_open": _visitors_see("board", conn)}
+            "board_public": public, "board_public_open": _visitors_see("board", conn),
+            # Whether the person said no to e-mails from the administration.
+            "mail_opt_out": no_mail}
 
 
 @app.put("/me/profile")
@@ -1017,6 +1059,22 @@ def set_avatar(body: AvatarChoice, user: Principal = Depends(current_user),
                  (body.avatar, user.person_id))
     conn.commit()
     return {"avatar": body.avatar}
+
+
+class MailChoice(BaseModel):
+    receive: bool
+
+
+@app.put("/me/mail")
+def set_mail(body: MailChoice, user: Principal = Depends(current_user),
+             conn: psycopg.Connection = Depends(db)) -> dict:
+    """Whether this person gets the e-mails the administration sends to people
+    on the platform. Sign-in codes come either way. An e-mail already on its
+    way is not sent to a person who says no before its turn."""
+    conn.execute("UPDATE app.person SET bulk_mail_opt_out = %s WHERE id = %s",
+                 (not body.receive, user.person_id))
+    conn.commit()
+    return {"receive": body.receive}
 
 
 class BoardChoice(BaseModel):

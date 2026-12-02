@@ -11,7 +11,8 @@ master key from the environment or the KMS.
 
 Delivery is deliberately plain text with nothing to click: the code is read and
 typed, in keeping with a programme that trains people to distrust unexpected
-links.
+links. The e-mails administrators send to people on the platform go the same
+way, in plain text, through the same relay.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import formataddr, formatdate, make_msgid
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -218,10 +219,43 @@ def build_message(cfg: MailConfig, to: str, code: str, locale: str,
     msg["Subject"] = SUBJECT[lang].format(code=code)
     msg["From"] = formataddr((cfg.sender_name, cfg.sender))
     msg["To"] = to
+    msg["Date"] = formatdate()
     msg["Message-ID"] = make_msgid(domain=cfg.sender.split("@")[-1])
     msg["Auto-Submitted"] = "auto-generated"
     msg["X-Entity-Ref-ID"] = "yazem-verification"
     msg.set_content(BODY[lang].format(code=code, minutes=minutes))
+    return msg
+
+
+# The closing lines of an e-mail from the administration: why the person got
+# it and how to stop such e-mails. No link, as in the codes.
+MAIL_FOOTER = {
+    "tr": ("Bu e-postayı SDÜ Yapay Zeka Okuryazarlığı Platformu'na kayıtlı olduğun için"
+           " aldın. Platformdan e-posta almak istemiyorsan profilindeki “Platformdan gelen"
+           " e-postaları al” seçeneğini kapatabilirsin. Giriş kodların bundan etkilenmez."),
+    "en": ("You received this e-mail because you are registered on the SDÜ AI Literacy"
+           " Platform. If you would rather not get e-mails from the platform, switch off"
+           " “Receive e-mails from the platform” in your profile. Your sign-in codes are"
+           " not affected."),
+}
+
+
+def build_mail(cfg: MailConfig, to: str, subject: str, body: str, locale: str,
+               ref: str) -> EmailMessage:
+    """An e-mail from the administration to one person: plain text, with the
+    closing lines in the person's language. Marked as sent in bulk and by a
+    machine, so that out-of-office replies do not come back for each one."""
+    lang = locale if locale in MAIL_FOOTER else "tr"
+    msg = EmailMessage()
+    msg["Subject"] = " ".join(subject.split())
+    msg["From"] = formataddr((cfg.sender_name, cfg.sender))
+    msg["To"] = to
+    msg["Date"] = formatdate()
+    msg["Message-ID"] = make_msgid(domain=cfg.sender.split("@")[-1])
+    msg["Auto-Submitted"] = "auto-generated"
+    msg["Precedence"] = "bulk"
+    msg["X-Entity-Ref-ID"] = ref
+    msg.set_content(f"{body.rstrip()}\n\n-- \n{MAIL_FOOTER[lang]}\n")
     return msg
 
 
@@ -260,9 +294,15 @@ def send_code(to: str, code: str, locale: str = "tr", minutes: int = 15,
     Failures propagate, and the caller removes the code that was not sent.
     """
     cfg = cfg or MailConfig.from_env()
+    send_message(build_message(cfg, to, code, locale, minutes), cfg)
+
+
+def send_message(msg: EmailMessage, cfg: MailConfig | None = None) -> None:
+    """Hand a built message to the relay over a connection of its own, with
+    the TLS and login settings of the configuration. Failures propagate."""
+    cfg = cfg or MailConfig.from_env()
     if cfg.plaintext_login:
         raise PlaintextLogin("refusing to send the relay password unencrypted")
-    msg = build_message(cfg, to, code, locale, minutes)
 
     context = tls_context(cfg)
     if cfg.port == 465:
@@ -282,6 +322,42 @@ def send_code(to: str, code: str, locale: str = "tr", minutes: int = 15,
         if cfg.username:
             s.login(cfg.username, cfg.password or "")
         s.send_message(msg)
+
+
+# ---------------------------------------------------------------------------
+# What the relay said
+# ---------------------------------------------------------------------------
+
+def reply_code(exc: BaseException) -> int | None:
+    """The relay's reply code in a failure, or None when it gave none, as when
+    the connection itself failed."""
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        codes = [c for c, _ in exc.recipients.values()]
+        return codes[0] if codes else None
+    if isinstance(exc, smtplib.SMTPResponseException):
+        return exc.smtp_code
+    return None
+
+
+def is_temporary(exc: BaseException) -> bool:
+    """Whether trying again later may succeed: a reply in the 4xx range, which
+    is how a relay says "not now" (a rate limit, a full queue), or a session
+    the relay dropped or let time out. A refusal in the 5xx range, a login or
+    certificate problem, a relay that does not answer at its address at all,
+    or a setting that is wrong will not change within minutes."""
+    code = reply_code(exc)
+    if code is not None:
+        return 400 <= code < 500
+    if isinstance(exc, (ssl.SSLError, PinMismatch, PlaintextLogin)):
+        return False
+    return isinstance(exc, (smtplib.SMTPServerDisconnected, TimeoutError))
+
+
+def failure(exc: BaseException) -> str:
+    """A failure as it may be written down: its kind and the relay's reply
+    code. The relay's words are left out, since they can carry the address."""
+    code = reply_code(exc)
+    return f"{type(exc).__name__} {code}" if code is not None else type(exc).__name__
 
 
 def check_configuration() -> list[str]:

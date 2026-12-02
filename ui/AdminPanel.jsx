@@ -30,7 +30,55 @@ import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf
 const L = {
   tr: {
     app: "Yönetim Paneli",
-    tabs: ["Yayın", "Duyurular", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
+    tabs: ["Yayın", "Duyurular", "E-posta", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
+    mail: {
+      newHead: "Yeni e-posta",
+      readOnly: "E-postayı yalnızca tam yetkili yöneticiler gönderebilir. Gönderilenleri buradaki listede görebilirsin.",
+      subject: "Konu", body: "Metin",
+      bodyHint: "Düz metin olarak gider. Altına, kişinin bu e-postayı neden aldığını ve nasıl kapatabileceğini söyleyen satırlar kendiliğinden eklenir. Bağlantı koymamanı öneririz: Platform, beklenmedik bağlantılara güvenmemeyi öğretiyor.",
+      subjectEn: "Konu (İngilizce)", bodyEn: "Metin (İngilizce)",
+      enHint: "İsteğe bağlı. Arayüzü İngilizce olan kişilere bu sürüm gider. Konu ve metin birlikte yazılır.",
+      enHalf: "İngilizce sürümün konusu ve metni birlikte yazılır.",
+      chars: "{n}/{max} karakter",
+      to: "Kime",
+      modes: { all: "Herkes", groups: "Rol ve birime göre", people: "Seçilen kişiler" },
+      roles: "Roller",
+      role: { student: "Öğrenciler", academic: "Akademik personel", admin_staff: "İdari personel" },
+      units: "Birimler",
+      unitsHint: "Birim seçmezsen seçilen rollerdeki herkese gider. Bir birim, altındaki birimleri de kapsar.",
+      unitFind: "Birim ara",
+      find: "Ad, kullanıcı adı ya da e-posta adresiyle ara",
+      findNone: "Kimse bulunamadı.",
+      add: "Ekle", remove: "Çıkar", picked: "Seçilenler",
+      count: "Bu e-posta {n} kişiye gidecek.", countOne: "Bu e-posta 1 kişiye gidecek.",
+      countNone: "Seçilenler arasında e-posta gönderilebilecek kimse yok.",
+      optedOut: "{n} kişi platformdan e-posta almamayı seçtiği için listede yok.",
+      counting: "Sayılıyor…",
+      test: "Kendime deneme gönder",
+      testSent: "Deneme e-postası adresine gönderildi.",
+      testSentEn: "Deneme e-postası Türkçe ve İngilizce olarak adresine gönderildi.",
+      send: "Gönder",
+      askTitle: "E-posta {n} kişiye gönderilsin mi?", askTitleOne: "E-posta 1 kişiye gönderilsin mi?",
+      askBody: "Gönderim arka planda yapılır: Dakikada en çok {minute}, günde en çok {day} ileti. Kalan pay giriş kodlarına ayrılır. Bu hızla yaklaşık {time} sürer. Başladıktan sonra geri alınamaz ama henüz gitmeyenler durdurulabilir.",
+      askYes: "Evet, gönder",
+      queued: "E-posta {n} kişi için sıraya alındı.", queuedOne: "E-posta 1 kişi için sıraya alındı.",
+      list: "Gönderilen e-postalar", none: "Henüz e-posta gönderilmedi.",
+      by: "Gönderen: {who}",
+      states: { sending: "Gönderiliyor", done: "Bitti", cancelled: "Durduruldu" },
+      progress: "{sent}/{total} gönderildi",
+      pending: "{n} sırada", failed: "{n} gönderilemedi", skipped: "{n} atlandı",
+      cancelled: "{n} durduruldu",
+      skippedHelp: "Atlananlar, sırası gelene kadar e-postaları kapatan, hesabını kapatan ya da askıya alınan kişilerdir.",
+      stop: "Bekleyenleri durdur",
+      stopAsk: "Henüz gitmemiş iletiler durdurulsun mu? Gidenler geri alınamaz.",
+      stopYes: "Evet, durdur", stopped: "{n} ileti durduruldu.", stoppedOne: "1 ileti durduruldu.",
+      everyone: "Herkes", allUnits: "tüm birimler", people: "{n} seçilen kişi", peopleOne: "1 seçilen kişi",
+      pace: "Toplu e-posta dakikada en çok {minute}, günde en çok {day} ileti gönderir. Son 24 saatte {today} ileti gitti, {pending} ileti sırada.",
+      hasEn: "İngilizcesi",
+      minutes: "{n} dakika", hours: "{n} saat", days: "{n} gün",
+      sample: "Örnek veri: Sunucuya bağlanınca gerçek e-postalar görünür, buradan gönderim yapılmaz.",
+      demoNote: "Bu, platformun tanıtım sürümü. Formu doldurup e-postanın kaç kişiye gideceğini görebilirsin ama buradan e-posta gönderilmez.",
+    },
     // publish
     cases: "Vakalar", unregistered: "Yayına alınmamış vakalar", noCases: "Kayıtlı vaka yok",
     noCasesYet: "Henüz yayımlanmış vaka yok. Vaka Yazımı ekranında yazılan bir vaka incelemeden "
@@ -462,7 +510,57 @@ const L = {
   },
   en: {
     app: "Admin Panel",
-    tabs: ["Publish", "Announcements", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
+    tabs: ["Publish", "Announcements", "E-mail", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
+    mail: {
+      newHead: "New e-mail",
+      readOnly: "Only full administrators can send e-mail. You can see the ones sent in the list here.",
+      subject: "Subject", body: "Text",
+      bodyHint: "It goes as plain text. Lines saying why the person got it and how to turn such e-mails off are added below it. We suggest leaving links out: the platform teaches people not to trust unexpected links.",
+      subjectEn: "Subject (English)", bodyEn: "Text (English)",
+      enHint: "Optional. People whose interface is in English get this version. The subject and the text come together.",
+      enHalf: "The English version needs both a subject and a text.",
+      chars: "{n}/{max} characters",
+      to: "To",
+      modes: { all: "Everyone", groups: "By role and unit", people: "Chosen people" },
+      roles: "Roles",
+      role: { student: "Students", academic: "Academic staff", admin_staff: "Administrative staff" },
+      units: "Units",
+      unitsHint: "With no unit chosen it goes to everyone in the chosen roles. A unit includes the units under it.",
+      unitFind: "Find a unit",
+      find: "Search by name, username or e-mail address",
+      findNone: "Nobody found.",
+      add: "Add", remove: "Remove", picked: "Chosen",
+      count: "This e-mail will reach {n} people.", countOne: "This e-mail will reach 1 person.",
+      countNone: "Nobody among those chosen can be sent an e-mail.",
+      optedOut: "{n} people chose not to get e-mails from the platform and are left out.",
+      optedOutOne: "1 person chose not to get e-mails from the platform and is left out.",
+      counting: "Counting…",
+      test: "Send me a test",
+      testSent: "A test e-mail was sent to your address.",
+      testSentEn: "A test e-mail was sent to your address in Turkish and in English.",
+      send: "Send",
+      askTitle: "Send this e-mail to {n} people?", askTitleOne: "Send this e-mail to 1 person?",
+      askBody: "It goes out in the background: at most {minute} messages a minute and {day} a day, leaving the rest for sign-in codes. At this pace it takes about {time}. Once started it cannot be undone, but what has not gone yet can be stopped.",
+      askYes: "Yes, send",
+      queued: "The e-mail is queued for {n} people.", queuedOne: "The e-mail is queued for 1 person.",
+      list: "E-mails sent", none: "No e-mail sent yet.",
+      by: "Sent by {who}",
+      states: { sending: "Sending", done: "Done", cancelled: "Stopped" },
+      progress: "{sent}/{total} sent",
+      pending: "{n} waiting", failed: "{n} not sent", skipped: "{n} skipped",
+      cancelled: "{n} stopped",
+      skippedHelp: "Skipped are people who turned these e-mails off, closed their account or were suspended before their turn came.",
+      stop: "Stop the rest",
+      stopAsk: "Stop the messages that have not gone yet? Those sent cannot be taken back.",
+      stopYes: "Yes, stop", stopped: "{n} messages stopped.", stoppedOne: "1 message stopped.",
+      everyone: "Everyone", allUnits: "all units", people: "{n} chosen people", peopleOne: "1 chosen person",
+      pace: "E-mails go out at no more than {minute} messages a minute and {day} a day. Sent in the last 24 hours: {today}. Waiting: {pending}.",
+      hasEn: "In English",
+      minutes: "{n} minutes", hours: "{n} hours", days: "{n} days",
+      minutesOne: "1 minute", hoursOne: "1 hour", daysOne: "1 day",
+      sample: "Sample data: real e-mails appear once the server is reached, and nothing is sent from here.",
+      demoNote: "This is the demo of the platform. You can fill in the form and see how many people an e-mail would reach, but no e-mail is sent from here.",
+    },
     cases: "Cases", unregistered: "Cases not yet published", noCases: "No registered cases",
     noCasesYet: "No cases published yet. Write one under Write, take it through "
       + "review, and it can be targeted and published here.",
@@ -1062,6 +1160,11 @@ const admin = {
   addAnnouncement: (body) => call("/admin/announcements", { method: "POST", body }),
   editAnnouncement: (id, body) => call(`/admin/announcements/${id}`, { method: "PUT", body }),
   removeAnnouncement: (id) => call(`/admin/announcements/${id}`, { method: "DELETE" }),
+  mail: () => call("/admin/mail"),
+  mailCount: (audience) => call("/admin/mail/count", { method: "POST", body: audience }),
+  mailTest: (body) => call("/admin/mail/test", { method: "POST", body }),
+  mailSend: (body) => call("/admin/mail", { method: "POST", body }),
+  mailStop: (id) => call(`/admin/mail/${id}/cancel`, { method: "POST" }),
   setCaseImage: (key, blob, name) => {
     const fd = new FormData();
     fd.append("image", blob, name);
@@ -1293,10 +1396,10 @@ const APP_SUB = {
 };
 
 /* The tabs, in the order of t.tabs. */
-const TAB_KEYS = ["publish", "news", "answers", "review", "people", "reports", "awards",
+const TAB_KEYS = ["publish", "news", "mail", "answers", "review", "people", "reports", "awards",
                   "contests", "units", "access", "stats"];
-const TAB_ICON = ["weekly", "publish", "check", "flag", "person", "bell", "trophy", "target",
-                  "unit", "key", "chart"];
+const TAB_ICON = ["weekly", "publish", "mail", "check", "flag", "person", "bell", "trophy",
+                  "target", "unit", "key", "chart"];
 
 const KIND_ICON = {
   span_select: "target", source_verify: "check", pattern_check: "brief",
@@ -1462,9 +1565,10 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
     dimensions: data?.dims ?? DIMENSIONS,
     // What this administrator may do; a server too old to say is read as no.
     who: offline ? { can_write: true, can_suspend: true, can_manage_access: true,
-                     can_manage_people: true, person_id: 0 }
+                     can_manage_people: true, can_send_mail: true, person_id: 0 }
                  : data?.whoami ?? { can_write: false, can_suspend: false,
-                                     can_manage_access: false, can_manage_people: false },
+                                     can_manage_access: false, can_manage_people: false,
+                                     can_send_mail: false },
     peopleQueue: offline ? SAMPLE_PEOPLE.queue : data?.people ?? { items: [], waiting: 0 },
   };
 
@@ -1548,6 +1652,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         )}
         {current === "news" && (
           <Announcements t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
+        )}
+        {current === "mail" && (
+          <MailTab t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
         {current === "answers" && <Answers t={t} narrow={narrow} offline={offline} />}
         {current === "review" && (
@@ -3658,6 +3765,446 @@ function Announcements({ t, lang, narrow, live, offline }) {
             </div>
           ))}
         </div>
+      </section>
+    </div>
+  );
+}
+
+/* --------------------------------- e-mail ---------------------------------- */
+
+/* An e-mail to people on the platform: written here, sent by a full
+   administrator, and taken out in the background a few messages a minute
+   behind the sign-in codes. Every administrator sees what was sent and how far
+   it has got. */
+
+const MAIL_LIMITS = { subject: 150, body: 5000 };
+const MAIL_ROLES = ["student", "academic", "admin_staff"];
+const EMPTY_MAIL = { subject: "", body: "", subject_en: "", body_en: "", mode: "all",
+                     roles: [...MAIL_ROLES], unit_ids: [], people: [] };
+const MAIL_TONE = { sending: WARN, done: GOOD, cancelled: MUTED };
+
+const SAMPLE_MAIL = {
+  can_send: true,
+  pace: { per_minute: 3, per_day: 225, mail_per_day: 450, sent_today: 38, pending: 0 },
+  campaigns: [
+    { id: 2, subject: "Yapay Zekâ ve Akademik Dürüstlük Söyleşisi",
+      body: "Merhaba,\n\nYAZEM'in bu dönemki söyleşisi 8 Aralık'ta saat 14.00'te Kültür Merkezi'nde. Katılım serbest.\n\nSDÜ YAZEM",
+      subject_en: "Talk on AI and Academic Integrity",
+      body_en: "Hello,\n\nThis semester's AIARC / YAZEM talk is on 8 December at 2 pm at the Cultural Center. Everyone is welcome.",
+      audience: { mode: "all" }, created_at: "2026-11-29T10:05:00+03:00", by: "Ayten Kaya",
+      total: 417, sent: 412, pending: 0, failed: 2, skipped: 3, cancelled: 0, state: "done" },
+    { id: 1, subject: "Mühendislik öğrencilerine yeni vakalar",
+      body: "Merhaba,\n\nBu hafta mühendislik öğrencileri için iki yeni vaka açıldı.\n\nSDÜ YAZEM",
+      subject_en: null, body_en: null,
+      audience: { mode: "groups", roles: ["student"], unit_ids: [2],
+                  units: ["Mühendislik ve Doğa Bilimleri Fakültesi"] },
+      created_at: "2026-11-27T15:40:00+03:00", by: "Ayten Kaya",
+      total: 120, sent: 120, pending: 0, failed: 0, skipped: 0, cancelled: 0, state: "done" },
+  ],
+};
+
+/* How long the background takes for this many messages at the present pace. */
+function mailTime(m, n, pace) {
+  const perMinute = Math.max(1, pace?.per_minute ?? 3);
+  const perDay = Math.max(1, pace?.per_day ?? 225);
+  const say = (key, k) => plural(m, key, k).replace("{n}", k);
+  if (n > perDay) return say("days", Math.ceil(n / perDay));
+  const minutes = Math.max(1, Math.ceil(n / perMinute));
+  return minutes < 60 ? say("minutes", minutes) : say("hours", Math.ceil(minutes / 60));
+}
+
+function mailAudience(m, a) {
+  if (!a || a.mode === "all") return m.everyone;
+  if (a.mode === "people") return plural(m, "people", a.people).replace("{n}", a.people);
+  const roles = (a.roles ?? []).map((r) => m.role[r] ?? r).join(", ");
+  return `${roles} · ${a.units?.length ? a.units.join(", ") : m.allUnits}`;
+}
+
+function MailTab({ t, lang, narrow, live, offline }) {
+  const m = t.mail;
+  const [data, setData] = useState(null);
+  const [form, setForm] = useState(EMPTY_MAIL);
+  const [unitFind, setUnitFind] = useState("");
+  const [find, setFind] = useState("");
+  const [found, setFound] = useState(null);
+  const [reach, setReach] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [error, setError] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [stopping, setStopping] = useState(null);
+  // What the last stop did, said beside the list where it was asked for.
+  const [listNote, setListNote] = useState(null);
+  const canSend = offline || Boolean(data ? data.can_send : live.who.can_send_mail);
+  // The demo shows a full administrator the form without sending anything.
+  const demoMode = Boolean(data?.demo);
+  const showForm = canSend || (demoMode && Boolean(live.who.can_send_mail));
+
+  const load = React.useCallback(async () => {
+    if (offline) { setData(SAMPLE_MAIL); return; }
+    try { setData(await admin.mail()); }
+    catch (e) { setError(e.message); setData({ campaigns: [], pace: null, can_send: false }); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+  // While messages are on their way the list keeps itself up to date.
+  const sending = (data?.campaigns ?? []).some((c) => c.state === "sending");
+  useEffect(() => {
+    if (offline || !sending) return undefined;
+    const id = setInterval(load, 15000);
+    return () => clearInterval(id);
+  }, [offline, sending, load]);
+
+  const set = (patch) => {
+    setForm((f) => ({ ...f, ...patch })); setFlash(null); setAsking(false); setError(null);
+  };
+  const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const audience = form.mode === "all" ? { mode: "all" }
+    : form.mode === "groups" ? { mode: "groups", roles: form.roles, unit_ids: form.unit_ids }
+      : { mode: "people", person_ids: form.people.map((x) => x.person_id) };
+  const audienceKey = JSON.stringify(audience);
+  const audienceOk = form.mode === "all"
+    || (form.mode === "groups" ? form.roles.length > 0 : form.people.length > 0);
+
+  // How many the e-mail would reach, asked again a moment after the choice changes.
+  useEffect(() => {
+    if (!showForm || !audienceOk) { setReach(null); return undefined; }
+    if (offline) {
+      setReach(form.mode === "people" ? { count: form.people.length, opted_out: 0 }
+        : { count: 412, opted_out: 5 });
+      return undefined;
+    }
+    let stop = false;
+    setReach("…");
+    const id = setTimeout(() => {
+      admin.mailCount(JSON.parse(audienceKey))
+        .then((r) => { if (!stop) setReach(r); })
+        .catch((e) => { if (!stop) { setReach(null); setError(e.message); } });
+    }, 350);
+    return () => { stop = true; clearTimeout(id); };
+  }, [audienceKey, audienceOk, showForm, offline]);
+
+  // People found by a search, a moment after the typing stops.
+  useEffect(() => {
+    const q = find.trim();
+    if (form.mode !== "people" || q.length < 2) { setFound(null); return undefined; }
+    if (offline) {
+      const low = q.toLocaleLowerCase("tr");
+      setFound(SAMPLE_PEOPLE.people.filter((x) => `${x.name} ${x.username}`
+        .toLocaleLowerCase("tr").includes(low)));
+      return undefined;
+    }
+    let stop = false;
+    const id = setTimeout(() => {
+      admin.people({ q, limit: 8 })
+        .then((r) => { if (!stop) setFound(r.items ?? []); })
+        .catch(() => { if (!stop) setFound([]); });
+    }, 300);
+    return () => { stop = true; clearTimeout(id); };
+  }, [find, form.mode, offline]);
+
+  const enSubject = form.subject_en.trim(), enBody = form.body_en.trim();
+  const enHalf = Boolean(enSubject) !== Boolean(enBody);
+  const enOk = !enSubject && !enBody
+    || (enSubject.length >= 3 && enBody.length > 0 && form.subject_en.length <= MAIL_LIMITS.subject
+        && form.body_en.length <= MAIL_LIMITS.body);
+  const ready = form.subject.trim().length >= 3 && form.subject.length <= MAIL_LIMITS.subject
+    && form.body.trim().length > 0 && form.body.length <= MAIL_LIMITS.body && enOk && audienceOk;
+  const count = reach && reach !== "…" ? reach.count : null;
+  const pace = data?.pace ?? SAMPLE_MAIL.pace;
+  const body = {
+    subject: form.subject, body: form.body,
+    subject_en: enSubject ? form.subject_en : null, body_en: enBody ? form.body_en : null,
+    audience,
+  };
+
+  const test = async () => {
+    if (offline) { setFlash({ ok: false, text: t.notSaved }); return; }
+    setBusy(true); setError(null); setFlash(null);
+    try {
+      const r = await admin.mailTest(body);
+      setFlash({ ok: true, text: r.languages?.length > 1 ? m.testSentEn : m.testSent });
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+
+  const send = async () => {
+    if (offline) { setFlash({ ok: false, text: t.notSaved }); setAsking(false); return; }
+    setBusy(true); setError(null); setFlash(null);
+    try {
+      const r = await admin.mailSend(body);
+      setForm(EMPTY_MAIL); setFind(""); setUnitFind("");
+      setFlash({ ok: true, text: plural(m, "queued", r.total).replace("{n}", r.total) });
+      load();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); setAsking(false); }
+  };
+
+  const stop = async (id) => {
+    if (offline) { setListNote({ ok: false, text: t.notSaved }); setStopping(null); return; }
+    setBusy(true); setListNote(null);
+    try {
+      const r = await admin.mailStop(id);
+      setListNote({ ok: true, text: plural(m, "stopped", r.stopped).replace("{n}", r.stopped) });
+      load();
+    } catch (e) { setListNote({ ok: false, text: e.message }); }
+    finally { setBusy(false); setStopping(null); }
+  };
+
+  const units = (live.units ?? []).filter((u) => u.depth > 0 && !u.closed)
+    .filter((u) => !unitFind.trim()
+      || u.name.toLocaleLowerCase("tr").includes(unitFind.trim().toLocaleLowerCase("tr")));
+  const list = data?.campaigns ?? null;
+  const chars = (n, max) => m.chars.replace("{n}", n).replace("{max}", max);
+
+  return (
+    <div style={{ ...S.split, gridTemplateColumns: narrow ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)" }}>
+      {showForm ? (
+        <section style={S.card} data-panel="mail-form">
+          <div style={S.cardHead}>{m.newHead}</div>
+          {offline && <p style={{ ...S.note, marginTop: 0 }}>{m.sample}</p>}
+          {demoMode && <p style={{ ...S.note, marginTop: 0 }} data-mail-demo>{m.demoNote}</p>}
+          <label style={S.newsField}>
+            <span style={S.fieldCap}>{m.subject}</span>
+            <input value={form.subject} onChange={(e) => set({ subject: e.target.value })}
+              maxLength={MAIL_LIMITS.subject + 20} style={{ ...S.input, width: "100%" }}
+              data-field="mail-subject" />
+            <span style={S.newsCount}>{chars(form.subject.length, MAIL_LIMITS.subject)}</span>
+          </label>
+          <label style={S.newsField}>
+            <span style={S.fieldCap}>{m.body}</span>
+            <textarea value={form.body} onChange={(e) => set({ body: e.target.value })}
+              rows={8} style={{ ...S.textarea, minHeight: 170 }} data-field="mail-body" />
+            <span style={S.newsCount}>{m.bodyHint} {chars(form.body.length, MAIL_LIMITS.body)}</span>
+          </label>
+          <div style={S.newsEnglish} data-panel="mail-english">
+            <label style={S.newsField}>
+              <span style={S.fieldCap}>{m.subjectEn}</span>
+              <input value={form.subject_en} onChange={(e) => set({ subject_en: e.target.value })}
+                maxLength={MAIL_LIMITS.subject + 20} style={{ ...S.input, width: "100%" }}
+                lang="en" data-field="mail-subject-en" />
+            </label>
+            <label style={S.newsField}>
+              <span style={S.fieldCap}>{m.bodyEn}</span>
+              <textarea value={form.body_en} onChange={(e) => set({ body_en: e.target.value })}
+                rows={5} style={{ ...S.textarea, minHeight: 110 }} lang="en"
+                data-field="mail-body-en" />
+            </label>
+            <p style={{ ...S.newsCount, margin: 0 }}>{m.enHint}</p>
+            {enHalf && (
+              <p style={{ ...S.errline, margin: "6px 0 0" }} role="status" data-mail-en-half>
+                {m.enHalf}
+              </p>
+            )}
+          </div>
+
+          <div style={S.newsField}>
+            <span style={S.fieldCap}>{m.to}</span>
+            <div style={CA.choices} role="radiogroup" aria-label={m.to}>
+              {["all", "groups", "people"].map((k) => (
+                <label key={k} style={CA.choice}>
+                  <input type="radio" name="mail-mode" checked={form.mode === k}
+                    onChange={() => set({ mode: k })} data-field={`mail-mode-${k}`} />
+                  {m.modes[k]}
+                </label>
+              ))}
+            </div>
+          </div>
+          {form.mode === "groups" && (
+            <>
+              <div style={S.newsField}>
+                <span style={S.fieldCap}>{m.roles}</span>
+                <div style={CA.choices}>
+                  {MAIL_ROLES.map((r) => (
+                    <label key={r} style={CA.choice}>
+                      <input type="checkbox" checked={form.roles.includes(r)}
+                        data-field={`mail-role-${r}`}
+                        onChange={() => set({ roles: toggle(form.roles, r) })} />
+                      {m.role[r]}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div style={S.newsField}>
+                <span style={S.fieldCap}>{m.units}</span>
+                <p style={{ ...S.hint, marginTop: 0 }}>{m.unitsHint}</p>
+                <input value={unitFind} onChange={(e) => setUnitFind(e.target.value)}
+                  placeholder={m.unitFind} style={{ ...S.input, width: "100%" }} />
+                <div style={CA.pickList} data-list="mail-units">
+                  {units.map((u) => (
+                    <label key={u.id} style={{ ...CA.pick, paddingLeft: 6 + (u.depth - 1) * 16 }}
+                      data-unit={u.id}>
+                      <input type="checkbox" checked={form.unit_ids.includes(u.id)}
+                        onChange={() => set({ unit_ids: toggle(form.unit_ids, u.id) })} />
+                      {u.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+          {form.mode === "people" && (
+            <div style={S.newsField}>
+              <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={m.find}
+                style={{ ...S.input, width: "100%" }} data-field="mail-find" />
+              {found && (
+                <div style={CA.pickList} data-list="mail-found">
+                  {found.length === 0 && <p style={{ ...S.hint, padding: "4px 6px" }}>{m.findNone}</p>}
+                  {found.map((x) => {
+                    const on = form.people.some((y) => y.person_id === x.person_id);
+                    return (
+                      <div key={x.person_id} style={CA.pick} data-found={x.person_id}>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          {x.name || x.username || `#${x.person_id}`}
+                          {x.username && <span style={S.mono}> @{x.username}</span>}
+                        </span>
+                        <button type="button" disabled={on} data-action="mail-add"
+                          style={{ ...S.smallGhost, ...(on ? S.disabled : null) }}
+                          onClick={() => set({ people: [...form.people, {
+                            person_id: x.person_id, name: x.name, username: x.username }] })}>
+                          {m.add}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {form.people.length > 0 && (
+                <>
+                  <span style={S.fieldCap}>{m.picked}</span>
+                  <div style={CA.choices} data-list="mail-picked">
+                    {form.people.map((x) => (
+                      <span key={x.person_id} style={S.mailChip} data-picked={x.person_id}>
+                        {x.name || x.username || `#${x.person_id}`}
+                        <button type="button" aria-label={`${m.remove}: ${x.name || x.username}`}
+                          style={S.mailChipX}
+                          onClick={() => set({ people: form.people.filter(
+                            (y) => y.person_id !== x.person_id) })}>✕</button>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {audienceOk && reach && (
+            <p style={S.mailReach} role="status" data-mail-reach={count ?? ""}>
+              {reach === "…" ? m.counting
+                : count === 0 ? m.countNone : plural(m, "count", count).replace("{n}", count)}
+              {reach !== "…" && reach.opted_out > 0 && (
+                <> {plural(m, "optedOut", reach.opted_out).replace("{n}", reach.opted_out)}</>
+              )}
+            </p>
+          )}
+
+          {error && <div style={{ ...S.errline, margin: "12px 0 0" }} role="alert">{error}</div>}
+          {asking && count ? (
+            <div style={S.confirm} data-panel="mail-confirm">
+              <div style={S.confirmTitle}>{plural(m, "askTitle", count).replace("{n}", count)}</div>
+              <p style={S.confirmBody}>
+                {m.askBody.replace("{minute}", pace.per_minute).replace("{day}", pace.per_day)
+                  .replace("{time}", mailTime(m, count, pace))}
+              </p>
+              <div style={S.actions}>
+                <button onClick={send} disabled={busy} style={S.smallPrimary}
+                  data-action="mail-send-yes">{busy ? "…" : m.askYes}</button>
+                <button onClick={() => setAsking(false)} style={S.smallGhost}>{t.cancel}</button>
+              </div>
+            </div>
+          ) : (
+            <div style={S.actions}>
+              <button onClick={() => setAsking(true)} disabled={!canSend || !ready || !count || busy}
+                data-action="mail-send"
+                style={{ ...S.primary, ...(!canSend || !ready || !count || busy ? S.disabled : null) }}>
+                {m.send}
+              </button>
+              <button onClick={test} disabled={!canSend || !ready || busy} data-action="mail-test"
+                style={{ ...S.ghost, ...(!canSend || !ready || busy ? S.disabled : null) }}>
+                {m.test}
+              </button>
+              {flash && (
+                <span style={{ ...S.flash, color: flash.ok ? GOOD : ACCENT }} role="status">
+                  {flash.text}
+                </span>
+              )}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section style={S.card} data-readonly>
+          <p style={S.note}>{m.readOnly}</p>
+        </section>
+      )}
+
+      <section style={S.card} data-panel="mail-list">
+        <div style={S.cardHead}>{m.list}</div>
+        {data?.pace && (
+          <p style={{ ...S.note, marginTop: 0 }} data-mail-pace>
+            {m.pace.replace("{minute}", pace.per_minute).replace("{day}", pace.per_day)
+              .replace("{today}", pace.sent_today).replace("{pending}", pace.pending)}
+          </p>
+        )}
+        {!showForm && error && <div style={{ ...S.errline, margin: "0 0 10px" }} role="alert">{error}</div>}
+        {listNote && (listNote.ok ? (
+          <p style={{ ...S.flash, margin: "0 0 10px" }} role="status" data-mail-list-note>
+            {listNote.text}
+          </p>
+        ) : (
+          <div style={{ ...S.errline, margin: "0 0 10px" }} role="alert" data-mail-list-note>
+            {listNote.text}
+          </div>
+        ))}
+        {list === null && <p style={S.hint}>…</p>}
+        {list?.length === 0 && <p style={S.hint}>{m.none}</p>}
+        <div style={S.list}>
+          {(list ?? []).map((c) => (
+            <div key={c.id} style={S.newsRow} data-mail={c.id} data-state={c.state}>
+              <div style={S.rowTop}>
+                <span style={S.newsRowTitle} data-user-content>{c.subject}</span>
+                <span style={{ ...S.pill, color: inkOf(MAIL_TONE[c.state]),
+                               borderColor: MAIL_TONE[c.state] }}>
+                  {m.states[c.state] ?? c.state}
+                </span>
+              </div>
+              <div style={S.newsRowMeta}>
+                {mailAudience(m, c.audience)} · {fullDay(c.created_at, lang)}
+                {c.by ? ` · ${m.by.replace("{who}", c.by)}` : ""}
+              </div>
+              <div style={S.newsRowMeta} data-mail-progress>
+                {[m.progress.replace("{sent}", c.sent).replace("{total}", c.total),
+                  c.pending > 0 && m.pending.replace("{n}", c.pending),
+                  c.failed > 0 && m.failed.replace("{n}", c.failed),
+                  c.skipped > 0 && m.skipped.replace("{n}", c.skipped),
+                  c.cancelled > 0 && m.cancelled.replace("{n}", c.cancelled)]
+                  .filter(Boolean).join(" · ")}
+              </div>
+              <p style={{ ...S.newsRowBody, display: "-webkit-box", WebkitLineClamp: 4,
+                          WebkitBoxOrient: "vertical", overflow: "hidden" }}
+                data-user-content>{c.body.replace(/\n\s*\n+/g, "\n")}</p>
+              {c.subject_en && (
+                <div style={S.newsRowMeta} lang="en">
+                  {m.hasEn}: <span data-user-content>{c.subject_en}</span>
+                </div>
+              )}
+              {canSend && c.pending > 0 && (stopping === c.id ? (
+                <div style={S.confirm}>
+                  <p style={S.confirmBody}>{m.stopAsk}</p>
+                  <div style={S.actions}>
+                    <button onClick={() => stop(c.id)} disabled={busy} style={S.smallPrimary}
+                      data-action="mail-stop-yes">{m.stopYes}</button>
+                    <button onClick={() => setStopping(null)} style={S.smallGhost}>{t.cancel}</button>
+                  </div>
+                </div>
+              ) : (
+                <div style={S.reviewActions}>
+                  <button onClick={() => { setStopping(c.id); setListNote(null); }}
+                    style={S.smallGhost} data-action="mail-stop">{m.stop}</button>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        {(list ?? []).some((c) => c.skipped > 0) && <p style={S.hint}>{m.skippedHelp}</p>}
       </section>
     </div>
   );
@@ -6863,6 +7410,12 @@ const S = {
   newsRowTitle: { fontSize: 14.5, fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" },
   newsRowMeta: { fontSize: 12, color: MUTED },
   newsEnglish: { borderLeft: `2px solid ${LINE}`, padding: "2px 0 2px 12px", margin: "4px 0 12px" },
+  mailReach: { fontSize: 13.5, lineHeight: 1.5, margin: "14px 0 0", padding: "8px 11px",
+               borderRadius: 9, background: "var(--soft)", color: TEXT },
+  mailChip: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13,
+              padding: "3px 4px 3px 10px", borderRadius: 99, border: `1px solid ${LINE}` },
+  mailChipX: { border: "none", background: "transparent", color: MUTED, cursor: "pointer",
+               fontSize: 12, padding: "2px 6px", borderRadius: 99 },
   newsRowBody: { fontSize: 13, lineHeight: 1.5, margin: 0, whiteSpace: "pre-line",
                  overflowWrap: "anywhere", color: TEXT },
   headRow: { display: "flex", alignItems: "center", justifyContent: "space-between",

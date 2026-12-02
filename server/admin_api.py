@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 
 import announcements
 import awards
+import bulk_mail
 import campus
 import case_images
 import case_loader as cl
@@ -44,9 +45,9 @@ import scoring
 import service
 import storage
 import suspensions
-from api import (CASE_ROOT, CODE_MAX_ATTEMPTS, CODE_TTL, LOCAL_TZ, Principal, _deliver_code,
-                 _hash_code, _within_rate_limit, current_dsn, current_user, db, email_hash,
-                 english_names, renamed_choices, say, set_session_cookie)
+from api import (CASE_ROOT, CODE_MAX_ATTEMPTS, CODE_TTL, LOCAL_TZ, Principal, _HourlyCount,
+                 _deliver_code, _hash_code, _within_rate_limit, current_dsn, current_user, db,
+                 email_hash, english_names, renamed_choices, say, set_session_cookie)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -1055,7 +1056,8 @@ def admin_me(admin: Admin = Depends(current_admin)) -> dict:
             "can_write": admin.admin_role in WRITE_ROLES,
             "can_suspend": admin.admin_role in FULL_ROLES,
             "can_manage_access": admin.admin_role in FULL_ROLES,
-            "can_manage_people": admin.admin_role in FULL_ROLES}
+            "can_manage_people": admin.admin_role in FULL_ROLES,
+            "can_send_mail": admin.admin_role in FULL_ROLES}
 
 
 def _profile_shown(conn: psycopg.Connection, values: dict | None,
@@ -2241,6 +2243,144 @@ def remove_domain(domain: str, admin: Admin = Depends(current_admin),
     conn.execute("DELETE FROM app.email_domain_rule WHERE domain = %s", (d,))
     log(conn, admin, "remove_domain", "app.email_domain_rule", d, None, None)
     conn.commit()
+
+
+# ---------------------------------------------------------------------------
+# E-mail to people on the platform
+# ---------------------------------------------------------------------------
+#
+# Only full administrators write and send, since a wrong e-mail reaches
+# everyone chosen and goes out from the account that sends the sign-in codes.
+# Every administrator sees what was sent. How the messages go out, and how
+# they leave room for the codes, is in bulk_mail.py.
+
+class MailAudienceIn(BaseModel):
+    # all:    everyone with an account in use
+    # groups: people in the chosen roles, within the chosen units and the
+    #         units under them (no unit chosen: in every unit)
+    # people: people picked one by one
+    mode: Literal["all", "groups", "people"] = "all"
+    roles: list[Literal["student", "academic", "admin_staff"]] = Field(
+        default_factory=list, max_length=3)
+    unit_ids: list[int] = Field(default_factory=list, max_length=1000)
+    person_ids: list[int] = Field(default_factory=list, max_length=10000)
+
+
+class MailIn(BaseModel):
+    # Loose here so that bulk_mail.clean can say what is wrong in plain words.
+    subject: str = Field(max_length=1000)
+    body: str = Field(max_length=20000)
+    # The English version, sent to people whose interface is in English.
+    subject_en: str | None = Field(default=None, max_length=1000)
+    body_en: str | None = Field(default=None, max_length=20000)
+    audience: MailAudienceIn = Field(default_factory=MailAudienceIn)
+
+
+# Test e-mails an administrator may send themself in an hour.
+MAIL_TESTS_PER_HOUR = 10
+_mail_tests = _HourlyCount()
+
+
+def _mail_full(admin: Admin) -> None:
+    if admin.admin_role not in FULL_ROLES:
+        raise HTTPException(403, say(admin.locale,
+                                     "E-postayı tam yetkili yöneticiler gönderebilir.",
+                                     "Only full administrators can send e-mail."))
+
+
+def _mail_allowed(admin: Admin) -> None:
+    _mail_full(admin)
+    if demo.active():
+        raise HTTPException(403, say(admin.locale, "Tanıtım sürümünden e-posta gönderilmez.",
+                                     "The demo sends no e-mail."))
+
+
+def _mail_content(body: MailIn, locale: str) -> dict:
+    try:
+        return bulk_mail.clean(body.subject, body.body, body.subject_en, body.body_en)
+    except bulk_mail.Refused as exc:
+        raise HTTPException(400, exc.text(locale))
+
+
+@router.get("/mail")
+def mail_list(admin: Admin = Depends(current_admin),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    """The e-mails sent from the panel, the newest first, with how far each
+    has got, and the pace they go at."""
+    return {"campaigns": bulk_mail.campaigns(conn, admin.locale), "pace": bulk_mail.pace(conn),
+            "can_send": admin.admin_role in FULL_ROLES and not demo.active(),
+            # The demo shows a full administrator the form, but sends nothing.
+            "demo": demo.active()}
+
+
+@router.post("/mail/count")
+def mail_count(body: MailAudienceIn, admin: Admin = Depends(current_admin),
+               conn: psycopg.Connection = Depends(db)) -> dict:
+    """How many people an e-mail to this audience would reach now, and how
+    many more but for their having turned these e-mails off."""
+    _mail_full(admin)
+    try:
+        return bulk_mail.count(conn, body.model_dump())
+    except bulk_mail.Refused as exc:
+        raise HTTPException(400, exc.text(admin.locale))
+
+
+@router.post("/mail/test", status_code=202)
+def mail_test(body: MailIn, background: BackgroundTasks, admin: Admin = Depends(current_admin),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    """Send the e-mail to the administrator's own address only, in Turkish
+    and, when it has one, in English, to be read as people will read it."""
+    _mail_allowed(admin)
+    content = _mail_content(body, admin.locale)
+    if _mail_tests(admin.person_id, add=True) > MAIL_TESTS_PER_HOUR:
+        raise HTTPException(429, say(admin.locale,
+                                     "Son bir saatte çok fazla deneme e-postası gönderildi.",
+                                     "Too many test e-mails in the last hour."))
+    row = conn.execute("SELECT email_enc FROM identity.person_email WHERE person_id = %s",
+                       (admin.person_id,)).fetchone()
+    address = _address(row[0]) if row else None
+    if address is None:
+        raise HTTPException(404, say(admin.locale, "Hesabının e-posta adresi okunamadı.",
+                                     "Your account's address could not be read."))
+    background.add_task(bulk_mail.send_test, address, content)
+    log(conn, admin, "mail_test", "app.mail_campaign", None, None,
+        {"subject": content["subject_tr"], "subject_en": content["subject_en"]})
+    conn.commit()
+    return {"status": "accepted", "languages": ["tr"] + (["en"] if content["subject_en"] else [])}
+
+
+@router.post("/mail", status_code=201)
+def mail_send(body: MailIn, admin: Admin = Depends(current_admin),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    """Send an e-mail. The recipients are fixed now and the messages go out
+    in the background at the pace bulk_mail allows."""
+    _mail_allowed(admin)
+    content = _mail_content(body, admin.locale)
+    try:
+        out = bulk_mail.create(conn, admin_user_id(conn, admin), content,
+                               body.audience.model_dump())
+    except bulk_mail.Refused as exc:
+        raise HTTPException(400, exc.text(admin.locale))
+    log(conn, admin, "mail_send", "app.mail_campaign", str(out["id"]), None,
+        {"subject": content["subject_tr"], "subject_en": content["subject_en"],
+         "audience": out["audience"], "recipients": out["total"]})
+    conn.commit()
+    return {"id": out["id"], "total": out["total"]}
+
+
+@router.post("/mail/{campaign_id}/cancel")
+def mail_cancel(campaign_id: int, admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """Stop the messages of an e-mail that have not gone yet."""
+    _mail_full(admin)
+    stopped = bulk_mail.cancel(conn, campaign_id, admin_user_id(conn, admin))
+    if stopped is None:
+        raise HTTPException(404, say(admin.locale, "Böyle bir e-posta yok.",
+                                     "There is no such e-mail."))
+    log(conn, admin, "mail_cancel", "app.mail_campaign", str(campaign_id), None,
+        {"stopped": stopped})
+    conn.commit()
+    return {"stopped": stopped}
 
 
 # ---------------------------------------------------------------------------

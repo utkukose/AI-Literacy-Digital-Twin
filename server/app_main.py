@@ -357,6 +357,11 @@ def main() -> int:
     import awards
     awards.sweep_in_background(os.environ["DATABASE_URL"])
 
+    # E-mails from the administration go out in the background, a few a
+    # minute, behind the sign-in codes.
+    import bulk_mail
+    bulk_mail.start_in_background(os.environ["DATABASE_URL"])
+
     # The demo database is prepared and kept current in the background, so the
     # platform starts at once whatever state the demo is in.
     import demo

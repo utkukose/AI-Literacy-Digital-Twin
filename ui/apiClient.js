@@ -127,6 +127,9 @@ export const me = {
   /* Whether the person may also be seen on the ranking from outside the
      platform, once the administrators open it to visitors. */
   setBoardPublic: (on) => call("/me/board", { method: "PUT", body: { opt_in: true, public: on } }),
+  /* Whether the e-mails the administrators send reach this person. Sign-in
+     codes come either way. */
+  setMail: (receive) => call("/me/mail", { method: "PUT", body: { receive } }),
   /* Every graded step, oldest first: the twin's evidence. */
   history: () => call("/me/twin/history"),
   /* Whether a new case may begin now, and what is left of the session and week. */

@@ -304,6 +304,8 @@ const T = {
     boardPublicLabel: "Platform dışından bakanlar da görebilsin",
     boardPublicClosed: "Yönetim sıralamayı üniversite dışına açarsa, giriş yapmadan bakanlar da seni sıralamada görebilir. Şu anda sıralamayı yalnızca platformu kullananlar görüyor.",
     boardPublicOpen: "Sıralama şu anda üniversite dışına da açık. Bunu açarsan giriş yapmadan bakanlar da seni sıralamada görür, açmazsan yalnızca platformu kullananlar görür.",
+    mailLabel: "Platformdan gelen e-postaları al",
+    mailHelp: "Yönetimin platformla ilgili gönderdiği e-postalar üniversite e-posta adresine gelir. Kapatırsan bu e-postalar sana gönderilmez. Giriş kodların her zaman gelir.",
     stFirst: "Profilin yönetimin onayını bekliyor. Onaylanınca başkaları da görebilir.",
     stPending: "Onay bekleyen bir değişikliğin var ({fields}). Onaylanana kadar eski bilgilerin geçerli.",
     stWithdraw: "Değişikliği geri çek",
@@ -605,6 +607,8 @@ const T = {
     boardPublicLabel: "Let visitors see me too",
     boardPublicClosed: "If the administrators open the ranking to people outside the university, visitors who have not signed in could see you on it too. Right now only people using the platform see the ranking.",
     boardPublicOpen: "The ranking is open to people outside the university right now. If you switch this on, visitors who have not signed in see you on it too. Otherwise only people using the platform do.",
+    mailLabel: "Receive e-mails from the platform",
+    mailHelp: "E-mails the administrators send about the platform come to your university e-mail address. If you switch this off, they are not sent to you. Your sign-in codes always arrive.",
     stFirst: "Your profile is waiting for approval. Once approved, others can see it.",
     stPending: "A change is waiting for approval ({fields}). Until then your approved details stay in place.",
     stWithdraw: "Withdraw the change",
@@ -3195,6 +3199,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const [avatar, setAvatar] = useState(null);
   const [optIn, setOptIn] = useState(false);
   const [seenOutside, setSeenOutside] = useState(false);
+  const [mailOn, setMailOn] = useState(true);
   const [gallery, setGallery] = useState([]);
   // The avatar set opens on request, so the form stays short.
   const [picking, setPicking] = useState(false);
@@ -3217,6 +3222,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     setAvatar(p?.avatar ?? null);
     setOptIn(Boolean(p?.board_opt_in));
     setSeenOutside(Boolean(p?.board_public));
+    setMailOn(!p?.mail_opt_out);
   };
 
   useEffect(() => { fill(profile); }, []);
@@ -3263,6 +3269,17 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     const next = !seenOutside;
     setSeenOutside(next);
     try { await me.setBoardPublic(next); } catch { setSeenOutside(!next); }
+  };
+
+  // The profile kept above the form learns the choice too, so a save that
+  // fills the form again shows it as it is now.
+  const toggleMail = async () => {
+    const next = !mailOn;
+    setMailOn(next);
+    try {
+      await me.setMail(next);
+      setProfile?.((p) => (p ? { ...p, mail_opt_out: !next } : p));
+    } catch { setMailOn(!next); }
   };
 
   const withdraw = async () => {
@@ -3497,6 +3514,14 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
           )}
         </>
       )}
+
+      <label style={S.toggleRow}>
+        <input type="checkbox" checked={mailOn} onChange={toggleMail} data-field="bulk-mail" />
+        <span>
+          <span style={S.toggleLabel}>{t.mailLabel}</span>
+          <span style={S.toggleHelp}>{t.mailHelp}</span>
+        </span>
+      </label>
 
       {door && <p style={S.help}>{t.joinNote}</p>}
       {!onTop && actions}
