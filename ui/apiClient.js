@@ -195,6 +195,11 @@ export const cases = {
   start: (caseKey, locale) => call(`/cases/${encodeURIComponent(caseKey)}/start`,
                                    { method: "POST", body: locale ? { locale } : undefined }),
 
+  /* An administrator's or editor's test run of the case, deleted so that the
+     case can be solved again from its first step. */
+  testReset: (caseKey) => call(`/cases/${encodeURIComponent(caseKey)}/test-reset`,
+                               { method: "POST" }),
+
   /* One step per request, in both directions.
 
      The response carries the outcome of the step just answered and the next

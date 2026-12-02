@@ -52,6 +52,7 @@ import scoring
 import service
 import success_map
 import unit_levels
+import staff
 import suspensions
 import tips
 import validate_case
@@ -310,11 +311,14 @@ class Principal(BaseModel):
     # When the code behind this session was verified: the sign-in a solving
     # session belongs to.
     signed_in: datetime
+    # Works in the panel or writes cases: what they solve is a test run that
+    # changes nothing and counts nowhere.
+    staff: bool = False
 
 
 PERSON_SQL = (
     "SELECT id, pseudonym::text, role::text, unit_id, locale, status::text,"
-    "       sessions_from, locale_chosen, case_locales::text[]"
+    "       sessions_from, locale_chosen, case_locales::text[], staff"
     " FROM app.person WHERE id = %s")
 
 
@@ -352,6 +356,7 @@ def current_user(
         person_id=row[0], pseudonym=row[1], role=row[2], unit_id=row[3],
         locale=shown or resolve_locale(accept_language, row[4]),
         account_locale=row[4], locale_chosen=row[7], case_locales=row[8], signed_in=signed_in,
+        staff=row[9],
     )
 
 
@@ -584,6 +589,8 @@ def verify_code(body: CodeVerify, response: Response,
             conn.execute("UPDATE app.person SET locale = %s, locale_chosen = true"
                          " WHERE id = %s", (body.locale, person_id))
 
+    if digest == staff.super_digest():
+        staff.ensure_super(conn, person_id)
     conn.commit()
     set_session_cookie(response, person_id)
     return {"person_id": person_id}
@@ -691,8 +698,12 @@ def get_me(user: Principal = Depends(current_user),
      d_state, d_reason, d_at, d_first, d_by_admin, d_fields, d_seen, d_closed) = profile
 
     labels = MESSAGES[user.locale]["dimension"]
+    # Administrators and editors solve test runs, which earn nothing, so their
+    # screen names their role where the points would be.
+    staff_role = staff.role_of(conn, user.person_id) if user.staff else None
     return {
         "role": user.role,
+        "staff": staff_role,
         "locale": user.locale,
         # The account's own language, which the interface opens in on any
         # device once the person has picked it.
@@ -725,8 +736,8 @@ def get_me(user: Principal = Depends(current_user),
         ],
         # The stored total can go below zero after overconfident answers; only
         # the displayed figure is floored.
-        "points": max(0.0, float(totals[0])),
-        "cases_completed": totals[1],
+        "points": 0.0 if staff_role else max(0.0, float(totals[0])),
+        "cases_completed": 0 if staff_role else totals[1],
         "calibration": {
             "brier_mean": calibration[0] if calibration else None,
             "n": calibration[1] if calibration else 0,
@@ -797,7 +808,10 @@ def twin_history(user: Principal = Depends(current_user),
 
     Enough to redraw the twin at any moment in its history, to measure how
     certain each area is, and to compare stated confidence with outcomes.
+    An administrator's or editor's answers are test runs and build no twin.
     """
+    if user.staff:
+        return {"steps": []}
     rows = conn.execute(
         "SELECT sr.dimension::text, sr.answered_at, sr.theta_after, sr.outcome_x,"
         "       sr.confidence_c, sr.p_predicted, cr.case_key, cs.step_key, cr.title_tr,"
@@ -1703,7 +1717,7 @@ def start_case(case_key: str, body: StartIn | None = None,
     session_key = None
     if resuming is None:
         state = limits.state(conn, user.person_id, user.signed_in,
-                             exempt=_is_admin(conn, user.person_id))
+                             exempt=user.staff or _is_admin(conn, user.person_id))
         if not state["can_start"]:
             conn.rollback()
             raise HTTPException(429, {"code": "limit", **_public_limits(state)})
@@ -1733,6 +1747,7 @@ def start_case(case_key: str, body: StartIn | None = None,
             "step": None,
             "debrief": _debrief(shown, attempt["variant_key"],
                                 _reveal_open(conn, attempt["case_id"], check=True)),
+            "test": user.staff,
         }
 
     return {
@@ -1744,7 +1759,33 @@ def start_case(case_key: str, body: StartIn | None = None,
         "step": _with_seal(conn, cl.client_step(case, steps[done]["id"],
                                                 attempt["variant_key"], user.pseudonym),
                            attempt["attempt_id"], user),
+        "test": user.staff,
     }
+
+
+@app.post("/cases/{case_key}/test-reset")
+def reset_test_run(case_key: str, user: Principal = Depends(current_user),
+                   conn: psycopg.Connection = Depends(db)) -> dict:
+    """Delete an administrator's or editor's test run of a case, so that they
+    can solve it again from the start. A test run counted nowhere, so nothing
+    else changes; nobody else's attempt can be taken back this way."""
+    if not user.staff:
+        raise HTTPException(403, say(user.locale,
+                                     "Testi yalnızca yöneticiler, editörler ve vaka yazarları"
+                                     " baştan başlatabilir.",
+                                     "Only administrators, editors and case authors can start a"
+                                     " test over."))
+    row = conn.execute(
+        "SELECT a.id FROM app.attempt a JOIN app.case_registry cr ON cr.id = a.case_id"
+        " WHERE a.person_id = %s AND cr.case_key = %s FOR UPDATE OF a",
+        (user.person_id, case_key)).fetchone()
+    if row is None:
+        return {"reset": False}
+    conn.execute("DELETE FROM app.step_result WHERE attempt_id = %s", (row[0],))
+    conn.execute("DELETE FROM app.step_seal WHERE attempt_id = %s", (row[0],))
+    conn.execute("DELETE FROM app.attempt WHERE id = %s", (row[0],))
+    conn.commit()
+    return {"reset": True}
 
 
 # ---------------------------------------------------------------------------
@@ -1959,6 +2000,7 @@ def submit(attempt_id: int, body: StepSubmission,
             dimension=dimension, base_points=points, point_ratio=float(point_ratio),
             kind=step["kind"], submission=submission, answer_key=key,
             confidence=confidence, expected=seal["p"] if seal else None,
+            test=user.staff,
         )
     except service.AlreadySubmitted:
         raise HTTPException(409, "step already submitted")
@@ -1989,7 +2031,8 @@ def submit(attempt_id: int, body: StepSubmission,
         # list; an administrator decides what, if anything, follows.
         integrity.check_fast_finish(conn, attempt_id, case.body.get("estimated_minutes"))
         conn.commit()
-        earned = _earned_at_finish(conn, user)
+        if not user.staff:
+            earned = _earned_at_finish(conn, user)
 
     calibration = conn.execute(
         "SELECT brier_mean, n FROM app.calibration WHERE person_id = %s",
@@ -2028,6 +2071,9 @@ def submit(attempt_id: int, body: StepSubmission,
         "debrief": _debrief(case, variant_key, opened) if not has_next else None,
         # Rare marks and medals this finish earned.
         "awards": earned,
+        # A test run by an administrator or editor: nothing above was kept
+        # anywhere but in the attempt.
+        "test": user.staff,
     }
 
 
@@ -2090,7 +2136,7 @@ def _activity(conn: psycopg.Connection, locale: str) -> dict:
             "       floor(extract(epoch FROM now() - a.finished_at) / 604800)::int, "
             "       count(DISTINCT a.person_id)"
             " FROM app.attempt a"
-            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
             " JOIN app.unit_location ul ON ul.unit_id = p.unit_id AND ul.is_primary"
             " WHERE a.finished_at > now() - interval '56 days'"
             " GROUP BY 1, 2").fetchall():
@@ -2101,7 +2147,7 @@ def _activity(conn: psycopg.Connection, locale: str) -> dict:
             "       (now() AT TIME ZONE %(tz)s)::date - (a.finished_at AT TIME ZONE %(tz)s)::date,"
             "       count(DISTINCT a.person_id)"
             " FROM app.attempt a"
-            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
             " JOIN app.unit_location ul ON ul.unit_id = p.unit_id AND ul.is_primary"
             " WHERE a.finished_at > now() - interval '8 days'"
             " GROUP BY 1, 2", {"tz": LOCAL_TZ}).fetchall():
@@ -2169,7 +2215,8 @@ def _campus_history(conn: psycopg.Connection, twin: bool = True) -> dict:
     tz = LOCAL_TZ
     today = conn.execute("SELECT (now() AT TIME ZONE %s)::date", (tz,)).fetchone()[0]
     first = conn.execute(
-        "SELECT min((created_at AT TIME ZONE %s)::date) FROM app.person WHERE status = 'active'",
+        "SELECT min((created_at AT TIME ZONE %s)::date) FROM app.person"
+        " WHERE status = 'active' AND NOT staff",
         (tz,)).fetchone()[0]
     start = min(first or today, today - timedelta(days=HISTORY_MIN_DAYS - 1))
     start = max(start, today - timedelta(days=HISTORY_MAX_DAYS - 1))
@@ -2193,7 +2240,7 @@ def _campus_history(conn: psycopg.Connection, twin: bool = True) -> dict:
             "SELECT ul.location_id, (p.created_at AT TIME ZONE %s)::date, count(*)"
             " FROM app.person p"
             " LEFT JOIN app.unit_location ul ON ul.unit_id = p.unit_id AND ul.is_primary"
-            " WHERE p.status = 'active' GROUP BY 1, 2", (tz,)).fetchall():
+            " WHERE p.status = 'active' AND NOT p.staff GROUP BY 1, 2", (tz,)).fetchall():
         i = max(0, index(day))
         if i >= days:
             continue
@@ -2209,7 +2256,7 @@ def _campus_history(conn: psycopg.Connection, twin: bool = True) -> dict:
     for loc, person, day in conn.execute(
             "SELECT DISTINCT ul.location_id, a.person_id, (a.finished_at AT TIME ZONE %s)::date"
             " FROM app.attempt a"
-            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
             " LEFT JOIN app.unit_location ul ON ul.unit_id = p.unit_id AND ul.is_primary"
             " WHERE a.finished_at >= %s", (tz, since)).fetchall():
         first_i = index(day)
@@ -2224,7 +2271,7 @@ def _campus_history(conn: psycopg.Connection, twin: bool = True) -> dict:
     for day, n, people in conn.execute(
             "SELECT (sr.answered_at AT TIME ZONE %s)::date, count(*), count(DISTINCT a.person_id)"
             " FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id"
-            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
             " WHERE sr.answered_at >= %s GROUP BY 1", (tz, since)).fetchall():
         i = index(day)
         if 0 <= i < days:
@@ -2276,19 +2323,19 @@ def _pulse(conn: psycopg.Connection, locale: str) -> dict:
         "       count(*) FILTER (WHERE sr.answered_at >= %(midnight)s),"
         "       count(DISTINCT a.person_id) FILTER (WHERE sr.answered_at >= %(midnight)s)"
         " FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id"
-        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
         " WHERE sr.answered_at > now() - interval '1 day'",
         {"midnight": _local_midnight(conn)}).fetchone()
     people_week = conn.execute(
         "SELECT count(DISTINCT a.person_id) FROM app.attempt a"
-        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
         " WHERE a.finished_at > now() - interval '7 days'").fetchone()[0]
     per_day = [0] * 14
     for ago, n in conn.execute(
             "SELECT (now() AT TIME ZONE %(tz)s)::date - (sr.answered_at AT TIME ZONE %(tz)s)::date,"
             "       count(*)"
             " FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id"
-            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+            " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
             " WHERE sr.answered_at > now() - interval '15 days'"
             " GROUP BY 1", {"tz": LOCAL_TZ}).fetchall():
         if 0 <= ago <= 13:
@@ -2297,13 +2344,13 @@ def _pulse(conn: psycopg.Connection, locale: str) -> dict:
         "SELECT cr.case_key, cr.title_tr, cr.locales::text[],"
         "       count(*) FILTER (WHERE a.finished_at > now() - interval '1 day'), count(*)"
         " FROM app.attempt a JOIN app.case_registry cr ON cr.id = a.case_id"
-        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
         " WHERE a.finished_at > now() - interval '7 days'"
         " GROUP BY cr.id ORDER BY count(*) DESC, cr.case_key LIMIT 6").fetchall()
     live = conn.execute(
         "SELECT l.map_no, count(DISTINCT a.person_id)"
         " FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id"
-        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'"
+        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
         " JOIN app.unit_location ul ON ul.unit_id = p.unit_id AND ul.is_primary"
         " JOIN app.location l ON l.id = ul.location_id"
         " JOIN app.v_location_activity la ON la.location_id = l.id"
@@ -3131,7 +3178,7 @@ FROM app.step_result sr
 JOIN app.case_step cs ON cs.id = sr.case_step_id
 JOIN app.case_registry cr ON cr.id = cs.case_id
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.p_predicted IS NOT NULL
 GROUP BY 1, 2, 3
 """
@@ -3147,7 +3194,7 @@ SELECT sr.dimension::text AS dimension, count(DISTINCT a.person_id) AS people,
        coalesce(sum((sr.outcome_x >= %(success)s)::int)
                 FILTER (WHERE sr.confidence_c > 0.5), 0) AS hits_above
 FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.confidence_c IS NOT NULL
 GROUP BY 1
 """
@@ -3200,7 +3247,8 @@ def _twin_accuracy(conn: psycopg.Connection, is_admin: bool) -> dict:
     people = conn.execute(
         "SELECT count(DISTINCT a.person_id) FROM app.step_result sr"
         " JOIN app.attempt a ON a.id = sr.attempt_id"
-        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active'").fetchone()[0]
+        " JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff"
+    ).fetchone()[0]
     args = {"success": scoring.SUCCESS_THRESHOLD}
 
     twin = None
@@ -3246,10 +3294,10 @@ def _public_limits(state: dict) -> dict:
 
 
 def _limits(conn: psycopg.Connection, user: "Principal") -> dict:
-    """The limits as the person sees them. Administrators are not limited, so
-    they can try any case while preparing it."""
+    """The limits as the person sees them. Administrators and editors are not
+    limited, so they can try any case while preparing it."""
     return _public_limits(limits.state(conn, user.person_id, user.signed_in,
-                                       exempt=_is_admin(conn, user.person_id)))
+                                       exempt=user.staff or _is_admin(conn, user.person_id)))
 
 
 def _setting(conn: psycopg.Connection, key: str, default):

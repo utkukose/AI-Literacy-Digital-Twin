@@ -6,6 +6,9 @@ points, and their calibration. A partial write leaves a twin that disagrees with
 its own history, so all of it happens inside a single transaction under row
 locks.
 
+A test run, by someone who works in the panel or writes cases, moves none of
+them: the answer is graded and kept with the attempt, and nothing else changes.
+
 Locks are always taken in the same order, twin_state then step_difficulty. The
 difficulty row is shared by everyone answering that step, and the fixed order
 keeps simultaneous submissions of the same step free of deadlock.
@@ -210,11 +213,14 @@ def submit_step(
     answer_key: dict,
     confidence: float | None,
     expected: float | None = None,
+    test: bool = False,
 ) -> StepOutcome:
     """Grade one step and commit every consequence of it atomically.
 
     `expected` is the twin's sealed prediction for the step, used as the
     expected score so the update moves by the surprise the person was shown.
+    `test`: the answer is graded and kept with its attempt, and neither the
+    twin nor the step's difficulty, the review schedule or calibration moves.
     """
     grader = GRADERS.get(kind)
     if grader is None:
@@ -239,14 +245,20 @@ def submit_step(
                 raise AttemptVoided(f"attempt {attempt_id} takes no answers")
 
             twin_args = {"person_id": person_id, "dimension": dimension}
-            cur.execute(LOCK_TWIN_SQL, twin_args)
-            cur.execute(SELECT_TWIN_SQL, twin_args)
-            twin = cur.fetchone()
-
             diff_args = {"case_step_id": case_step_id, "variant_key": variant_key}
-            cur.execute(LOCK_DIFFICULTY_SQL, diff_args)
-            cur.execute(SELECT_DIFFICULTY_SQL, diff_args)
-            diff = cur.fetchone()
+            if test:
+                # Read, not held: nothing here is written.
+                cur.execute(SELECT_TWIN_SQL.replace("FOR UPDATE", ""), twin_args)
+                twin = cur.fetchone() or {"theta": 0.0, "attempts": 0}
+                cur.execute(SELECT_DIFFICULTY_SQL.replace("FOR UPDATE", ""), diff_args)
+                diff = cur.fetchone() or {"b": 0.0, "n": 0}
+            else:
+                cur.execute(LOCK_TWIN_SQL, twin_args)
+                cur.execute(SELECT_TWIN_SQL, twin_args)
+                twin = cur.fetchone()
+                cur.execute(LOCK_DIFFICULTY_SQL, diff_args)
+                cur.execute(SELECT_DIFFICULTY_SQL, diff_args)
+                diff = cur.fetchone()
 
             update = scoring.elo_update(
                 theta=twin["theta"],
@@ -265,15 +277,22 @@ def submit_step(
                 "dimension": dimension, "outcome": grade.outcome,
                 "confidence": confidence, "points": points,
                 "theta_before": update.theta_before,
-                "theta_after": update.theta_after,
+                # A test run leaves the twin where it was.
+                "theta_after": update.theta_before if test else update.theta_after,
                 "p_predicted": update.p_predicted,
                 # Kept so that setting the attempt aside can move it back.
-                "difficulty_shift": update.difficulty_after - update.difficulty_before,
+                "difficulty_shift": 0.0 if test
+                                    else update.difficulty_after - update.difficulty_before,
             })
             if cur.fetchone() is None:
                 raise AlreadySubmitted(
                     f"step {case_step_id} already recorded for attempt {attempt_id}"
                 )
+            if test:
+                return StepOutcome(outcome=grade.outcome, p_predicted=update.p_predicted,
+                                   theta_before=update.theta_before,
+                                   theta_after=update.theta_before, points=points,
+                                   detail=grade.detail)
 
             cur.execute(UPDATE_TWIN_SQL, {**twin_args, "theta": update.theta_after})
             cur.execute(UPDATE_DIFFICULTY_SQL, {**diff_args, "b": update.difficulty_after})

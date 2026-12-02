@@ -364,7 +364,12 @@ def evaluate(conn: psycopg.Connection, person_id: int, *, award_ids: list[int] |
     now met. Returns the codes recorded. The caller commits.
 
     With backdate, an award is dated by the finished case that met it, as the
-    demo writes its past; otherwise by now, the moment it was given."""
+    demo writes its past; otherwise by now, the moment it was given.
+
+    Administrators and editors earn nothing: what they solve are test runs."""
+    staff = conn.execute("SELECT staff FROM app.person WHERE id = %s", (person_id,)).fetchone()
+    if staff is None or staff[0]:
+        return []
     rows = conn.execute(
         "SELECT a.id, a.code, a.rule FROM app.award a"
         " WHERE a.active AND a.rule->>'kind' <> 'manual'"
@@ -404,8 +409,9 @@ def evaluate(conn: psycopg.Connection, person_id: int, *, award_ids: list[int] |
 
 def people_to_check(conn: psycopg.Connection) -> list[int]:
     return [r[0] for r in conn.execute(
-        "SELECT DISTINCT person_id FROM app.attempt WHERE finished_at IS NOT NULL"
-        " ORDER BY person_id").fetchall()]
+        "SELECT DISTINCT a.person_id FROM app.attempt a"
+        " JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+        " WHERE a.finished_at IS NOT NULL ORDER BY a.person_id").fetchall()]
 
 
 def sweep(conn: psycopg.Connection, award_ids: list[int] | None = None,

@@ -305,10 +305,29 @@ const L = {
     phVoids: "Geçersiz sayılan denemeler", phVoidBy: "Karar veren: {who}", pointsShort: "puan",
     restore: "Geri al", restored: "Deneme yeniden geçerli sayıldı.",
     fastLimitHead: "Olağan dışı hızlı çözüm",
-    fastLimitWhat: "Tahmini sürenin bu yüzdesinden kısa sürede bitirilen ve neredeyse bütün adımları doğru cevaplanan denemeler inceleme listesine düşer. Bu yalnızca bir uyarıdır. Denemeyi geçersiz sayıp saymamaya bir yönetici karar verir. Vaka yazarlarının ve yöneticilerin çözümleri denetlenmez. 0 yazarsan denetim kapanır.",
+    fastLimitWhat: "Tahmini sürenin bu yüzdesinden kısa sürede bitirilen ve neredeyse bütün adımları doğru cevaplanan denemeler inceleme listesine düşer. Bu yalnızca bir uyarıdır. Denemeyi geçersiz sayıp saymamaya bir yönetici karar verir. Vaka yazarlarının, editörlerin ve yöneticilerin çözümleri test çözümüdür, denetlenmez. 0 yazarsan denetim kapanır.",
     fastLimitField: "Tahmini sürenin yüzdesi", fastLimitSave: "Kaydet",
     // units
     tree: "Birim ağacı", people: "kişi", closed: "kapalı",
+    staffHead: "Yöneticiler, editörler ve vaka yazarları",
+    staffWhat: "Paneli kullananlar ve vaka yazanlar cevap anahtarlarını görebilir. Bu yüzden sıralamada yer almazlar ve çözümleri test çözümüdür: Puan, ikiz, işaret ya da madalya oluşturmaz, platformun hiçbir ortak rakamına katılmaz.",
+    staffSuperOnly: "Rolleri yalnızca süper yönetici verip kaldırabilir.",
+    staffNoSuper: "Süper yönetici tanımlı değil. Roller sunucuda komutla verilir.",
+    staffPanel: "Panel rolü", staffCase: "Vaka yazımı", staffNone: "Yok",
+    panelRoles: { yazem_admin: "Tam yetkili yönetici", yazem_editor: "Editör", viewer: "İzleyici" },
+    caseRoles: { contributor: "Vaka yazarı", reviewer: "Gözden geçiren" },
+    staffSuper: "Süper yönetici", staffSince: "{date} tarihinden beri", staffYou: "sen",
+    staffChange: "Rolleri değiştir", staffRemove: "Rolleri kaldır", staffSave: "Kaydet",
+    staffAddHead: "Rol ver", staffEmail: "Kişinin e-posta adresi", staffAdd: "Rol ver",
+    staffAddHint: "Kişinin platforma en az bir kez giriş yapmış olması gerekir.",
+    staffAddConfirm: "Rol verilen kişi sıralamadan ve platformun ortak rakamlarından çıkar. Daha önce kazandığı puanlar, ikizi, işaretleri ve madalyaları silinir, çözdüğü vakalar test çözümü olarak kalır.",
+    staffRemoveConfirm: "Rolleri kaldırılan kişi sıfırdan başlar: Test çözümleri silinir, vakaları herkes gibi yeniden çözer ve sıralamaya girebilir.",
+    staffYes: "Evet, devam et",
+    staffJoined: "Rol verildi. Kişi artık sıralamada ve ortak rakamlarda yer almıyor.",
+    staffLeft: "Roller kaldırıldı. Kişinin {n} test çözümü silindi.",
+    staffChanged: "Roller güncellendi.", staffSame: "Değişiklik yok.",
+    staffSuperFixed: "Süper yöneticinin tam yetkili yönetici rolü kaldırılamaz.",
+    staffEmpty: "Henüz kimseye rol verilmedi.",
     domains: "Kabul edilen e-posta alan adları",
     domainWhat: "Sisteme kimin girebileceğini bu liste belirler. Giriş kodu yalnızca buradaki açık alan adlarıyla biten adreslere gönderilir.",
     registered: "kayıtlı", open: "açık", closed_: "kapalı",
@@ -473,7 +492,7 @@ const L = {
     pfNoTitle: "Unvanı olmayan personel", pfTitleNone: "Unvan yok",
     pfStates: { approved: "Profili onaylı", unapproved: "Profili onaysız", incomplete: "Profili eksik",
                 waiting: "Değişiklik bekliyor", suspended: "Askıda" },
-    pfAdmin: "Yönetici", pfSuspended: "Askıda", pfApproved: "Profili onaylı",
+    pfAdmin: "Yönetici", pfAuthor: "Vaka yazarı", pfSuspended: "Askıda", pfApproved: "Profili onaylı",
     pfUnapproved: "Profili onaysız", pfIncomplete: "Profili eksik",
     pfWaiting: "Bekleyen değişiklik", pfClosed: "Hesap kapalı",
     pfHistory: "Geçmiş", pfHideHistory: "Geçmişi gizle",
@@ -798,10 +817,30 @@ const L = {
     phVoids: "Attempts set aside", phVoidBy: "Decided by {who}", pointsShort: "points",
     restore: "Undo", restored: "The attempt counts again.",
     fastLimitHead: "Unusually fast finishes",
-    fastLimitWhat: "A case finished in less than this share of its estimated time, with nearly all of its steps right, goes on the review list. This is only a flag; an administrator decides whether to set the attempt aside. Case authors and administrators are not checked. 0 turns the check off.",
+    fastLimitWhat: "A case finished in less than this share of its estimated time, with nearly all of its steps right, goes on the review list. This is only a flag; an administrator decides whether to set the attempt aside. Case authors', editors' and administrators' solves are test runs and are not checked. 0 turns the check off.",
     fastLimitField: "Share of the estimated time (%)", fastLimitSave: "Save",
     resolve: "Resolve", dismiss: "Dismiss", moveTo: "Move to unit", inQueue: "in queue",
     tree: "Unit tree", people: "people", closed: "closed",
+    staffHead: "Administrators, editors and case authors",
+    staffWhat: "Those who use the panel or write cases can read the answer keys. So they are not on the ranking and their solves are test runs: they build no points, twin, marks or medals and count toward none of the platform's shared figures.",
+    staffSuperOnly: "Only the super administrator can give and take roles.",
+    staffNoSuper: "No super administrator is set. Roles are given with a command on the server.",
+    staffPanel: "Panel role", staffCase: "Case writing", staffNone: "None",
+    panelRoles: { yazem_admin: "Full administrator", yazem_editor: "Editor", viewer: "Viewer" },
+    caseRoles: { contributor: "Case author", reviewer: "Reviewer" },
+    staffSuper: "Super administrator", staffSince: "since {date}", staffYou: "you",
+    staffChange: "Change roles", staffRemove: "Remove roles", staffSave: "Save",
+    staffAddHead: "Give a role", staffEmail: "The person's email address", staffAdd: "Give the role",
+    staffAddHint: "The person must have signed in to the platform at least once.",
+    staffAddConfirm: "A person given a role leaves the ranking and the platform's shared figures. The points, twin, marks and medals they had are deleted, and the cases they solved stay as test runs.",
+    staffRemoveConfirm: "A person whose roles are removed starts afresh: their test runs are deleted, and they solve cases again like anyone else and can appear on the ranking.",
+    staffYes: "Yes, go ahead",
+    staffJoined: "The role was given. The person is no longer on the ranking or in the shared figures.",
+    staffLeft: "The roles were removed. {n} test runs of theirs were deleted.",
+    staffLeftOne: "The roles were removed. {n} test run of theirs was deleted.",
+    staffChanged: "The roles were updated.", staffSame: "Nothing changed.",
+    staffSuperFixed: "The super administrator's full administrator role cannot be taken away.",
+    staffEmpty: "Nobody has a role yet.",
     domains: "Accepted email domains",
     domainWhat: "This list decides who can get in. Sign-in codes go only to addresses ending in one of the open domains.",
     registered: "registered", open: "open", closed_: "closed",
@@ -965,7 +1004,7 @@ const L = {
     pfNoTitle: "Staff without a title", pfTitleNone: "No title",
     pfStates: { approved: "Profile approved", unapproved: "Profile not approved",
                 incomplete: "Profile not filled in", waiting: "Change waiting", suspended: "Suspended" },
-    pfAdmin: "Administrator", pfSuspended: "Suspended", pfApproved: "Profile approved",
+    pfAdmin: "Administrator", pfAuthor: "Case author", pfSuspended: "Suspended", pfApproved: "Profile approved",
     pfUnapproved: "Profile not approved", pfIncomplete: "Profile not filled in",
     pfWaiting: "Change waiting", pfClosed: "Account closed",
     pfHistory: "History", pfHideHistory: "Hide history",
@@ -1162,6 +1201,8 @@ const admin = {
   },
   interventions: () => call("/admin/interventions"),
   whoami: () => call("/admin/me"),
+  staff: () => call("/admin/staff"),
+  setStaff: (body) => call("/admin/staff", { method: "PUT", body }),
   profileChanges: (state = "pending") => call(`/admin/profile-changes?state=${state}`),
   decideProfile: (id, action, reason) =>
     call(`/admin/profile-changes/${id}`, { method: "POST", body: { action, reason: reason || null } }),
@@ -1702,6 +1743,7 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         {current === "units" && <Units t={t} live={live} offline={offline} reload={reload} />}
         {current === "access" && (
           <div style={S.stack}>
+            <StaffCard t={t} lang={lang} offline={offline} />
             <Access t={t} live={live} offline={offline} reload={reload} />
             <VisitorsCard t={t} offline={offline} canWrite={live.who.can_write} />
             <LimitsCard t={t} offline={offline} />
@@ -5328,7 +5370,8 @@ function PersonLine({ t, p }) {
           {p.faculty ? ` · ${[p.faculty, p.department].filter(Boolean).join(" / ")}` : ""}
         </div>
         <div style={S.chips}>
-          {p.admin && <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}>{t.pfAdmin}</span>}
+          {p.admin ? <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}>{t.pfAdmin}</span>
+            : p.staff && <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}>{t.pfAuthor}</span>}
           {p.suspension && (
             <span style={{ ...S.pill, color: ACCENT, borderColor: ACCENT }}>{t.pfSuspended}</span>
           )}
@@ -5561,7 +5604,7 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
                 <button onClick={() => openPanel(p, "lift")} style={S.smallGhost}
                   data-action="lift">{t.psLift}</button>
               )}
-              {canSuspend && !p.admin && (
+              {canSuspend && !p.admin && !p.staff && (
                 <button onClick={() => openPanel(p, "void")} style={S.smallGhost}
                   data-action="void">{t.voidAction}</button>
               )}
@@ -5974,6 +6017,224 @@ function SuspendedList({ t, lang, live, offline, version, onChange }) {
  * listed here cannot register, and nobody outside finds out — they just fail to
  * sign up. So the screen shows how many people came in through each rule, and
  * says plainly what turning one off does and does not do. */
+
+/* Without a server: the super administrator, an editor and a case author. */
+const SAMPLE_STAFF = {
+  can_edit: true, super_set: true,
+  staff: [
+    { person_id: 1, name: "Yönetici Kişi", username: "yonetici", panel_role: "yazem_admin",
+      case_role: "reviewer", since: "2026-09-01T10:00:00+03:00", super: true, me: true,
+      status: "active", email: "ornek.yonetici@sdu.edu.tr" },
+    { person_id: 7, name: "Can Öztürk", username: "can.ozturk", panel_role: "yazem_editor",
+      case_role: "reviewer", since: "2026-09-12T09:30:00+03:00", super: false, me: false,
+      status: "active", email: "ornek.editor@sdu.edu.tr" },
+    { person_id: 12, name: "Ece Yalçın", username: "ece.yalcin", panel_role: null,
+      case_role: "contributor", since: "2026-10-02T14:00:00+03:00", super: false, me: false,
+      status: "active", email: "ornek.yazar@sdu.edu.tr" },
+  ],
+};
+
+/* The two roles a person can hold: one in the panel, one in case writing. */
+function RoleSelects({ t, panel, caseRole, fixed, onPanel, onCase }) {
+  return (
+    <div style={S.ruleForm}>
+      <label style={S.limitField}>
+        <span style={S.ruleCap}>{t.staffPanel}</span>
+        <select value={panel} onChange={(e) => onPanel(e.target.value)} disabled={fixed}
+          style={S.input} data-field="staff-panel">
+          {!fixed && <option value="">{t.staffNone}</option>}
+          {["yazem_admin", "yazem_editor", "viewer"].map((k) => (
+            <option key={k} value={k}>{t.panelRoles[k]}</option>
+          ))}
+        </select>
+      </label>
+      <label style={S.limitField}>
+        <span style={S.ruleCap}>{t.staffCase}</span>
+        <select value={caseRole} onChange={(e) => onCase(e.target.value)} style={S.input}
+          data-field="staff-case">
+          <option value="">{t.staffNone}</option>
+          {["contributor", "reviewer"].map((k) => (
+            <option key={k} value={k}>{t.caseRoles[k]}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+/* Who works in the panel or writes cases. Every administrator sees the list,
+   and the super administrator alone gives and takes the roles. */
+function StaffCard({ t, lang, offline }) {
+  const [data, setData] = useState(null);
+  const [flash, setFlash] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [panelRole, setPanelRole] = useState("yazem_editor");
+  const [caseRole, setCaseRole] = useState("");
+  const [editing, setEditing] = useState(null);       // { person_id, panel_role, case_role }
+  const [confirming, setConfirming] = useState(null); // { kind, body, title, after }
+
+  const load = React.useCallback(async () => {
+    if (offline) { setData(SAMPLE_STAFF); return; }
+    try { setData(await admin.staff()); } catch (e) { setFlash(e.message); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!data) {
+    return flash ? (
+      <section style={S.card} data-panel="staff">
+        <div style={S.cardHead}>{t.staffHead}</div>
+        <p style={S.hint}>{flash}</p>
+      </section>
+    ) : null;
+  }
+
+  const rows = data.staff ?? [];
+  const canEdit = Boolean(data.can_edit);
+  const label = (r) => r?.name || (r?.username ? `@${r.username}` : r?.email || `#${r?.person_id}`);
+
+  const save = async (body, after) => {
+    if (offline) { setFlash(t.notSaved); setConfirming(null); return; }
+    setBusy(true); setFlash(null);
+    try {
+      const r = await admin.setStaff(body);
+      setData((d) => ({ ...d, staff: r.staff }));
+      setFlash(r.left ? fillIn(plural(t, "staffLeft", r.runs), { n: r.runs })
+        : r.joined ? t.staffJoined : r.changed ? t.staffChanged : t.staffSame);
+      setEditing(null);
+      after?.();
+    } catch (e) { setFlash(e.message); }
+    finally { setBusy(false); setConfirming(null); }
+  };
+
+  const add = () => {
+    const address = email.trim().toLowerCase();
+    const body = { email: address, panel_role: panelRole || null, case_role: caseRole || null };
+    const after = () => setEmail("");
+    // Someone already on the list only changes roles: nothing to warn about.
+    if (rows.some((r) => (r.email ?? "").toLowerCase() === address)) save(body, after);
+    else setConfirming({ kind: "add", body, title: address, after });
+  };
+
+  const change = () => {
+    const body = { person_id: editing.person_id, panel_role: editing.panel_role || null,
+                   case_role: editing.case_role || null };
+    if (!body.panel_role && !body.case_role) {
+      setConfirming({ kind: "remove", body,
+                      title: label(rows.find((r) => r.person_id === editing.person_id)) });
+    } else {
+      save(body);
+    }
+  };
+
+  const ready = email.includes("@") && (panelRole || caseRole) && !busy;
+  return (
+    <section style={S.card} data-panel="staff">
+      <div style={S.cardHead}>{t.staffHead}</div>
+      <p style={S.note}>{t.staffWhat}</p>
+
+      {rows.length === 0 ? <p style={S.hint}>{t.staffEmpty}</p> : (
+        <div style={S.list}>
+          {rows.map((r) => (
+            <div key={r.person_id} style={S.staffRow} data-staff={r.person_id}>
+              <div style={S.staffTop}>
+                <div style={S.staffWho}>
+                  <span style={S.reviewName} data-user-content>{label(r)}</span>
+                  {r.me && <span style={S.mono}> ({t.staffYou})</span>}
+                  {r.email && r.email !== label(r) && (
+                    <div style={S.email} data-user-content data-email>{r.email}</div>
+                  )}
+                </div>
+                <div style={S.chips}>
+                  {r.super && (
+                    <span style={{ ...S.pill, color: ACCENT, borderColor: ACCENT }}
+                      data-super>{t.staffSuper}</span>
+                  )}
+                  {r.panel_role && (
+                    <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}
+                      data-panel-role={r.panel_role}>{t.panelRoles[r.panel_role] ?? r.panel_role}</span>
+                  )}
+                  {r.case_role && (
+                    <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}
+                      data-case-role={r.case_role}>{t.caseRoles[r.case_role] ?? r.case_role}</span>
+                  )}
+                  <span style={S.mono}>{fillIn(t.staffSince, { date: day(r.since, lang) })}</span>
+                </div>
+              </div>
+              {canEdit && editing?.person_id !== r.person_id && (
+                <div style={S.reviewActions}>
+                  <button onClick={() => {
+                    setConfirming(null);
+                    setEditing({ person_id: r.person_id, panel_role: r.panel_role ?? "",
+                                 case_role: r.case_role ?? "" });
+                  }} style={S.smallGhost} data-action="staff-edit">{t.staffChange}</button>
+                  {!r.super && (
+                    <button onClick={() => {
+                      setEditing(null);
+                      setConfirming({ kind: "remove", title: label(r),
+                                      body: { person_id: r.person_id, panel_role: null,
+                                              case_role: null } });
+                    }} style={S.smallGhost} data-action="staff-remove">{t.staffRemove}</button>
+                  )}
+                </div>
+              )}
+              {canEdit && editing?.person_id === r.person_id && (
+                <div style={S.staffForm} data-form="staff-edit">
+                  <RoleSelects t={t} panel={editing.panel_role} caseRole={editing.case_role}
+                    fixed={r.super}
+                    onPanel={(v) => setEditing((x) => ({ ...x, panel_role: v }))}
+                    onCase={(v) => setEditing((x) => ({ ...x, case_role: v }))} />
+                  {r.super && <p style={S.hint}>{t.staffSuperFixed}</p>}
+                  <div style={S.actions}>
+                    <button onClick={change} disabled={busy} data-action="staff-save"
+                      style={{ ...S.primary, ...(busy ? S.disabled : null) }}>{t.staffSave}</button>
+                    <button onClick={() => setEditing(null)} style={S.ghost}>{t.cancel}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {confirming && (
+        <div style={S.confirm} data-confirm={`staff-${confirming.kind}`}>
+          <div style={S.confirmTitle} data-user-content>{confirming.title}</div>
+          <p style={S.confirmBody}>
+            {confirming.kind === "add" ? t.staffAddConfirm : t.staffRemoveConfirm}
+          </p>
+          <div style={S.actions}>
+            <button onClick={() => setConfirming(null)} style={S.ghost}>{t.closeNo}</button>
+            <button onClick={() => save(confirming.body, confirming.after)} disabled={busy}
+              data-action="staff-yes"
+              style={{ ...S.primary, ...(busy ? S.disabled : null) }}>{t.staffYes}</button>
+          </div>
+        </div>
+      )}
+
+      {canEdit ? (
+        <>
+          <div style={{ ...S.cardHead, marginTop: 18 }}>{t.staffAddHead}</div>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+            placeholder={t.staffEmail} aria-label={t.staffEmail} data-field="staff-email"
+            autoComplete="off" style={{ ...S.input, fontFamily: MONO, width: "100%" }} />
+          <RoleSelects t={t} panel={panelRole} caseRole={caseRole}
+            onPanel={setPanelRole} onCase={setCaseRole} />
+          <p style={S.hint}>{t.staffAddHint}</p>
+          <div style={S.actions}>
+            <button onClick={add} disabled={!ready} data-action="staff-add"
+              style={{ ...S.primary, ...(ready ? null : S.disabled) }}>{t.staffAdd}</button>
+          </div>
+        </>
+      ) : (
+        <p style={S.hint} data-readonly="staff">
+          {data.super_set ? t.staffSuperOnly : t.staffNoSuper}
+        </p>
+      )}
+      {flash && <p style={S.flash} role="status">{flash}</p>}
+    </section>
+  );
+}
 
 function Access({ t, live, offline, reload }) {
   const [domain, setDomain] = useState("");
@@ -7357,6 +7618,12 @@ const S = {
   reviewDetail: { fontSize: 13, color: TEXT },
   reviewActions: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" },
 
+  staffRow: { display: "grid", gap: 8, padding: "10px 12px", borderRadius: 9,
+              border: `1px solid ${LINE}` },
+  staffTop: { display: "flex", alignItems: "flex-start", justifyContent: "space-between",
+              gap: 10, flexWrap: "wrap" },
+  staffWho: { minWidth: 180, flex: 1 },
+  staffForm: { borderTop: `1px solid ${LINE}`, paddingTop: 10 },
   domainRow: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
                padding: "10px 12px", border: `1px solid ${LINE}`, borderRadius: 9 },
   domainName: { flex: 1, minWidth: 160, fontFamily: MONO, fontSize: 14, fontWeight: 500 },

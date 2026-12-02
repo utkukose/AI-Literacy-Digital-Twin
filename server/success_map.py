@@ -43,7 +43,7 @@ FROM app.step_result sr
 JOIN app.case_step cs ON cs.id = sr.case_step_id
 JOIN app.case_registry cr ON cr.id = cs.case_id
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.p_predicted IS NOT NULL
 GROUP BY 1, 2, 3
 """

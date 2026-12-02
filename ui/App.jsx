@@ -663,8 +663,10 @@ export default function App() {
 
   const allowed = NAV.filter((n) => !n.needs || who[n.needs]);
   // A profile never approved: the bar says so on every screen, beside the
-  // avatar that opens the profile.
-  const restricted = Boolean(who.profile?.standing && who.profile.standing !== "approved");
+  // avatar that opens the profile. Administrators and editors are never on
+  // the ranking, so an unapproved profile holds nothing back from them.
+  const restricted = Boolean(!who.staff && who.profile?.standing
+                             && who.profile.standing !== "approved");
   const current = allowed.some((n) => n.key === tab) ? tab : FIRST;
   /* An unlisted screen appears in the bar while it is open, so a person who
      typed its address can see where they are and find their way back. */
@@ -722,7 +724,7 @@ export default function App() {
       </nav>
 
       <ProfileStanding lang={lang} profile={who.profile} hidden={current === "profile"}
-        onOpen={() => go("profile")} onChanged={refreshMe} />
+        staff={Boolean(who.staff)} onOpen={() => go("profile")} onChanged={refreshMe} />
 
       <main style={S.main}>
         {/* Each screen mounts only while selected and loads its own data on

@@ -80,7 +80,7 @@ DAY_COUNTS_SQL = """
 SELECT (sr.answered_at AT TIME ZONE %(tz)s)::date AS day, count(*)
 FROM app.step_result sr
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.answered_at >= (%(since)s::date)::timestamp AT TIME ZONE %(tz)s
   AND sr.answered_at < (%(until)s::date)::timestamp AT TIME ZONE %(tz)s
 GROUP BY 1
@@ -181,7 +181,7 @@ SELECT * FROM (
            (sr.answered_at AT TIME ZONE %(tz)s)::date AS day, sr.theta_after
     FROM app.step_result sr
     JOIN app.attempt a ON a.id = sr.attempt_id
-    JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+    JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
     ORDER BY a.person_id, sr.dimension, (sr.answered_at AT TIME ZONE %(tz)s)::date,
              sr.answered_at DESC, sr.id DESC
 ) path ORDER BY day
@@ -197,7 +197,7 @@ SELECT sr.dimension::text, (sr.answered_at AT TIME ZONE %(tz)s)::date AS day, co
        coalesce(sum((sr.outcome_x >= %(success)s)::int) FILTER (WHERE sr.confidence_c > 0.5), 0)
 FROM app.step_result sr
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.confidence_c IS NOT NULL
 GROUP BY 1, 2 ORDER BY 2
 """
@@ -207,7 +207,7 @@ CONFIDENCE_FIRST_SQL = """
 SELECT sr.dimension::text, min((sr.answered_at AT TIME ZONE %(tz)s)::date) AS day
 FROM app.step_result sr
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.confidence_c IS NOT NULL
 GROUP BY a.person_id, sr.dimension ORDER BY 2
 """
@@ -308,7 +308,7 @@ SELECT cr.case_key, cs.step_key, cs.dimension::text,
        avg((sr.outcome_x < %(success)s)::int)::float8 AS wrong
 FROM app.step_result sr
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 JOIN app.case_step cs ON cs.id = sr.case_step_id
 JOIN app.case_registry cr ON cr.id = a.case_id
 WHERE sr.answered_at > now() - make_interval(days => %(days)s)

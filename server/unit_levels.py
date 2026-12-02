@@ -55,7 +55,7 @@ SELECT p.unit_id, sr.dimension::text, round({_B} * {BIN})::int AS bin,
        count(*) AS n, sum(sr.outcome_x) AS sx
 FROM app.step_result sr
 JOIN app.attempt a ON a.id = sr.attempt_id
-JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
 WHERE sr.p_predicted > 0 AND sr.p_predicted < 1 AND sr.theta_before IS NOT NULL
 GROUP BY 1, 2, 3
 """
@@ -71,7 +71,7 @@ FROM (
            sum(sr.outcome_x - 1 / (1 + exp(-(lv.theta - {_B})))) AS res
     FROM app.step_result sr
     JOIN app.attempt a ON a.id = sr.attempt_id
-    JOIN app.person p ON p.id = a.person_id AND p.status = 'active'
+    JOIN app.person p ON p.id = a.person_id AND p.status = 'active' AND NOT p.staff
     JOIN lv ON lv.unit_id = p.unit_id AND lv.dim = sr.dimension::text
     WHERE sr.p_predicted > 0 AND sr.p_predicted < 1 AND sr.theta_before IS NOT NULL
     GROUP BY 1, 2, 3

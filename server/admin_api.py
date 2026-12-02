@@ -43,6 +43,7 @@ import profiles
 import public_campus
 import scoring
 import service
+import staff
 import storage
 import suspensions
 from api import (CASE_ROOT, CODE_MAX_ATTEMPTS, CODE_TTL, LOCAL_TZ, Principal, _HourlyCount,
@@ -82,6 +83,12 @@ def _admin_role(conn: psycopg.Connection, user: Principal) -> str:
         " WHERE person_id = %s AND revoked_at IS NULL",
         (user.person_id,),
     ).fetchone()
+    if (row is None or row[0] != "yazem_admin") and staff.is_super(conn, user.person_id):
+        # The super administrator is a full administrator even when a command
+        # took the role away, or when they signed in before there was one.
+        staff.ensure_super(conn, user.person_id)
+        conn.commit()
+        return "yazem_admin"
     if row is None:
         raise HTTPException(403, "not an administrator")
     return row[0]
@@ -218,7 +225,8 @@ def list_cases(admin: Admin = Depends(current_admin),
         "SELECT cr.id, cr.case_key, cr.title_tr, cr.type::text, cr.status::text,"
         "       cr.audience::text[], cr.publish_at, cr.close_at,"
         "       (SELECT count(*) FROM app.case_target ct WHERE ct.case_id = cr.id) AS rules,"
-        "       (SELECT count(*) FROM app.attempt a WHERE a.case_id = cr.id) AS attempts,"
+        "       (SELECT count(*) FROM app.attempt a JOIN app.person p ON p.id = a.person_id"
+        "         WHERE a.case_id = cr.id AND NOT p.staff) AS attempts,"
         "       cr.locales::text[]"
         " FROM app.case_registry cr ORDER BY cr.publish_at DESC NULLS LAST, cr.case_key"
     ).fetchall()
@@ -421,13 +429,13 @@ def preview_reach(case_key: str, body: Targeting,
             )
         rows = conn.execute(
             "SELECT p.role::text, count(*) FROM app.person p"
-            " WHERE p.status = 'active' AND app.case_targets_person(%s, p.id)"
+            " WHERE p.status = 'active' AND NOT p.staff AND app.case_targets_person(%s, p.id)"
             " GROUP BY p.role", (case_id,)
         ).fetchall()
         by_unit = conn.execute(
             "SELECT u.name_tr, count(*) FROM app.person p"
             " JOIN app.unit u ON u.id = p.unit_id"
-            " WHERE p.status = 'active' AND app.case_targets_person(%s, p.id)"
+            " WHERE p.status = 'active' AND NOT p.staff AND app.case_targets_person(%s, p.id)"
             " GROUP BY u.name_tr ORDER BY count(*) DESC LIMIT 12", (case_id,)
         ).fetchall()
 
@@ -507,7 +515,8 @@ def reschedule(case_key: str, body: Schedule, admin: Admin = Depends(current_adm
     require_write(admin)
     row = conn.execute(
         "SELECT cr.id, cr.status::text, cr.publish_at, cr.close_at,"
-        "       (SELECT count(*) FROM app.attempt a WHERE a.case_id = cr.id)"
+        "       (SELECT count(*) FROM app.attempt a JOIN app.person p ON p.id = a.person_id"
+        "         WHERE a.case_id = cr.id AND NOT p.staff)"
         " FROM app.case_registry cr WHERE cr.case_key = %s", (case_key,)).fetchone()
     if row is None:
         raise HTTPException(404, "unknown case")
@@ -847,7 +856,7 @@ def visitor_view(admin: Admin = Depends(current_admin),
     state = public_campus.read_switches(conn)
     on_board, seen_outside = conn.execute(
         "SELECT count(*) FILTER (WHERE board_opt_in), count(*) FILTER (WHERE board_public)"
-        " FROM app.person WHERE status = 'active'").fetchone()
+        " FROM app.person WHERE status = 'active' AND NOT staff").fetchone()
     return {"switches": state, "shown": public_campus.shown(state),
             "board_people": on_board, "board_public_people": seen_outside}
 
@@ -1050,9 +1059,12 @@ _FOLD_SQL = "lower(translate({}, 'ÇĞİIÖŞÜçğıöşü', 'cgiiosucgiosu'))"
 
 
 @router.get("/me")
-def admin_me(admin: Admin = Depends(current_admin)) -> dict:
+def admin_me(admin: Admin = Depends(current_admin),
+             conn: psycopg.Connection = Depends(db)) -> dict:
     """What this administrator may do, so the panel offers only that."""
+    chief = staff.is_super(conn, admin.person_id)
     return {"admin_role": admin.admin_role, "person_id": admin.person_id,
+            "is_super": chief, "can_manage_roles": chief,
             "can_write": admin.admin_role in WRITE_ROLES,
             "can_suspend": admin.admin_role in FULL_ROLES,
             "can_manage_access": admin.admin_role in FULL_ROLES,
@@ -1174,7 +1186,7 @@ SELECT p.id, pp.full_name, pp.username::text, p.role::text, p.unit_id, p.status:
        EXISTS (SELECT 1 FROM identity.profile_change c
                 WHERE c.person_id = p.id AND c.state = 'pending'),
        s.starts_at, s.ends_at, s.reason, s.note, p.avatar,
-       pp.given_name, pp.family_name, pp.title, pp.bio, e.email_enc
+       pp.given_name, pp.family_name, pp.title, pp.bio, e.email_enc, p.staff
 """ + _PEOPLE_FROM
 
 
@@ -1212,6 +1224,8 @@ def _person_row(conn: psycopg.Connection, r, locale: str = "tr",
         "avatar": r[13],
         "given_name": r[14], "family_name": r[15], "unit_id": r[4], "bio": r[17],
         "title": title, "title_label": titles.get(title) if title else None,
+        # Administrators, editors and case authors solve test runs only.
+        "staff": r[19],
     }
     if addresses:
         row["email"] = _address(r[18])
@@ -1598,6 +1612,13 @@ def _may_judge(conn: psycopg.Connection, admin: Admin, person_id: int) -> None:
         raise HTTPException(403, say(admin.locale,
                                      "Kendi denemeni başka bir yönetici geçersiz sayabilir.",
                                      "Another administrator has to decide about your own attempt."))
+    row = conn.execute("SELECT staff FROM app.person WHERE id = %s", (person_id,)).fetchone()
+    if row is not None and row[0]:
+        raise HTTPException(409, say(admin.locale,
+                                     "Yöneticilerin, editörlerin ve vaka yazarlarının çözümleri"
+                                     " test çözümüdür, zaten hiçbir yerde sayılmaz.",
+                                     "Administrators', editors' and case authors' solves are"
+                                     " test runs and count nowhere anyway."))
 
 
 def _void(conn: psycopg.Connection, admin: Admin, attempt_id: int, reason: str | None) -> dict:
@@ -1857,12 +1878,14 @@ def interventions(admin: Admin = Depends(current_admin),
     ability = conn.execute(
         "SELECT ts.dimension::text, avg(ts.theta)::float8,"
         "       count(*) FILTER (WHERE ts.attempts > 0)"
-        " FROM app.twin_state ts JOIN app.person p ON p.id = ts.person_id AND p.status = 'active'"
+        " FROM app.twin_state ts JOIN app.person p ON p.id = ts.person_id"
+        "  AND p.status = 'active' AND NOT p.staff"
         " GROUP BY 1").fetchall()
     confidence = conn.execute(
         "SELECT sr.dimension::text, count(DISTINCT a.person_id),"
         "       avg(sr.confidence_c)::float8, avg((sr.outcome_x >= %s)::int)::float8"
         " FROM app.step_result sr JOIN app.attempt a ON a.id = sr.attempt_id"
+        " JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
         " WHERE sr.confidence_c > 0.5 GROUP BY 1",
         (scoring.SUCCESS_THRESHOLD,)).fetchall()
     supply = dict(conn.execute(
@@ -1870,8 +1893,9 @@ def interventions(admin: Admin = Depends(current_admin),
         " JOIN app.case_step cs ON cs.case_id = cr.id"
         " WHERE cr.status = 'live' GROUP BY 1").fetchall())
     waiting = dict(conn.execute(
-        "SELECT dimension::text, count(*) FROM app.review_due"
-        " WHERE due_at <= now() GROUP BY 1").fetchall())
+        "SELECT rd.dimension::text, count(*) FROM app.review_due rd"
+        " JOIN app.person p ON p.id = rd.person_id AND NOT p.staff"
+        " WHERE rd.due_at <= now() GROUP BY 1").fetchall())
 
     cards = []
     known = [(d, theta, n) for d, theta, n in ability if n >= k]
@@ -1942,6 +1966,7 @@ def hint_experiment(admin: Admin = Depends(current_admin),
         "       avg((sr.outcome_x >= %s)::int)::float8, count(*)"
         " FROM app.hint_exposure he"
         " JOIN app.attempt a ON a.id = he.attempt_id"
+        " JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
         " JOIN app.step_result sr ON sr.attempt_id = he.attempt_id"
         "  AND sr.case_step_id = he.case_step_id"
         " GROUP BY he.arm, a.person_id", (scoring.SUCCESS_THRESHOLD,)).fetchall()
@@ -2273,6 +2298,147 @@ def remove_domain(domain: str, admin: Admin = Depends(current_admin),
     conn.execute("DELETE FROM app.email_domain_rule WHERE domain = %s", (d,))
     log(conn, admin, "remove_domain", "app.email_domain_rule", d, None, None)
     conn.commit()
+
+
+# ---------------------------------------------------------------------------
+# The back office: administrators, editors and case authors
+# ---------------------------------------------------------------------------
+#
+# Every administrator sees who works in the panel or writes cases. Only the
+# super administrator (YAZEM_SUPER_ADMIN) gives and takes these roles, and
+# nobody takes the super administrator's own. A role given or taken back here
+# takes effect through migration 032's triggers: someone given a role leaves
+# the ranking and the shared figures and their earlier points go, someone
+# whose roles are all taken back starts afresh without their test runs.
+
+def _staff_rows(conn: psycopg.Connection, admin: Admin) -> list[dict]:
+    chief = staff.super_person(conn)
+    full = admin.admin_role in FULL_ROLES
+    rows = conn.execute(
+        "SELECT p.id, pp.full_name, pp.username::text, au.admin_role::text, au.granted_at,"
+        "       ca.role::text, ca.granted_at, e.email_enc, p.status::text"
+        " FROM app.person p"
+        " LEFT JOIN identity.person_profile pp ON pp.person_id = p.id"
+        " LEFT JOIN identity.person_email e ON e.person_id = p.id"
+        " LEFT JOIN app.admin_user au ON au.person_id = p.id AND au.revoked_at IS NULL"
+        " LEFT JOIN app.case_author ca ON ca.person_id = p.id AND ca.revoked_at IS NULL"
+        " WHERE au.id IS NOT NULL OR ca.person_id IS NOT NULL"
+        " ORDER BY p.id = %s DESC, au.admin_role NULLS LAST, ca.role DESC NULLS LAST,"
+        "          pp.full_name NULLS LAST, p.id",
+        (chief or 0,)).fetchall()
+    return [{
+        "person_id": r[0], "name": r[1], "username": r[2],
+        "panel_role": r[3], "case_role": r[5],
+        "since": min(d for d in (r[4], r[6]) if d is not None),
+        "super": r[0] == chief, "me": r[0] == admin.person_id, "status": r[8],
+        **({"email": _address(r[7])} if full else {}),
+    } for r in rows]
+
+
+@router.get("/staff")
+def staff_list(admin: Admin = Depends(current_admin),
+               conn: psycopg.Connection = Depends(db)) -> dict:
+    """Who works in the panel or writes cases, with their roles. Full
+    administrators also see the addresses."""
+    return {"staff": _staff_rows(conn, admin),
+            "can_edit": staff.is_super(conn, admin.person_id),
+            "super_set": bool(staff.super_address())}
+
+
+class StaffIn(BaseModel):
+    # An address for someone new to the list, the account for someone on it.
+    email: str | None = Field(default=None, max_length=254)
+    person_id: int | None = None
+    # The roles the person is to have, None for none of that kind. Taking both
+    # away takes the person off the list.
+    panel_role: Literal["yazem_admin", "yazem_editor", "viewer"] | None = None
+    case_role: Literal["contributor", "reviewer"] | None = None
+
+
+@router.put("/staff")
+def set_staff(body: StaffIn, admin: Admin = Depends(current_admin),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    """Give a person their roles in the panel and in case writing, or take
+    them back. The super administrator's only."""
+    if not staff.is_super(conn, admin.person_id):
+        raise HTTPException(403, say(admin.locale,
+                                     "Rolleri yalnızca süper yönetici verip kaldırabilir.",
+                                     "Only the super administrator can give and take roles."))
+    if body.person_id is not None:
+        row = conn.execute("SELECT id, status::text, staff FROM app.person WHERE id = %s",
+                           (body.person_id,)).fetchone()
+    else:
+        address = (body.email or "").strip().lower()
+        if "@" not in address:
+            raise HTTPException(400, say(admin.locale, "Kişinin e-posta adresini yaz.",
+                                         "Write the person's e-mail address."))
+        row = conn.execute(
+            "SELECT p.id, p.status::text, p.staff FROM app.person p"
+            " JOIN identity.person_email e ON e.person_id = p.id WHERE e.email_hash = %s",
+            (email_hash(address),)).fetchone()
+    if row is None:
+        raise HTTPException(404, say(
+            admin.locale,
+            "Bu adresle açılmış bir hesap yok. Kişi önce platforma bir kez giriş yapmalı.",
+            "No account has been opened with this address. The person has to sign in to"
+            " the platform once first."))
+    person_id, status, was_staff = row
+    if status == "closed":
+        raise HTTPException(409, say(admin.locale, "Bu hesap kapatılmış.",
+                                     "This account is closed."))
+    if staff.is_super(conn, person_id) and body.panel_role != "yazem_admin":
+        raise HTTPException(409, say(admin.locale,
+                                     "Süper yöneticinin tam yönetici rolü kaldırılamaz.",
+                                     "The super administrator's full administrator role cannot"
+                                     " be taken away."))
+
+    def roles() -> dict:
+        r = conn.execute(
+            "SELECT (SELECT admin_role::text FROM app.admin_user"
+            "         WHERE person_id = %(p)s AND revoked_at IS NULL),"
+            "       (SELECT role::text FROM app.case_author"
+            "         WHERE person_id = %(p)s AND revoked_at IS NULL)",
+            {"p": person_id}).fetchone()
+        return {"panel_role": r[0], "case_role": r[1]}
+
+    before = roles()
+    runs = conn.execute("SELECT count(*) FROM app.attempt WHERE person_id = %s",
+                        (person_id,)).fetchone()[0]
+    # Roles are given before any is taken back, so that someone who only
+    # changes roles is staff throughout and keeps their test runs.
+    if body.panel_role:
+        conn.execute(
+            "INSERT INTO app.admin_user AS au (person_id, admin_role) VALUES (%s, %s)"
+            " ON CONFLICT (person_id) DO UPDATE"
+            "   SET admin_role = EXCLUDED.admin_role, revoked_at = NULL, granted_at = now()"
+            " WHERE au.revoked_at IS NOT NULL OR au.admin_role <> EXCLUDED.admin_role",
+            (person_id, body.panel_role))
+    if body.case_role:
+        conn.execute(
+            "INSERT INTO app.case_author AS ca (person_id, role, granted_by) VALUES (%s, %s, %s)"
+            " ON CONFLICT (person_id) DO UPDATE"
+            "   SET role = EXCLUDED.role, revoked_at = NULL, granted_at = now(),"
+            "       granted_by = EXCLUDED.granted_by"
+            " WHERE ca.revoked_at IS NOT NULL OR ca.role <> EXCLUDED.role",
+            (person_id, body.case_role, admin_user_id(conn, admin)))
+    if not body.panel_role:
+        conn.execute("UPDATE app.admin_user SET revoked_at = now()"
+                     " WHERE person_id = %s AND revoked_at IS NULL", (person_id,))
+    if not body.case_role:
+        conn.execute("UPDATE app.case_author SET revoked_at = now()"
+                     " WHERE person_id = %s AND revoked_at IS NULL", (person_id,))
+    after = roles()
+    now_staff = conn.execute("SELECT staff FROM app.person WHERE id = %s",
+                             (person_id,)).fetchone()[0]
+    if after != before:
+        log(conn, admin, "set_staff_roles", "app.person", str(person_id), before,
+            {**after, "test_runs_deleted": runs if was_staff and not now_staff else 0})
+    conn.commit()
+    return {"person_id": person_id, "changed": after != before,
+            # Someone who became staff keeps their attempts as test runs;
+            # someone who stopped being staff loses them.
+            "joined": now_staff and not was_staff, "left": was_staff and not now_staff,
+            "runs": runs, "staff": _staff_rows(conn, admin)}
 
 
 # ---------------------------------------------------------------------------
@@ -2613,8 +2779,10 @@ class GrantIn(BaseModel):
 
 AWARD_COLUMNS = ("a.id, a.code, a.category, a.name_tr, a.name_en, a.what_tr, a.what_en, a.rule,"
                  " a.built_in, a.active, a.position, a.image_sha256, a.created_at, a.updated_at,"
-                 " (SELECT count(*) FROM app.person_award pa WHERE pa.award_id = a.id),"
-                 " (SELECT count(*) FROM app.person_award pa"
+                 " (SELECT count(*) FROM app.person_award pa JOIN app.person hp"
+                 "   ON hp.id = pa.person_id AND NOT hp.staff WHERE pa.award_id = a.id),"
+                 " (SELECT count(*) FROM app.person_award pa JOIN app.person hp"
+                 "   ON hp.id = pa.person_id AND NOT hp.staff"
                  "   WHERE pa.award_id = a.id AND pa.granted_by IS NOT NULL)")
 
 
@@ -2816,14 +2984,15 @@ def award_holders(award_id: int, admin: Admin = Depends(current_admin),
         "SELECT pa.person_id, pp.username::text,"
         "       nullif(concat_ws(' ', pp.given_name, pp.family_name), ''), p.avatar,"
         "       p.role::text, pa.earned_at, pa.granted_by IS NOT NULL, cr.case_key"
-        " FROM app.person_award pa JOIN app.person p ON p.id = pa.person_id"
+        " FROM app.person_award pa JOIN app.person p ON p.id = pa.person_id AND NOT p.staff"
         " LEFT JOIN identity.person_profile pp ON pp.person_id = p.id"
         " LEFT JOIN app.attempt a ON a.id = pa.attempt_id"
         " LEFT JOIN app.case_registry cr ON cr.id = a.case_id"
         " WHERE pa.award_id = %s ORDER BY pa.earned_at DESC, pa.person_id LIMIT 200",
         (award_id,)).fetchall()
-    total = conn.execute("SELECT count(*) FROM app.person_award WHERE award_id = %s",
-                         (award_id,)).fetchone()[0]
+    total = conn.execute("SELECT count(*) FROM app.person_award pa"
+                         " JOIN app.person p ON p.id = pa.person_id AND NOT p.staff"
+                         " WHERE pa.award_id = %s", (award_id,)).fetchone()[0]
     return {"total": total, "holders": [
         {"person_id": r[0], "username": r[1], "name": r[2], "avatar": r[3], "role": r[4],
          "earned_at": r[5].isoformat(), "by_hand": r[6], "case_key": r[7]} for r in rows]}
@@ -2851,10 +3020,17 @@ def grant_award(award_id: int, body: GrantIn, admin: Admin = Depends(current_adm
     if not award["active"]:
         raise HTTPException(409, say(admin.locale, "Kapalı bir işaret ya da madalya verilemez.",
                                      "A mark or medal that is switched off cannot be given."))
-    if not conn.execute("SELECT 1 FROM app.person WHERE id = %s AND status <> 'closed'",
-                        (body.person_id,)).fetchone():
+    held = conn.execute("SELECT staff FROM app.person WHERE id = %s AND status <> 'closed'",
+                        (body.person_id,)).fetchone()
+    if held is None:
         raise HTTPException(404, say(admin.locale, "Böyle bir kişi yok.",
                                      "There is no such person."))
+    if held[0]:
+        raise HTTPException(409, say(admin.locale,
+                                     "Yöneticiler, editörler ve vaka yazarları işaret ya da"
+                                     " madalya almaz.",
+                                     "Administrators, editors and case authors do not receive"
+                                     " marks or medals."))
     added = conn.execute(
         "INSERT INTO app.person_award (person_id, award_id, granted_by)"
         " VALUES (%s, %s, %s) ON CONFLICT DO NOTHING RETURNING earned_at",
@@ -2918,7 +3094,7 @@ def participation(case_key: str | None = None,
                 "       count(DISTINCT p.id) AS eligible,"
                 "       count(DISTINCT a.person_id) AS finished"
                 " FROM app.unit u"
-                " JOIN app.person p ON p.unit_id = u.id AND p.status = 'active'"
+                " JOIN app.person p ON p.unit_id = u.id AND p.status = 'active' AND NOT p.staff"
                 " LEFT JOIN app.attempt a ON a.person_id = p.id AND a.finished_at IS NOT NULL"
                 " WHERE u.valid_to IS NULL"
                 " GROUP BY u.id, u.name_tr"
@@ -2931,7 +3107,7 @@ def participation(case_key: str | None = None,
         cur.execute(
             "SELECT count(*) AS n FROM ("
             "  SELECT u.id FROM app.unit u"
-            "  JOIN app.person p ON p.unit_id = u.id AND p.status = 'active'"
+            "  JOIN app.person p ON p.unit_id = u.id AND p.status = 'active' AND NOT p.staff"
             "  WHERE u.valid_to IS NULL GROUP BY u.id HAVING count(*) < 10) s"
         )
         held = cur.fetchone()["n"]
@@ -2955,7 +3131,7 @@ def dimensions(admin: Admin = Depends(current_admin),
         "SELECT ts.dimension::text, round(avg(ts.theta)::numeric, 2),"
         "       count(*) FILTER (WHERE ts.attempts > 0)"
         " FROM app.twin_state ts"
-        " JOIN app.person p ON p.id = ts.person_id AND p.status = 'active'"
+        " JOIN app.person p ON p.id = ts.person_id AND p.status = 'active' AND NOT p.staff"
         " GROUP BY ts.dimension ORDER BY avg(ts.theta)"
     ).fetchall()
     return [{"dimension": r[0], "theta_mean": float(r[1]), "people": r[2]} for r in rows]

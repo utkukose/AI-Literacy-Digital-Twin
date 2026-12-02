@@ -209,6 +209,23 @@ const T = {
     voidedBody: "Yönetim {date} tarihinde bu denemeyi geçersiz saydı. Denemenin puanı ve ikizine etkisi geri alındı, vaka yeniden çözülemez.",
     voidedReason: "Gerekçe",
 
+    // Administrators, editors and case authors solve test runs
+    roleNames: { super: "Süper yönetici", admin: "Yönetici", editor: "Editör",
+                 viewer: "İzleyici", reviewer: "Gözden geçiren", author: "Vaka yazarı" },
+    roleCap: "Puan yerine rolün",
+    roleLede: "Test çözümlerin ikiz oluşturmadığı için ikizin boş kalır.",
+    testModeHead: "Test modu",
+    testModeNote: "Yönetici, editör ya da vaka yazarı olduğun için çözdüğün vakalar test çözümüdür. Puan, ikiz, işaret ya da madalya oluşturmaz, sıralamada ve platformun ortak rakamlarında yer almaz.",
+    testIntro: "Test çözümü: Bu vakadaki cevapların hiçbir yerde sayılmaz.",
+    testWorth: "{p} puan değerinde",
+    testBox: "Test çözümü: Bu cevap puanına, ikizine ve platformun rakamlarına katılmadı.",
+    testEndHead: "Test çözümü bitti",
+    testDoneHead: "Bu vakayı test olarak çözdün",
+    testEndBody: "Bu çözüm hiçbir yerde sayılmadı. Aynı cevaplarla gerçek bir çözüm {p} puan kazandırırdı.",
+    testEndAgain: "Vakayı yeniden denemek için testi baştan başlatabilirsin. Önceki test çözümün silinir.",
+    testReset: "Testi baştan başlat",
+    testResetFailed: "Test baştan başlatılamadı. Biraz sonra yeniden dene.",
+
     // Correct answers
     answersHead: "Doğru cevaplar",
     answersAgain: "Doğru cevapları yeniden göster",
@@ -299,7 +316,7 @@ const T = {
     bioLabel: "Kısa biyografi",
     bioHint: "Kendini birkaç sözcükle anlat. Bağlantı, e-posta adresi ve telefon numarası eklenemez.",
     boardLabel: "Sıralamada görün",
-    boardExcluded: "Vaka yazarları ve yöneticiler cevap anahtarlarını görebildiği için sıralamada yer almaz.",
+    boardExcluded: "Vaka yazarları, editörler ve yöneticiler cevap anahtarlarını görebildiği için sıralamada yer almaz.",
     boardHelp: "Açarsan kullanıcı adın, avatarın, rolün, birimin, biyografin, seviyen, alan seviyelerin, nadir işaretlerin, madalyaların, puanın ve sıran sıralama sayfasında görünür. Adın ve soyadın, aşağıdaki seçeneği ayrıca açmadıkça görünmez. İstediğin zaman kapatabilirsin.",
     boardNameLabel: "Adım ve soyadım da görünsün",
     boardNameHelp: "Açarsan sıralamada ve yarışmaların kişi listesinde kullanıcı adının yanında adın ve soyadın da görünür, unvanın varsa onunla birlikte. Platform dışından bakanların da seni görmesine izin verdiysen onlar da adını görür. İstediğin zaman kapatabilirsin.",
@@ -534,6 +551,23 @@ const T = {
     voidedBody: "The administrators set this attempt aside on {date}. Its points and its effect on your twin were taken back, and the case cannot be solved again.",
     voidedReason: "Reason",
 
+    // Administrators, editors and case authors solve test runs
+    roleNames: { super: "Super administrator", admin: "Administrator", editor: "Editor",
+                 viewer: "Viewer", reviewer: "Reviewer", author: "Case author" },
+    roleCap: "Your role, in place of points",
+    roleLede: "Your test runs build no twin, so your twin stays empty.",
+    testModeHead: "Test mode",
+    testModeNote: "As an administrator, editor or case author, the cases you solve are test runs. They build no points, twin, marks or medals and stay off the ranking and the platform's shared figures.",
+    testIntro: "Test run: your answers in this case count nowhere.",
+    testWorth: "worth {p} points",
+    testBox: "Test run: this answer did not count toward your points, your twin or the platform's figures.",
+    testEndHead: "Test run finished",
+    testDoneHead: "You solved this case as a test",
+    testEndBody: "This solve counted nowhere. A real solve with the same answers would have earned {p} points.",
+    testEndAgain: "To try the case again, start the test over. Your previous test run is deleted.",
+    testReset: "Start the test over",
+    testResetFailed: "The test could not be started over. Try again in a moment.",
+
     answersHead: "Correct answers",
     answersAgain: "Show the correct answers again",
     answersPending: "The correct answers are revealed once enough people have finished this case. Your case list will then say “answers revealed”.",
@@ -623,7 +657,7 @@ const T = {
     bioLabel: "Short bio",
     bioHint: "A few words about yourself. Links, e-mail addresses and phone numbers are not allowed.",
     boardLabel: "Show me on the ranking",
-    boardExcluded: "Case authors and administrators can read the answer keys, so they are not on the ranking.",
+    boardExcluded: "Case authors, editors and administrators can read the answer keys, so they are not on the ranking.",
     boardHelp: "If you switch this on, your username, avatar, role, unit, bio, level, area levels, rare marks, medals, points and rank appear on the ranking page. Your name does not, unless you also switch on the option below. You can switch it off at any time.",
     boardNameLabel: "Show my name too",
     boardNameHelp: "If you switch this on, your name appears beside your username on the ranking and on contest lists, with your title if you have one. If you also let visitors see you, they see your name too. You can switch it off at any time.",
@@ -946,6 +980,9 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
   const [book, setBook] = useState(null);             // marks and medals, and the person's own
   const [newsState, setNewsState] = useState(() => newsMarks());
   const [face, setFace] = useState(null);             // { code, label }, for the rose
+  // Administrators, editors and case authors: their role, shown where the
+  // points would be, since what they solve is a test run.
+  const [role, setRole] = useState(null);
   // An announcement marked read in the window it opened on arrival.
   useEffect(() => {
     const changed = () => setNewsState(newsMarks());
@@ -967,6 +1004,7 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
     setServerCal(mine?.calibration ?? null);
     setCasesDone(mine?.cases_completed ?? 0);
     setLimits(mine?.limits ?? null);
+    setRole(mine?.staff ?? null);
     const pr = mine?.profile;
     if (pr) {
       setFace({ code: pr.avatar ?? null,
@@ -1074,6 +1112,8 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
   /* One graded step, applied to what this screen shows. The figures are the
      server's; the client does not recompute them. */
   const onResult = (r, confidence, context) => {
+    // A test run changes nothing this screen shows.
+    if (r.test) return;
     const dim = r.twin?.dimension;
     if (dim) {
       setTwin((tw) => ({ ...tw,
@@ -1160,12 +1200,12 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
           onStart={section === "twin" ? (c) => { window.location.hash = `vaka/${c.key}`; } : start}
           findInArea={findInArea}
           limits={limits} myReports={myReports}
-          notices={notices} newsState={newsState}
+          notices={notices} newsState={newsState} role={role}
           onNews={(id, how) => setNewsState(markNews(id, how))} />
       ) : (
         <CaseRunner t={t} lang={lang} caseDef={view.case} twin={twin} history={history}
           offline={offline || isMock()} onResult={onResult}
-          before={view.before} progression={progression}
+          before={view.before} progression={progression} role={role}
           onExit={goHome} />
       )}
     </div>
@@ -1349,7 +1389,7 @@ function summaryOf(c, openCases) {
 
 function Home({ t, lang, setLang, twin, history, points, calib, offline, progression, book,
                openCases, listFailed, suggested, embedded, fresh, onStart, findInArea,
-               limits, myReports, notices, newsState, onNews, section }) {
+               limits, myReports, notices, newsState, onNews, section, role }) {
   // A new case may begin; a started one can always be reopened.
   const canStart = !limits || !limits.enabled || limits.exempt || limits.can_start;
   const list = useMemo(() => (openCases ?? (offline ? CASES : [])).map(caseSummary),
@@ -1392,6 +1432,7 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
             <p style={S.lede}>{t.casesLede}</p>
           </div>
         </header>
+        {role && <TestMode t={t} role={role} />}
         <div className="tw-first" data-panel="first">{toStart}{caseList}</div>
         <MyReports t={t} lang={lang} list={myReports} />
         {notes}
@@ -1416,17 +1457,19 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
         <div>
           <h1 style={S.h1}>{t.twin}</h1>
           <p style={S.lede}>
-            {total ? fill(plural(t, "summaryAnswers", total), { n: total }) : t.roseNew}
+            {role ? t.roleLede
+              : total ? fill(plural(t, "summaryAnswers", total), { n: total }) : t.roseNew}
           </p>
-          {/* Someone who has not answered yet is shown the way to a first case. */}
-          {!total && section === "twin" && (
+          {/* Someone who has not answered yet is shown the way to a first case.
+              Administrators and editors, whose twin stays empty, are not. */}
+          {!total && !role && section === "twin" && (
             <button type="button" style={S.toCases} data-action="to-cases"
               onClick={() => { window.scrollTo(0, 0); window.location.hash = "vakalar"; }}>
               {t.toCases}
             </button>
           )}
-          {!total && section === "twin" && <Training t={t} />}
-          {!total && section === "twin" && (
+          {!total && !role && section === "twin" && <Training t={t} />}
+          {!total && !role && section === "twin" && (
             <p style={S.guideLine}>
               {t.guideFirst}{" "}
               <a href="#hakkinda/rehber" style={S.aboutLink} data-action="guide-first">
@@ -1437,7 +1480,9 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
         {!embedded && <LangSwitch lang={lang} setLang={setLang} />}
       </header>
 
-      <LevelCard t={t} lang={lang} progression={progression} book={book} />
+      {/* Test runs reach no level, so the role stands where the level would. */}
+      {role ? <TestMode t={t} role={role} />
+        : <LevelCard t={t} lang={lang} progression={progression} book={book} />}
 
       <section className="tw-hero" style={S.hero}>
         <div className="tw-rose-col">
@@ -1463,7 +1508,7 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
               onStart={onStart} findInArea={findInArea} />
           ) : (
             <Summary t={t} lang={lang} model={model} total={total}
-              points={points} calib={calib} />
+              points={points} calib={calib} role={role} />
           )}
           {!narrow && withCases && toStart}
           <AreaList t={t} lang={lang} model={model} selected={selected}
@@ -1691,8 +1736,21 @@ function Glyph({ dim, size = 18, colour }) {
   );
 }
 
+/* For administrators, editors and case authors: what they solve is a test
+   run, and why. */
+function TestMode({ t, role }) {
+  return (
+    <section style={S.testMode} data-test-mode={role} role="note">
+      <div style={S.testModeHead}>
+        {t.testModeHead} · {t.roleNames[role] ?? role}
+      </div>
+      <p style={S.testModeText}>{t.testModeNote}</p>
+    </section>
+  );
+}
+
 /* When nothing is selected: where the person stands, in two lines and two figures. */
-function Summary({ t, lang, model, total, points, calib }) {
+function Summary({ t, lang, model, total, points, calib, role }) {
   const known = DIMS.filter((d) => model[d].n > 0);
   const strongest = known.length
     ? known.reduce((a, b) => (model[b].p > model[a].p ? b : a)) : null;
@@ -1727,10 +1785,17 @@ function Summary({ t, lang, model, total, points, calib }) {
         </div>
       </dl>
       <div style={S.figures}>
-        <div>
-          <div style={S.figure}>{Math.round(points)}</div>
-          <div style={S.figureCap}>{t.points}</div>
-        </div>
+        {role ? (
+          <div data-role={role}>
+            <div style={{ ...S.figure, ...S.roleFigure }}>{t.roleNames[role] ?? role}</div>
+            <div style={S.figureCap}>{t.roleCap}</div>
+          </div>
+        ) : (
+          <div>
+            <div style={S.figure}>{Math.round(points)}</div>
+            <div style={S.figureCap}>{t.points}</div>
+          </div>
+        )}
         <div>
           <div style={{ ...S.figure, color: calib == null ? MUTED
                         : calib < 0.12 ? GOOD : calib < 0.22 ? WARN : ACCENT }}>
@@ -3233,7 +3298,7 @@ function ProfileStatus({ t, profile, onWithdraw, busy }) {
    answers count all the same. A decision on an approved profile is told once:
    an approval, a change turned down or an administrator's edit, with the
    reason. Opening the profile screen counts as being told. */
-export function ProfileStanding({ lang = "tr", profile, hidden, onOpen, onChanged }) {
+export function ProfileStanding({ lang = "tr", profile, hidden, staff, onOpen, onChanged }) {
   const t = T[lang] ?? T.tr;
   const [busy, setBusy] = useState(false);
   const d = profile?.decision ?? null;
@@ -3256,6 +3321,9 @@ export function ProfileStanding({ lang = "tr", profile, hidden, onOpen, onChange
   );
 
   if (standing !== "approved") {
+    // What an unapproved profile holds back is the ranking, which
+    // administrators and editors are never on.
+    if (staff) return null;
     return (
       <div style={{ ...S.standing, ...(standing === "rejected" ? S.standingBad : S.standingWarn) }}
         data-profile-notice={standing} role="status">
@@ -4113,6 +4181,8 @@ function serverRunner(caseKey) {
     submit: (stepKey, submission, confidence) =>
       cases.submit(attemptId, stepKey, submission, confidence),
     files: async () => (await files.forCase(caseKey))?.files ?? [],
+    // A test run of an administrator's or editor's, deleted to solve it again.
+    reset: () => cases.testReset(caseKey),
   };
 }
 
@@ -4377,7 +4447,7 @@ function answerReady(step, a) {
 }
 
 function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before, progression,
-                     onExit, contest, onAgain }) {
+                     onExit, contest, onAgain, role }) {
   const twinRef = useRef(twin);
   twinRef.current = twin;
   const langRef = useRef(lang);
@@ -4410,6 +4480,9 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
   const [error, setError] = useState(null);
   const [seen, setSeen] = useState([]);              // step keys shown so far
   const [reporting, setReporting] = useState(false);
+  // An administrator's or editor's solve, which counts nowhere: the server
+  // says so with every answer.
+  const [testRun, setTestRun] = useState(Boolean(role) && !contest);
   /* A case can come in two languages. It is one case either way: a new
      attempt opens in the version chosen here, one already begun keeps its
      language, and solving either version solves the case. */
@@ -4452,6 +4525,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
   const open = async () => {
     const r = await runner.start(version);
     if (r.locale) setVersion(r.locale);
+    if (!contest) setTestRun(Boolean(r.test));
     await refreshFiles();
     if (r.finished) { setDebrief(r.debrief); setFresh(false); setPhase("end"); }
     else show(r);
@@ -4490,6 +4564,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
       const r = await runner.submit(step.step_key, submission, conf);
       if (r.path_complete === false) { setStep(r.step); return; }
       onResult(r, conf, { key: caseDef.key, step: step.step_key, title: caseTitle });
+      if (!contest && r.test !== undefined) setTestRun(Boolean(r.test));
       setResult(r);
       if (r.reveal) setSawAnswers(true);
       setEarned((p) => p + (r.points ?? 0));
@@ -4515,6 +4590,21 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
     const next = [...path, option];
     setPath(next);
     send({ option_ids: next.map((o) => o.id) }, null, () => setPath(prev));
+  };
+
+  /* A test run is deleted and the case starts again from its first step. */
+  const restart = async () => {
+    setBusy(true); setError(null);
+    try {
+      await runner.reset();
+      setEarned(0); setSawAnswers(false); setDebrief(null); setResult(null);
+      setSeen([]); setFresh(false);
+      await open();
+    } catch {
+      setError(t.testResetFailed);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const advance = () => {
@@ -4609,6 +4699,9 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
                        { l: t.langNames[version] ?? version })}
             </p>
           )}
+          {testRun && !voided && (
+            <p style={S.testIntro} data-test-intro>{t.testIntro}</p>
+          )}
           <h2 style={S.h2} lang={caseLang}>{caseTitle}</h2>
           <Prose text={caseContext} />
           <Files t={t} lang={lang} files={fileList(-1, false)}
@@ -4687,6 +4780,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
 
       {phase === "feedback" && step && result && (
         <Feedback t={t} lang={lang} step={step} result={result} twin={twin} contest={contest}
+          test={testRun}
           history={history} answer={answer} path={path} shownDigest={shownDigest}
           confidence={step.confidence ? confidence : null}
           last={!result.step}
@@ -4701,7 +4795,10 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
 
       {phase === "end" && !contest && (
         <>
-          {fresh && (
+          {testRun ? (
+            <TestEnding t={t} lang={lang} fresh={fresh} earned={earned} busy={busy}
+              error={error} onReset={runner.reset ? restart : null} />
+          ) : fresh && (
             <Ending t={t} lang={lang} before={before} progression={progression}
               earned={earned} awards={result?.awards ?? []} />
           )}
@@ -4732,6 +4829,25 @@ function confidenceNudge(history, dimension, confidence) {
   const c = mean(scored.map((h) => h.confidence));
   const hit = mean(scored.map((h) => (h.outcome >= SUCCESS_THRESHOLD ? 1 : 0)));
   return c - hit > NUDGE_GAP ? { n: scored.length, confidence: c, hit } : null;
+}
+
+/* The end of a test run: what a real solve would have earned, and the way to
+   solve the case again. */
+function TestEnding({ t, lang, fresh, earned, busy, error, onReset }) {
+  return (
+    <section style={{ ...S.card, ...S.testEnd }} data-screen="test-ending">
+      <div style={S.testEndHead}>{fresh ? t.testEndHead : t.testDoneHead}</div>
+      {fresh && <p style={S.testEndLine}>{fill(t.testEndBody, { p: num1(earned, lang) })}</p>}
+      {onReset && <p style={S.testEndLine}>{t.testEndAgain}</p>}
+      {error && <div style={S.errorBox} role="alert">{error}</div>}
+      {onReset && (
+        <button onClick={onReset} disabled={busy} data-action="test-reset"
+          style={{ ...S.skipButton, marginTop: 14 }}>
+          {busy ? t.sending : t.testReset}
+        </button>
+      )}
+    </section>
+  );
 }
 
 /* The end of a case: what was earned, what moved, and a level, an area level,
@@ -5440,7 +5556,7 @@ function SealBox({ t, lang, seal, shownDigest, confidence, outcome }) {
 }
 
 function Feedback({ t, lang, step, result, twin, history, answer, path, last, files: list,
-                    shownDigest, confidence, onNext, contest }) {
+                    shownDigest, confidence, onNext, contest, test }) {
   const verdict = result.verdict ?? verdictOf(result.outcome);
   const colour = VERDICT_INK[verdict];
   const gained = result.points ?? 0;
@@ -5458,7 +5574,11 @@ function Feedback({ t, lang, step, result, twin, history, answer, path, last, fi
     <section style={S.card} data-screen="feedback">
       <div data-verdict={verdict} style={{ ...S.verdict, color: colour, borderColor: colour }}>
         {t[verdict]}
-        {!contest && (
+        {test ? (
+          <span style={{ ...S.delta, color: MUTED }} data-test-worth>
+            {fill(t.testWorth, { p: num1(gained, lang) })}
+          </span>
+        ) : !contest && (
           <span style={{ ...S.delta, color: gained >= 0 ? GOOD : ACCENT }}>
             {gained >= 0 ? "+" : ""}{num1(gained, lang)} {t.earned}
           </span>
@@ -5491,7 +5611,9 @@ function Feedback({ t, lang, step, result, twin, history, answer, path, last, fi
           confidence={confidence} outcome={result.outcome} />
       )}
 
-      {!contest && (
+      {test && <p style={S.testBox} data-test-box>{t.testBox}</p>}
+
+      {!contest && !test && (
       <div style={S.twinBox}>
         <div style={S.twinCap}>{t.twinMoved}</div>
         <div className="rose-mini">
@@ -6335,6 +6457,21 @@ const S = {
   figure: { fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", fontStretch: "110%",
             lineHeight: 1.1 },
   figureCap: { fontSize: 12.5, color: MUTED, marginTop: 3 },
+  roleFigure: { fontSize: 19, letterSpacing: "-.01em", lineHeight: 1.25, paddingTop: 5 },
+  testMode: { background: "var(--soft)", border: `1px solid ${LINE}`,
+              borderLeft: `4px solid ${MUTED}`, borderRadius: 12, padding: "12px 14px",
+              margin: "0 0 16px" },
+  testModeHead: { fontSize: 14.5, fontWeight: 700 },
+  testModeText: { ...SMALL, color: TEXT, margin: "4px 0 0" },
+  testIntro: { ...SMALL, color: TEXT, background: "var(--soft)", border: `1px solid ${LINE}`,
+               borderLeft: `4px solid ${MUTED}`, borderRadius: 10, padding: "9px 12px",
+               margin: "0 0 12px" },
+  testBox: { ...SMALL, color: TEXT, background: "var(--soft)", border: `1px solid ${LINE}`,
+             borderLeft: `4px solid ${MUTED}`, borderRadius: 10, padding: "9px 12px",
+             margin: "16px 0 0" },
+  testEnd: { borderLeft: `4px solid ${MUTED}` },
+  testEndHead: { fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" },
+  testEndLine: { fontSize: 14, lineHeight: 1.55, color: TEXT, margin: "8px 0 0" },
 
   detail: { display: "grid", gap: 0 },
   detailHead: { display: "flex", alignItems: "center", gap: 10, marginBottom: 6 },

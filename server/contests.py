@@ -229,6 +229,7 @@ def _people(conn: psycopg.Connection, contest: dict) -> list[dict]:
         "  SELECT a.person_id, a.case_id, max(a.points) AS points,"
         "         bool_or(a.score >= %(ok)s) AS solved, max(a.finished_at) AS last_at"
         "  FROM app.contest_attempt a"
+        "  JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
         "  WHERE a.contest_id = %(id)s AND a.finished_at IS NOT NULL"
         "    AND a.finished_at <= %(ends)s"
         "  GROUP BY a.person_id, a.case_id)"
@@ -256,7 +257,7 @@ def team_sizes(conn: psycopg.Connection, contest: dict) -> dict[int, int]:
         " JOIN app.unit u ON u.id = p.unit_id"
         " JOIN app.unit t ON u.path <@ t.path"
         "  AND nlevel(t.path) = least(%(depth)s, nlevel(u.path))"
-        " WHERE p.status = 'active' AND p.role::text = ANY(%(roles)s)"
+        " WHERE p.status = 'active' AND NOT p.staff AND p.role::text = ANY(%(roles)s)"
         "   AND (cardinality(%(units)s::bigint[]) = 0 OR EXISTS ("
         "        SELECT 1 FROM app.unit s WHERE s.id = ANY(%(units)s::bigint[])"
         "           AND u.path <@ s.path))"
@@ -281,14 +282,16 @@ def teams(conn: psycopg.Connection, contest: dict, locale: str = "tr") -> list[d
     for team, at in conn.execute(
             "SELECT a.team_unit_id, min(a.finished_at)"
             " FROM app.contest_attempt a"
+            " JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
             " WHERE a.contest_id = %s AND a.finished_at IS NOT NULL"
             "   AND a.finished_at <= %s AND a.score >= %s AND a.team_unit_id IS NOT NULL"
             " GROUP BY a.team_unit_id, a.person_id, a.case_id",
             (contest["id"], contest["ends_at"], SUCCESS)).fetchall():
         solves.setdefault(team, []).append(at)
     people = dict(conn.execute(
-        "SELECT team_unit_id, count(*) FROM app.contest_member"
-        " WHERE contest_id = %s AND team_unit_id IS NOT NULL GROUP BY 1",
+        "SELECT m.team_unit_id, count(*) FROM app.contest_member m"
+        " JOIN app.person p ON p.id = m.person_id AND NOT p.staff"
+        " WHERE m.contest_id = %s AND m.team_unit_id IS NOT NULL GROUP BY 1",
         (contest["id"],)).fetchall())
     ids = set(sizes) | set(solves) | set(people)
     if not ids:
@@ -337,13 +340,15 @@ def award_code(contest_id: int) -> str:
 
 
 def _grant(conn: psycopg.Connection, contest: dict, person_ids) -> list[int]:
-    """Record the contest's badge for these people. Returns who received it now."""
+    """Record the contest's badge for these people. Returns who received it now.
+    Administrators and editors, whose tries are test runs, receive nothing."""
     people = sorted({int(p) for p in person_ids})
     if not contest.get("award_id") or not people:
         return []
     return [r[0] for r in conn.execute(
         "INSERT INTO app.person_award (person_id, award_id)"
         " SELECT p, %s FROM unnest(%s::bigint[]) AS p"
+        " WHERE NOT EXISTS (SELECT 1 FROM app.person s WHERE s.id = p AND s.staff)"
         " ON CONFLICT DO NOTHING RETURNING person_id",
         (contest["award_id"], people)).fetchall()]
 
@@ -370,9 +375,10 @@ def after_finish(conn: psycopg.Connection, contest: dict, person_id: int,
 
 def _team_solvers(conn: psycopg.Connection, contest: dict, team: int) -> list[int]:
     return [r[0] for r in conn.execute(
-        "SELECT DISTINCT person_id FROM app.contest_attempt"
-        " WHERE contest_id = %s AND team_unit_id = %s AND finished_at IS NOT NULL"
-        "   AND finished_at <= %s AND score >= %s",
+        "SELECT DISTINCT a.person_id FROM app.contest_attempt a"
+        " JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+        " WHERE a.contest_id = %s AND a.team_unit_id = %s AND a.finished_at IS NOT NULL"
+        "   AND a.finished_at <= %s AND a.score >= %s",
         (contest["id"], team, contest["ends_at"], SUCCESS)).fetchall()]
 
 

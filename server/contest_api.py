@@ -679,8 +679,10 @@ def _fields(conn: psycopg.Connection, admin: Admin, body: ContestIn) -> dict:
 
 
 def _tried(conn: psycopg.Connection, contest_id: int) -> bool:
-    return conn.execute("SELECT EXISTS (SELECT 1 FROM app.contest_attempt"
-                        " WHERE contest_id = %s)", (contest_id,)).fetchone()[0]
+    # Test runs by administrators and editors do not hold a contest's cases.
+    return conn.execute("SELECT EXISTS (SELECT 1 FROM app.contest_attempt a"
+                        " JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+                        " WHERE a.contest_id = %s)", (contest_id,)).fetchone()[0]
 
 
 def _badge(conn: psycopg.Connection, admin: Admin, contest_id: int, badge: BadgeIn | None,
@@ -735,7 +737,7 @@ def _reach(conn: psycopg.Connection, roles: list[str], unit_ids: list[int], mode
     """How many people a contest with these settings is open to now."""
     return conn.execute(
         "SELECT count(*) FROM app.person p LEFT JOIN app.unit u ON u.id = p.unit_id"
-        " WHERE p.status = 'active' AND p.role::text = ANY(%(roles)s)"
+        " WHERE p.status = 'active' AND NOT p.staff AND p.role::text = ANY(%(roles)s)"
         "   AND (%(mode)s = 'solo' OR p.unit_id IS NOT NULL)"
         "   AND (cardinality(%(units)s::bigint[]) = 0 OR EXISTS ("
         "        SELECT 1 FROM app.unit s WHERE s.id = ANY(%(units)s::bigint[])"
@@ -747,16 +749,20 @@ def _admin_view(conn: psycopg.Connection, admin: Admin, contest: dict) -> dict:
     now = C.db_now(conn)
     case_titles = _titles(conn, [c["case_key"] for c in contest["cases"]], admin.locale)
     counts = conn.execute(
-        "SELECT (SELECT count(*) FROM app.contest_member WHERE contest_id = %(id)s),"
-        "       count(*), count(*) FILTER (WHERE finished_at IS NOT NULL),"
-        "       count(DISTINCT (person_id, case_id)) FILTER (WHERE score >= %(ok)s)"
-        " FROM app.contest_attempt WHERE contest_id = %(id)s",
+        "SELECT (SELECT count(*) FROM app.contest_member m"
+        "         JOIN app.person mp ON mp.id = m.person_id AND NOT mp.staff"
+        "        WHERE m.contest_id = %(id)s),"
+        "       count(*), count(*) FILTER (WHERE a.finished_at IS NOT NULL),"
+        "       count(DISTINCT (a.person_id, a.case_id)) FILTER (WHERE a.score >= %(ok)s)"
+        " FROM app.contest_attempt a JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+        " WHERE a.contest_id = %(id)s",
         {"id": contest["id"], "ok": C.SUCCESS}).fetchone()
     per_case = {r[0]: {"tries": r[1], "solved": r[2], "mean": r[3]} for r in conn.execute(
-        "SELECT case_id, count(*) FILTER (WHERE finished_at IS NOT NULL),"
-        "       count(DISTINCT person_id) FILTER (WHERE score >= %s),"
-        "       avg(score) FILTER (WHERE finished_at IS NOT NULL)::float8"
-        " FROM app.contest_attempt WHERE contest_id = %s GROUP BY case_id",
+        "SELECT a.case_id, count(*) FILTER (WHERE a.finished_at IS NOT NULL),"
+        "       count(DISTINCT a.person_id) FILTER (WHERE a.score >= %s),"
+        "       avg(a.score) FILTER (WHERE a.finished_at IS NOT NULL)::float8"
+        " FROM app.contest_attempt a JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+        " WHERE a.contest_id = %s GROUP BY a.case_id",
         (C.SUCCESS, contest["id"])).fetchall()}
     people = C._people(conn, contest)[:20]
     names = {r[0]: r[1] for r in conn.execute(
@@ -832,9 +838,12 @@ def admin_list(admin: Admin = Depends(current_admin),
             "SELECT id FROM app.contest ORDER BY starts_at DESC, id DESC").fetchall():
         contest = C.load(conn, contest_id)
         stats = conn.execute(
-            "SELECT (SELECT count(*) FROM app.contest_member WHERE contest_id = %(id)s),"
-            "       count(DISTINCT (person_id, case_id)) FILTER (WHERE score >= %(ok)s)"
-            " FROM app.contest_attempt WHERE contest_id = %(id)s",
+            "SELECT (SELECT count(*) FROM app.contest_member m"
+            "         JOIN app.person mp ON mp.id = m.person_id AND NOT mp.staff"
+            "        WHERE m.contest_id = %(id)s),"
+            "       count(DISTINCT (a.person_id, a.case_id)) FILTER (WHERE a.score >= %(ok)s)"
+            " FROM app.contest_attempt a JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+            " WHERE a.contest_id = %(id)s",
             {"id": contest_id, "ok": C.SUCCESS}).fetchone()
         title = (contest["title_en"] if admin.locale == "en" and contest["title_en"]
                  else contest["title_tr"])
