@@ -120,6 +120,9 @@ export const me = {
   profile: () => call("/me/profile"),
   declare: (fields) => call("/me/profile", { method: "PUT", body: fields }),
   withdraw: () => call("/me/profile/pending", { method: "DELETE" }),
+  /* The person has been told about the decisions on their profile up to the
+     one /me gave, so it is not told again. */
+  profileSeen: (through) => call("/me/profile/seen", { method: "POST", body: { through } }),
   /* Neither waits for approval: the avatar comes from a fixed set, and
      appearing on the board is the person's own choice. */
   setAvatar: (avatar) => call("/me/avatar", { method: "PUT", body: { avatar } }),
@@ -127,6 +130,8 @@ export const me = {
   /* Whether the person may also be seen on the ranking from outside the
      platform, once the administrators open it to visitors. */
   setBoardPublic: (on) => call("/me/board", { method: "PUT", body: { opt_in: true, public: on } }),
+  /* Whether the person's name shows beside the username on the ranking. */
+  setBoardName: (on) => call("/me/board", { method: "PUT", body: { opt_in: true, name: on } }),
   /* Whether the e-mails the administrators send reach this person. Sign-in
      codes come either way. */
   setMail: (receive) => call("/me/mail", { method: "PUT", body: { receive } }),

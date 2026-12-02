@@ -614,6 +614,33 @@ def sign_out(request: Request, response: Response,
 # Profile and twin
 # ---------------------------------------------------------------------------
 
+def profile_standing(approved: bool, complete: bool, waiting: bool,
+                     decision: str | None) -> str:
+    """Where a profile stands, for the notice every screen shows while it was
+    never approved:
+
+      approved    approved at least once; nothing to tell on every screen
+      incomplete  the name, the username or the unit is not filled in yet
+      waiting     sent and waiting for its first approval
+      rejected    turned down, and not sent again since
+      unsent      filled in but not waiting for approval, which saving it
+                  again on the profile screen puts right
+
+    Until it is approved the person is on no ranking and no contest's list of
+    people, and others see neither their name nor their username. Their
+    answers count all the same.
+    """
+    if approved:
+        return "approved"
+    if not complete:
+        return "incomplete"
+    if waiting:
+        return "waiting"
+    if decision == "rejected":
+        return "rejected"
+    return "unsent"
+
+
 @app.get("/me")
 def get_me(user: Principal = Depends(current_user),
            conn: psycopg.Connection = Depends(db)) -> dict:
@@ -641,13 +668,27 @@ def get_me(user: Principal = Depends(current_user),
     ).fetchone() if user.unit_id else None
     profile = conn.execute(
         "SELECT pp.username::text, pp.given_name, pp.family_name, p.avatar,"
-        "       pp.approved_at IS NOT NULL, p.board_opt_in,"
-        "       EXISTS (SELECT 1 FROM identity.profile_change c"
-        "                WHERE c.person_id = p.id AND c.state = 'pending')"
+        "       pp.approved_at IS NOT NULL, p.board_opt_in, w.id IS NOT NULL,"
+        "       (pp.given_name IS NOT NULL AND pp.family_name IS NOT NULL"
+        "        AND pp.username IS NOT NULL AND p.unit_id IS NOT NULL),"
+        "       d.state::text, d.reason, d.decided_at, d.first, d.by_admin, d.fields,"
+        "       d.decided_at <= coalesce(p.profile_seen_at, '-infinity'::timestamptz),"
+        "       d.by_admin AND EXISTS ("
+        "           SELECT 1 FROM identity.profile_change r"
+        "            WHERE r.person_id = p.id AND r.state = 'replaced'"
+        "              AND r.decided_by IS NOT NULL AND r.decided_at = d.decided_at)"
         " FROM app.person p LEFT JOIN identity.person_profile pp ON pp.person_id = p.id"
+        " LEFT JOIN LATERAL (SELECT c.id FROM identity.profile_change c"
+        "                     WHERE c.person_id = p.id AND c.state = 'pending' LIMIT 1) w ON true"
+        " LEFT JOIN LATERAL (SELECT c.state, c.reason, c.decided_at, c.first, c.by_admin, c.fields"
+        "                      FROM identity.profile_change c"
+        "                     WHERE c.person_id = p.id AND c.state IN ('approved', 'rejected')"
+        "                     ORDER BY c.decided_at DESC, c.id DESC LIMIT 1) d ON true"
         " WHERE p.id = %s",
         (user.person_id,),
     ).fetchone()
+    (username, given, family, avatar, approved, opt_in, waiting, complete,
+     d_state, d_reason, d_at, d_first, d_by_admin, d_fields, d_seen, d_closed) = profile
 
     labels = MESSAGES[user.locale]["dimension"]
     return {
@@ -665,10 +706,19 @@ def get_me(user: Principal = Depends(current_user),
         "unit": {"id": user.unit_id,
                  "name": (unit[1] if user.locale == "en" and unit[1] else unit[0])
                          if unit else None},
-        "profile": {"username": profile[0], "given_name": profile[1],
-                    "family_name": profile[2], "avatar": profile[3],
-                    "approved": profile[4], "board_opt_in": profile[5],
-                    "waiting": profile[6]},
+        "profile": {"username": username, "given_name": given,
+                    "family_name": family, "avatar": avatar,
+                    "approved": approved, "board_opt_in": opt_in,
+                    "waiting": waiting,
+                    # Where the profile stands, which every screen tells the
+                    # person while it was never approved.
+                    "standing": profile_standing(approved, complete, waiting, d_state),
+                    # The latest decision on it, which is told once.
+                    "decision": ({"state": d_state, "reason": d_reason, "decided_at": d_at,
+                                  "first": d_first, "by_admin": d_by_admin,
+                                  "fields": list(d_fields or []),
+                                  "closed_waiting": bool(d_closed), "seen": bool(d_seen)}
+                                 if d_state else None)},
         "twin": [
             {"dimension": d, "label": labels[d], "theta": theta, "attempts": n}
             for d, theta, n in twin
@@ -871,8 +921,8 @@ def read_profile(user: Principal = Depends(current_user),
     for u in units:
         u["name"] = names.get(u["name"], u["name"])
     choices = renamed_choices(conn.execute("SELECT app.unit_choices()").fetchone()[0], names)
-    public, no_mail = conn.execute(
-        "SELECT board_public, bulk_mail_opt_out FROM app.person WHERE id = %s",
+    public, show_name, no_mail = conn.execute(
+        "SELECT board_public, board_show_name, bulk_mail_opt_out FROM app.person WHERE id = %s",
         (user.person_id,)).fetchone()
     # Students are not asked for a title, so they are not sent the list either.
     return {**row, "titles": [] if row["role"] == "student" else titles,
@@ -880,6 +930,8 @@ def read_profile(user: Principal = Depends(current_user),
             # Whether the person agreed to be seen on the ranking from outside
             # the platform, and whether visitors can see the ranking now.
             "board_public": public, "board_public_open": _visitors_see("board", conn),
+            # Whether the person's name shows beside the username there.
+            "board_show_name": show_name,
             # Whether the person said no to e-mails from the administration.
             "mail_opt_out": no_mail}
 
@@ -1047,6 +1099,26 @@ def withdraw_profile_change(user: Principal = Depends(current_user),
                         (user.person_id,)).fetchone()[0]
 
 
+class SeenDecision(BaseModel):
+    # The time of the decision the person was told about, as /me gave it.
+    through: datetime
+
+
+@app.post("/me/profile/seen")
+def profile_decision_seen(body: SeenDecision, user: Principal = Depends(current_user),
+                          conn: psycopg.Connection = Depends(db)) -> dict:
+    """The person has been told about the decisions on their profile up to
+    this one, on the notice or on the profile screen. A decision made since
+    /me was read is still told."""
+    conn.execute(
+        "UPDATE app.person SET profile_seen_at = greatest("
+        "    coalesce(profile_seen_at, '-infinity'::timestamptz), least(%s::timestamptz, now()))"
+        " WHERE id = %s",
+        (body.through, user.person_id))
+    conn.commit()
+    return {"status": "ok"}
+
+
 class AvatarChoice(BaseModel):
     avatar: str | None = Field(default=None, pattern=r"^av-[0-9]{2,3}$")
 
@@ -1083,6 +1155,11 @@ class BoardChoice(BaseModel):
     # platform, once an administrator opens it to visitors. Left out, it stays
     # as it was; leaving the ranking ends it either way.
     public: bool | None = None
+    # Whether the person's name, with the title for staff who have one, shows
+    # beside the username, on the ranking and on a contest's list of people,
+    # and to visitors too when they see the person. Left out, it stays as it
+    # was; leaving the ranking ends it either way.
+    name: bool | None = None
 
 
 @app.put("/me/board")
@@ -1090,13 +1167,16 @@ def set_board(body: BoardChoice, user: Principal = Depends(current_user),
               conn: psycopg.Connection = Depends(db)) -> dict:
     """Whether this person appears on the board. They appear once their profile
     has been approved as well."""
-    was = conn.execute("SELECT board_public FROM app.person WHERE id = %s",
-                       (user.person_id,)).fetchone()[0]
+    was, was_named = conn.execute(
+        "SELECT board_public, board_show_name FROM app.person WHERE id = %s",
+        (user.person_id,)).fetchone()
     public = body.opt_in and (was if body.public is None else body.public)
-    conn.execute("UPDATE app.person SET board_opt_in = %s, board_public = %s WHERE id = %s",
-                 (body.opt_in, public, user.person_id))
+    named = body.opt_in and (was_named if body.name is None else body.name)
+    conn.execute("UPDATE app.person SET board_opt_in = %s, board_public = %s,"
+                 " board_show_name = %s WHERE id = %s",
+                 (body.opt_in, public, named, user.person_id))
     conn.commit()
-    if public != was:
+    if public != was or (public and named != was_named):
         # Visitors see the change with the next ranking made for them.
         public_campus.forget("board")
     approved, excluded = conn.execute(
@@ -1104,12 +1184,29 @@ def set_board(body: BoardChoice, user: Principal = Depends(current_user),
         "               WHERE person_id = %s AND approved_at IS NOT NULL),"
         "       app.board_excluded(%s)",
         (user.person_id, user.person_id)).fetchone()
-    return {"board_opt_in": body.opt_in, "public": public,
+    return {"board_opt_in": body.opt_in, "public": public, "name": named,
             "visible": body.opt_in and approved and not excluded}
 
 
 BOARD_ROLES = {"all": None, "student": "student", "academic": "academic",
                "admin_staff": "admin_staff"}
+
+
+def board_names(conn: psycopg.Connection, ids: list[int], locale: str) -> dict[int, str]:
+    """The names of those among `ids` who chose to show theirs beside their
+    username, as approved, with the title for staff who have one, in the
+    reader's language. Nobody else's name leaves the database."""
+    if not ids:
+        return {}
+    rows = conn.execute(
+        "SELECT p.id, concat_ws(' ', CASE WHEN %s = 'en' THEN t.label_en ELSE t.label_tr END,"
+        "                         NULLIF(btrim(pp.full_name), ''))"
+        " FROM app.person p JOIN identity.person_profile pp ON pp.person_id = p.id"
+        " LEFT JOIN app.academic_title t ON t.code = pp.title AND p.role <> 'student'"
+        " WHERE p.id = ANY(%s) AND p.board_opt_in AND p.board_show_name"
+        "   AND pp.approved_at IS NOT NULL AND NULLIF(btrim(pp.full_name), '') IS NOT NULL",
+        (locale, list(ids))).fetchall()
+    return {r[0]: r[1] for r in rows}
 
 # One set of totals for the platform and one for the demo.
 _board_totals: dict[bool, dict] = {False: {"at": 0.0, "cells": None},
@@ -1209,12 +1306,13 @@ def board(response: Response, role: str = "all", unit_id: int | None = None,
         "SELECT id, app.badge(id) FROM unnest(%s::bigint[]) AS id",
         ([r[0] for r in shown],),
     ).fetchall()) if shown else {}
+    named = board_names(conn, [r[0] for r in shown], user.locale)
 
     me_row = conn.execute(
         "SELECT p.board_opt_in, pp.approved_at IS NOT NULL,"
         "       EXISTS (SELECT 1 FROM identity.profile_change c"
         "                WHERE c.person_id = p.id AND c.state = 'pending'),"
-        "       app.board_excluded(p.id), p.board_public"
+        "       app.board_excluded(p.id), p.board_public, p.board_show_name"
         " FROM app.person p LEFT JOIN identity.person_profile pp ON pp.person_id = p.id"
         " WHERE p.id = %s",
         (user.person_id,),
@@ -1230,7 +1328,8 @@ def board(response: Response, role: str = "all", unit_id: int | None = None,
     return {
         "role": role, "unit_id": unit_id, "total": len(rows),
         "people": [
-            {"rank": r[8], "username": r[1], "avatar": r[2], "role": r[3],
+            {"rank": r[8], "username": r[1], "name": named.get(r[0]), "avatar": r[2],
+             "role": r[3],
              "faculty": names.get(r[4], r[4]), "department": names.get(r[5], r[5]),
              "bio": r[6], "points": float(r[7]),
              "level": badges[r[0]]["level"], "tiers": badges[r[0]]["tiers"],
@@ -1244,7 +1343,9 @@ def board(response: Response, role: str = "all", unit_id: int | None = None,
                "visible": bool(me_row[0] and me_row[1] and not me_row[3]),
                "rank": mine[8] if mine else None,
                # Whether the person agreed to be seen from outside the platform too.
-               "public": me_row[4]},
+               "public": me_row[4],
+               # Whether the person's name shows beside the username.
+               "name": me_row[5]},
         # Whether visitors can see the ranking now, with those who agreed.
         "public_open": _visitors_see("board", conn),
         "summary": summary,
@@ -1283,12 +1384,16 @@ def _public_board(conn: psycopg.Connection, role: str, unit_id: int | None,
         "SELECT id, app.badge(id) FROM unnest(%s::bigint[]) AS id",
         ([r[0] for r in shown],),
     ).fetchall()) if shown else {}
+    # Everyone listed here agreed to be seen from outside. A name shows only
+    # for those who also chose to show it.
+    named = board_names(conn, [r[0] for r in shown], locale)
     floor_n = conn.execute("SELECT app.competence_threshold()").fetchone()[0]
     names = english_names(conn, locale)
     return {
         "role": role, "unit_id": unit_id, "total": len(rows),
         "people": [
-            {"rank": r[8], "username": r[1], "avatar": r[2], "role": r[3],
+            {"rank": r[8], "username": r[1], "name": named.get(r[0]), "avatar": r[2],
+             "role": r[3],
              "faculty": names.get(r[4], r[4]), "department": names.get(r[5], r[5]),
              "bio": r[6], "points": float(r[7]),
              "level": badges[r[0]]["level"], "tiers": badges[r[0]]["tiers"],

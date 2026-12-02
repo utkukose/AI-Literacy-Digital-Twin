@@ -292,8 +292,16 @@ const L = {
     fastFine: "Sorun yok",
     voidAction: "Denemeyi geçersiz say", voidConfirm: "Geçersiz say",
     voidWhat: "Denemenin puanı ve kişinin ikizine etkisi geri alınır, vaka da yeniden çözülemez. Yazdığın gerekçe kişiye vaka ekranında gösterilir. Gerekirse kararı kişinin geçmişinden geri alabilirsin.",
-    voidReason: "Gerekçe (kişiye gösterilir)", voidCase: "Vaka", voidPickCase: "Vaka seç…",
-    voidDone: "Deneme geçersiz sayıldı, {points} puan geri alındı.",
+    voidReason: "Gerekçe (kişiye gösterilir, en az beş karakter)",
+    voidDone: "«{title}» denemesi geçersiz sayıldı, {points} puan geri alındı.",
+    voidWhich: "Geçersiz sayılacak deneme",
+    voidPickAttempt: "Kişinin denemeleri",
+    voidLoading: "Denemeler yükleniyor…",
+    voidNoAttempts: "Bu kişinin geçersiz sayılabilecek bir denemesi yok. Burada en az bir adımı cevaplanmış ve henüz geçersiz sayılmamış denemeler listelenir.",
+    voidPrivacy: "Kişinin puanı, süresi ve cevapları burada görünmez. Yalnızca vakanın adı ve denemenin ne zaman bittiği gösterilir.",
+    attemptEnded: "Bitiş: {date}", attemptStarted: "Başlangıç: {date}", attemptUnfinished: "Bitmedi",
+    attemptTook: "Süre: {time}", attemptRight: "{right}/{steps} adım doğru",
+    attemptFlagged: "Hızlı bitirme olarak inceleme listesinde",
     phVoids: "Geçersiz sayılan denemeler", phVoidBy: "Karar veren: {who}", pointsShort: "puan",
     restore: "Geri al", restored: "Deneme yeniden geçerli sayıldı.",
     fastLimitHead: "Olağan dışı hızlı çözüm",
@@ -430,7 +438,7 @@ const L = {
     // people: profile approvals and suspensions
     pqHead: "Profil onayları",
     pqWaiting: "{n} değişiklik onay bekliyor",
-    pqNote: "Kişiler, değişiklikleri onay beklerken de profillerini kullanmaya devam eder. Yalnızca görev değişikliği onaylanmadan geçerli olmaz. Burada başkalarına görünecek bilgileri onaylarsın. Bir değişikliği reddedersen yazdığın gerekçeyi kişi görür.",
+    pqNote: "Kişiler, değişiklikleri onay beklerken de profillerini kullanmaya devam eder. Yalnızca görev değişikliği onaylanmadan geçerli olmaz. Burada başkalarına görünecek bilgileri onaylarsın. Bir değişikliği reddedersen kişi yazdığın gerekçeyi platformu bir sonraki açışında ekranın üstünde, ayrıca profil ekranında görür. Hiç onaylanmamış bir profil reddedildiğinde bu uyarı, kişi profilini düzeltip yeniden gönderene kadar her ekranda kalır.",
     pqEmpty: "Onay bekleyen değişiklik yok.",
     pqFirst: "İlk profil", pqChange: "Değişiklik",
     pqNow: "Şimdiki", pqNew: "Önerilen",
@@ -470,11 +478,16 @@ const L = {
     pfWaiting: "Bekleyen değişiklik", pfClosed: "Hesap kapalı",
     pfHistory: "Geçmiş", pfHideHistory: "Geçmişi gizle",
     pcEdit: "Profili düzenle",
-    pcWhat: "Düzenleme hemen geçerli olur ve profil onaylı sayılır. Gerekçeyi kişi profil ekranında görür, işlem yönetim kaydına yazılır.",
+    pcWhat: "Düzenleme hemen geçerli olur ve profil onaylı sayılır. Kişi gerekçeyi platformu bir sonraki açışında ekranın üstünde, ayrıca profil ekranında görür. İşlem yönetim kaydına yazılır.",
     pcWaiting: "Bu kişinin onay bekleyen bir değişikliği var. Düzenlemeyi kaydedersen o istek kapanır.",
     pcRole: "Görev", pcTitle: "Unvan", pcNoTitle: "Unvan yok", pcStudentTitle: "Öğrencilerin unvanı olmaz.",
     pcUnit: "Birim", pcDept: "Bölüm", pcPick: "Seç",
-    pcBio: "Biyografi (isteğe bağlı)", pcReason: "Gerekçe (kişiye gösterilir)",
+    pcBio: "Biyografi (isteğe bağlı)", pcReason: "Gerekçe (kişiye gösterilir, en az beş karakter)",
+    pcUnitKept: "Şu anki birimi: {unit}. Bu birim artık seçilebilen birimler arasında değil. Değiştirmezsen olduğu gibi kalır.",
+    pcMissing: "Kaydetmek için eksik olanlar: {list}.",
+    pcNeed: { change: "en az bir bilgide değişiklik", given: "ad", family: "soyad",
+              username: "en az üç karakterlik kullanıcı adı", unit: "birim", dept: "bölüm",
+              reason: "en az beş karakterlik gerekçe" },
     pcSave: "Düzenlemeyi kaydet", pcDone: "Profil düzenlendi.",
     fieldErrors: {
       characters: "Bu alanda yalnızca harf, boşluk, nokta, kesme işareti ve kısa çizgi kullanılabilir.",
@@ -772,8 +785,16 @@ const L = {
     fastFine: "Nothing wrong",
     voidAction: "Set the attempt aside", voidConfirm: "Set aside",
     voidWhat: "The attempt's points and its effect on the twin are taken back, and the person cannot solve the case again. The reason you write is shown to the person on the case. The decision can be undone from the person's history if needed.",
-    voidReason: "Reason (shown to the person)", voidCase: "Case", voidPickCase: "Choose a case…",
-    voidDone: "The attempt was set aside and {points} points were taken back.",
+    voidReason: "Reason (shown to the person, at least five characters)",
+    voidDone: "The attempt at “{title}” was set aside and {points} points were taken back.",
+    voidWhich: "The attempt to set aside",
+    voidPickAttempt: "The person's attempts",
+    voidLoading: "Loading the attempts…",
+    voidNoAttempts: "This person has no attempt that can be set aside. Listed here are attempts with at least one step answered that are not set aside already.",
+    voidPrivacy: "The person's points, times and answers are not shown here, only the case and when the attempt ended.",
+    attemptEnded: "Finished: {date}", attemptStarted: "Started: {date}", attemptUnfinished: "Not finished",
+    attemptTook: "Time: {time}", attemptRight: "{right}/{steps} steps right",
+    attemptFlagged: "On the review list as a quick finish",
     phVoids: "Attempts set aside", phVoidBy: "Decided by {who}", pointsShort: "points",
     restore: "Undo", restored: "The attempt counts again.",
     fastLimitHead: "Unusually fast finishes",
@@ -909,7 +930,7 @@ const L = {
     hintEthics: "Publishing the results requires ethics committee approval.",
     pqHead: "Profile approvals",
     pqWaiting: "{n} changes waiting", pqWaitingOne: "{n} change waiting",
-    pqNote: "People keep using their profiles while they wait, except that a change of role takes effect only once approved. What others will see is approved here. When you reject a change, the person reads your reason.",
+    pqNote: "People keep using their profiles while they wait, except that a change of role takes effect only once approved. What others will see is approved here. When you reject a change, the person reads your reason at the top of the screen the next time they open the platform, and on their profile screen. When a profile that was never approved is rejected, the notice stays on every screen until the person corrects the profile and sends it again.",
     pqEmpty: "Nothing is waiting for approval.",
     pqFirst: "First profile", pqChange: "Change",
     pqNow: "Now", pqNew: "Proposed",
@@ -949,11 +970,16 @@ const L = {
     pfWaiting: "Change waiting", pfClosed: "Account closed",
     pfHistory: "History", pfHideHistory: "Hide history",
     pcEdit: "Edit the profile",
-    pcWhat: "The edit takes effect at once and the profile counts as approved. The person reads the reason on their profile screen, and the edit is written to the audit log.",
+    pcWhat: "The edit takes effect at once and the profile counts as approved. The person reads the reason at the top of the screen the next time they open the platform, and on their profile screen. The edit is written to the audit log.",
     pcWaiting: "This person has a change waiting for approval. Saving the edit closes it.",
     pcRole: "Role", pcTitle: "Title", pcNoTitle: "No title", pcStudentTitle: "Students have no title.",
     pcUnit: "Unit", pcDept: "Department", pcPick: "Choose",
-    pcBio: "Bio (optional)", pcReason: "Reason (shown to the person)",
+    pcBio: "Bio (optional)", pcReason: "Reason (shown to the person, at least five characters)",
+    pcUnitKept: "Current unit: {unit}. It is no longer among the units on offer, and it stays as it is unless you change it.",
+    pcMissing: "Still needed to save: {list}.",
+    pcNeed: { change: "a change to at least one detail", given: "a first name", family: "a surname",
+              username: "a username of at least three characters", unit: "a unit",
+              dept: "a department", reason: "a reason of at least five characters" },
     pcSave: "Save the edit", pcDone: "The profile was edited.",
     fieldErrors: {
       characters: "Only letters, spaces, periods, apostrophes and hyphens are allowed here.",
@@ -1146,6 +1172,8 @@ const admin = {
   correctProfile: (id, body) => call(`/admin/people/${id}/profile`, { method: "PUT", body }),
   person: (id) => call(`/admin/people/${id}`),
   suspensions: () => call("/admin/suspensions"),
+  /* The person's attempts that can be set aside, the latest first. */
+  personAttempts: (id) => call(`/admin/people/${id}/attempts`),
   voidAttempt: (id, case_key, reason) =>
     call(`/admin/people/${id}/void`, { method: "POST", body: { case_key, reason } }),
   restoreAttempt: (id, case_key, note) =>
@@ -4907,8 +4935,10 @@ function Review({ t, lang, live, offline, reload }) {
       const r = await admin.resolve(id, action, note, unitFor[id] ? Number(unitFor[id]) : null);
       setItems((x) => x.filter((i) => i.id !== id));
       if (action === "void") {
+        const item = items.find((x) => x.id === id);
         setVoiding(null); setReason("");
-        setFlash(t.voidDone.replace("{points}", num(r?.points ?? 0, lang)));
+        setFlash(t.voidDone.replace("{title}", item?.fast?.title ?? r?.case_key ?? "")
+          .replace("{points}", num(r?.points ?? 0, lang)));
       }
       reload();
     } catch (e) {
@@ -4986,6 +5016,17 @@ function Review({ t, lang, live, offline, reload }) {
               <div style={{ ...S.confirm, flexBasis: "100%" }} data-form="void">
                 <div style={S.confirmTitle}>{t.voidAction}</div>
                 <p style={S.confirmBody}>{t.voidWhat}</p>
+                <div style={S.fieldCap}>{t.voidWhich}</div>
+                <div style={S.attemptChosen} data-which>
+                  <span style={S.attemptTitle}>
+                    <span data-user-content>{i.name ?? "—"}</span>
+                    {" · "}<span data-user-content>{i.fast?.title ?? "—"}</span>
+                  </span>
+                  <span style={S.attemptMeta}>
+                    {attemptFacts(t, lang, { finished_at: i.opened_at, seconds: i.fast?.seconds,
+                                             steps: i.fast?.steps, right: i.fast?.right })}
+                  </span>
+                </div>
                 <label style={S.fieldCap}>{t.voidReason}</label>
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                   maxLength={500} style={S.textarea} data-field="void-reason" />
@@ -5004,6 +5045,20 @@ function Review({ t, lang, live, offline, reload }) {
       </div>
     </section>
   );
+}
+
+/* One attempt as the panel names it before setting it aside: when it ended,
+   and, on the review list, how long it took and how many steps were right. */
+function attemptFacts(t, lang, a) {
+  const parts = a.finished_at
+    ? [t.attemptEnded.replace("{date}", stamp(lang, a.finished_at, true))]
+    : [t.attemptStarted.replace("{date}", stamp(lang, a.started_at, true)), t.attemptUnfinished];
+  if (a.seconds != null) parts.push(t.attemptTook.replace("{time}", duration(a.seconds, lang)));
+  if (a.steps != null) {
+    parts.push(t.attemptRight.replace("{right}", a.right).replace("{steps}", a.steps));
+  }
+  if (a.points != null) parts.push(`${num(a.points, lang)} ${t.pointsShort}`);
+  return parts.join(" · ");
 }
 
 /* A length of time as minutes and seconds: "1 dk 12 sn", "1 min 12 s". */
@@ -5327,10 +5382,9 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
   const [done, setDone] = useState(null);
   const [edited, setEdited] = useState(null);      // the person whose profile was just edited
   const [caseKey, setCaseKey] = useState("");
+  const [attempts, setAttempts] = useState(null);  // the person's attempts, for setting one aside
   const canSuspend = live.who.can_suspend;
   const canManage = live.who.can_manage_people;
-  const caseChoices = [...live.cases].sort((a, b) =>
-    String(a.title ?? a.key).localeCompare(String(b.title ?? b.key), lang === "en" ? "en" : "tr"));
 
   const page = (query, f, offset) => (offline
     ? Promise.resolve(samplePeople({ q: query, ...f }))
@@ -5381,12 +5435,20 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
     catch (e) { setError(e.message); }
   };
 
+  const loadAttempts = async (p) => {
+    setAttempts(null);
+    if (offline) { setAttempts(sampleAttempts(live.cases)); return; }
+    try { setAttempts((await admin.personAttempts(p.person_id)).attempts ?? []); }
+    catch (e) { setError(e.message); setAttempts([]); }
+  };
+
   const openPanel = async (p, mode) => {
     setError(null); setDone(null); setEdited(null);
     setReason(""); setNote(""); setDays(7); setCaseKey("");
     if (open?.id === p.person_id && open.mode === mode) { setOpen(null); return; }
     setOpen({ id: p.person_id, mode });
     if (mode === "history") await loadHistory(p);
+    if (mode === "void") await loadAttempts(p);
   };
 
   const act = async (p) => {
@@ -5396,7 +5458,8 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
         if (open.mode === "suspend") await admin.suspend(p.person_id, days, reason.trim(), note.trim());
         else if (open.mode === "void") {
           const r = await admin.voidAttempt(p.person_id, caseKey, reason.trim());
-          setDone(t.voidDone.replace("{points}", num(r.points ?? 0, lang)));
+          const title = attempts?.find((a) => a.case_key === caseKey)?.title ?? caseKey;
+          setDone(t.voidDone.replace("{title}", title).replace("{points}", num(r.points ?? 0, lang)));
         } else await admin.lift(p.person_id, note.trim());
         onChange?.();
       }
@@ -5546,14 +5609,30 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
               <div style={S.confirm} data-form="void">
                 <div style={S.confirmTitle}>{t.voidAction}</div>
                 <p style={S.confirmBody}>{t.voidWhat}</p>
-                <label style={S.fieldCap}>{t.voidCase}</label>
-                <select value={caseKey} onChange={(e) => setCaseKey(e.target.value)}
-                  style={S.input} data-field="void-case">
-                  <option value="">{t.voidPickCase}</option>
-                  {caseChoices.map((c) => (
-                    <option key={c.key} value={c.key}>{c.title ?? c.key}</option>
-                  ))}
-                </select>
+                <div style={S.fieldCap}>{t.voidPickAttempt}</div>
+                {attempts === null && <p style={S.hint}>{t.voidLoading}</p>}
+                {attempts?.length === 0 && (
+                  <p style={S.hint} data-note="no-attempts">{t.voidNoAttempts}</p>
+                )}
+                {attempts?.length > 0 && <p style={S.hint}>{t.voidPrivacy}</p>}
+                {attempts?.length > 0 && (
+                  <div style={S.attemptList} role="radiogroup" aria-label={t.voidPickAttempt}
+                    data-field="void-case">
+                    {attempts.map((a) => (
+                      <label key={a.case_key} data-attempt={a.case_key}
+                        style={{ ...S.attemptRow, ...(caseKey === a.case_key ? S.attemptRowOn : null) }}>
+                        <input type="radio" name={`void-${p.person_id}`} value={a.case_key}
+                          checked={caseKey === a.case_key} onChange={() => setCaseKey(a.case_key)}
+                          style={S.attemptRadio} />
+                        <span style={S.attemptText}>
+                          <span style={S.attemptTitle} data-user-content>{a.title ?? a.case_key}</span>
+                          <span style={S.attemptMeta}>{attemptFacts(t, lang, a)}</span>
+                          {a.flagged && <span style={S.attemptFlag}>{t.attemptFlagged}</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
                 <label style={S.fieldCap}>{t.voidReason}</label>
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                   maxLength={500} style={S.textarea} data-field="void-reason" />
@@ -5670,6 +5749,13 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
   const [title, setTitle] = useState(p.title ?? "");
   const [faculty, setFaculty] = useState(startFaculty);
   const [dept, setDept] = useState(startDept);
+  // The person's unit stays as it is until a unit is chosen here: also when it
+  // is no longer among the units on offer, or when the list comes in after the
+  // form has opened.
+  const [unitTouched, setUnitTouched] = useState(false);
+  useEffect(() => {
+    if (!unitTouched) { setFaculty(startFaculty); setDept(startDept); }
+  }, [units]);
   const [bio, setBio] = useState(p.bio ?? "");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -5679,9 +5765,29 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
 
   const facultyRow = units.find((u) => String(u.id) === faculty) ?? null;
   const needsDept = Boolean(facultyRow && facultyRow.children.length && !facultyRow.selectable);
-  const unitId = facultyRow ? (dept ? Number(dept) : (needsDept ? null : facultyRow.id)) : null;
-  const ready = given.trim() && family.trim() && username.trim().length >= 3 && unitId
-    && reason.trim().length >= 5;
+  const picked = facultyRow ? (dept ? Number(dept) : (needsDept ? null : facultyRow.id)) : null;
+  const unitId = unitTouched ? picked : p.unit_id;
+  const unlisted = !unitTouched && p.unit_id != null && units.length > 0 && !startFaculty;
+  const unitName = [p.faculty, p.department].filter(Boolean).join(" / ");
+  const chooseFaculty = (v) => { setUnitTouched(true); setFaculty(v); setDept(""); };
+  const chooseDept = (v) => { setUnitTouched(true); setDept(v); };
+
+  // What the button waits for, said in words beside it.
+  const sameTitle = (role === "student" ? "" : title) === (p.role === "student" ? "" : (p.title ?? ""));
+  const changed = given.trim() !== (p.given_name ?? "") || family.trim() !== (p.family_name ?? "")
+    || username.trim().toLowerCase() !== (p.username ?? "").toLowerCase() || role !== p.role
+    || !sameTitle || unitId !== p.unit_id || bio.trim() !== (p.bio ?? "");
+  const missing = [
+    !changed && "change", !given.trim() && "given", !family.trim() && "family",
+    username.trim().length < 3 && "username", !unitId && (needsDept ? "dept" : "unit"),
+    reason.trim().length < 5 && "reason",
+  ].filter(Boolean).map((k) => t.pcNeed[k]);
+  const ready = missing.length === 0;
+  const missingText = missing.length ? (() => {
+    const list = missing.join(", ");
+    const first = t === L.en ? list : list.charAt(0).toLocaleUpperCase("tr") + list.slice(1);
+    return t.pcMissing.replace("{list}", first);
+  })() : null;
 
   // The administrative title and administrative staff go together, as on the
   // person's own form.
@@ -5765,7 +5871,7 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
       <div style={S.formGrid}>
         <label style={S.formField}>
           <span style={S.fieldCap}>{t.pcUnit}</span>
-          <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(""); }}
+          <select value={faculty} onChange={(e) => chooseFaculty(e.target.value)}
             style={S.formInput} data-field="edit-faculty">
             <option value="">{t.pcPick}</option>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -5774,7 +5880,7 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
         {facultyRow && facultyRow.children.length > 0 && (
           <label style={S.formField}>
             <span style={S.fieldCap}>{t.pcDept}</span>
-            <select value={dept} onChange={(e) => setDept(e.target.value)} style={S.formInput}
+            <select value={dept} onChange={(e) => chooseDept(e.target.value)} style={S.formInput}
               data-field="edit-dept">
               <option value="">{needsDept ? t.pcPick : "—"}</option>
               {facultyRow.children.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -5782,6 +5888,9 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
           </label>
         )}
       </div>
+      {unlisted && (
+        <p style={S.hint} data-note="unit-kept">{t.pcUnitKept.replace("{unit}", unitName || "—")}</p>
+      )}
       <label style={S.formField}>
         <span style={S.fieldCap}>{t.pcBio}</span>
         <textarea value={bio} rows={2} maxLength={bioMax} style={S.textarea} data-field="edit-bio"
@@ -5795,6 +5904,7 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
           style={S.textarea} data-field="edit-reason" />
       </label>
       {error && !error.field && <div style={S.errline} role="alert">{error.text}</div>}
+      {missingText && <p style={S.hint} data-note="edit-missing">{missingText}</p>}
       <div style={S.reviewActions}>
         <button onClick={save} disabled={busy || !ready} data-action="save-profile"
           style={{ ...S.smallPrimary, ...(busy || !ready ? S.disabled : null) }}>{t.pcSave}</button>
@@ -6285,6 +6395,14 @@ const SAMPLE_PEOPLE = {
       approved: true, admin: false, waiting: true, avatar: null, suspension: null },
   ],
 };
+
+/* Without a server: two made-up attempts at the first cases on offer. */
+function sampleAttempts(cases) {
+  const at = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+  return (cases ?? []).slice(0, 2).map((c, n) => ({
+    case_key: c.key, title: c.title ?? c.key, locale: "tr",
+    started_at: at(26 - n * 20), finished_at: n ? null : at(25.9), flagged: false }));
+}
 
 const SAMPLE_PROFILE_OPTIONS = {
   titles: [
@@ -7339,6 +7457,18 @@ const S = {
   revealNums: { fontSize: 12, color: MUTED },
   confirm: { marginTop: 14, padding: 14, borderRadius: 10,
              border: `1px solid ${ACCENT}`, background: "rgba(192,0,0,.05)" },
+  // An attempt named before it is set aside: the one chosen, or the list to choose from.
+  attemptChosen: { display: "grid", gap: 2, padding: "8px 10px", margin: "2px 0 6px",
+                   borderRadius: 8, border: `1px solid ${LINE}`, background: CARD },
+  attemptList: { display: "grid", gap: 6, margin: "2px 0 6px" },
+  attemptRow: { display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 10px",
+                borderRadius: 8, border: `1px solid ${LINE}`, background: CARD, cursor: "pointer" },
+  attemptRowOn: { borderColor: ACCENT, boxShadow: `0 0 0 1px ${ACCENT}` },
+  attemptRadio: { marginTop: 3, accentColor: ACCENT, flexShrink: 0 },
+  attemptText: { display: "grid", gap: 2, minWidth: 0 },
+  attemptTitle: { fontSize: 13.5, fontWeight: 600, color: TEXT, overflowWrap: "anywhere" },
+  attemptMeta: { fontSize: 12.5, color: MUTED, lineHeight: 1.45 },
+  attemptFlag: { fontSize: 12, fontWeight: 600, color: WARN_TEXT },
   confirmTitle: { fontSize: 14.5, fontWeight: 700, marginBottom: 6 },
   confirmBody: { fontSize: 13, lineHeight: 1.5, color: TEXT, margin: 0 },
 

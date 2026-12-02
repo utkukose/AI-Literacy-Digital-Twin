@@ -10,9 +10,9 @@ import { PLATFORM_MARKS, platformMark } from "./marks.js";
    The ranking, and how the campus looks as a whole.
 
    The list holds only people who switched it on and whose profile an
-   administrator has approved. Each appears by username, never by name, with
-   the role, the unit, the short biography, the badge and the points they chose
-   to show. The summary beside it counts everyone active, listed or not, for the
+   administrator has approved. Each appears by username, and by name as well
+   only when they chose that too, with the role, the unit, the short
+   biography, the badge and the points they chose to show. The summary beside it counts everyone active, listed or not, for the
    campus or for one role, never for a unit. The server holds it back whenever
    it could give away the result of someone who chose not to appear.
    --------------------------------------------------------------------------- */
@@ -33,8 +33,8 @@ const STRINGS = {
   tr: {
     lang: "tr", numberLocale: "tr-TR",
     title: "Sıralama",
-    lede: "Sıralamada yalnızca görünmeyi seçenler, kullanıcı adlarıyla yer alır. Gerçek adlar hiçbir yerde görünmez. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
-    visitorLede: "Burada, platformu kullananlardan üniversite dışından da görünmeyi kabul edenler kullanıcı adlarıyla yer alır. Gerçek adlar hiçbir yerde görünmez. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
+    lede: "Sıralamada yalnızca görünmeyi seçenler, kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca bunu ayrıca seçenlerde görünür. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
+    visitorLede: "Burada, platformu kullananlardan üniversite dışından da görünmeyi kabul edenler kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca bunu ayrıca seçenlerde görünür. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
     visitorEmpty: "Bu grupta dışarıdan görünmeyi kabul eden kimse yok.",
     publicSeen: "Sıralama şu anda üniversite dışına da açık ve dışarıdan bakanlar seni de görüyor.",
     publicUnseen: "Sıralama şu anda üniversite dışına da açık. Dışarıdan bakanlar yalnızca buna ayrıca izin verenleri görür, seni görmüyor. İzni profilinden verebilirsin.",
@@ -69,8 +69,8 @@ const STRINGS = {
   en: {
     lang: "en", numberLocale: "en-GB",
     title: "Ranking",
-    lede: "Everyone who chose to appear on the ranking is here, by username. Points come not only from right answers but also from judging how sure you are. Real names are never shown.",
-    visitorLede: "Here are the people using the platform who agreed to be seen from outside the university as well, by username. Real names are never shown. Points come not only from right answers but also from judging how sure you are.",
+    lede: "Everyone who chose to appear on the ranking is here, by username. A name appears only for those who chose to show it as well. Points come not only from right answers but also from judging how sure you are.",
+    visitorLede: "Here are the people using the platform who agreed to be seen from outside the university as well, by username. A name appears only for those who chose to show it as well. Points come not only from right answers but also from judging how sure you are.",
     visitorEmpty: "Nobody in this selection agreed to be seen from outside.",
     publicSeen: "The ranking is open to people outside the university right now, and they can see you on it.",
     publicUnseen: "The ranking is open to people outside the university right now. Visitors see only those who agreed to it separately, so they do not see you. You can agree from your profile.",
@@ -108,17 +108,18 @@ const STRINGS = {
 const SAMPLE = (() => {
   const tiers = (n) => Object.fromEntries(AREAS.map((a, i) => [a, i < n ? 1 + (i % 2) : 0]));
   const row = (rank, username, avatar, role, faculty, department, bio, points, level, nTiers,
-               marks = [], mine = false) => ({
-    rank, username, avatar, role, faculty, department, bio, points, level,
+               marks = [], mine = false, name = null) => ({
+    rank, username, name, avatar, role, faculty, department, bio, points, level,
     tiers: tiers(nTiers), marks, me: mine });
   return {
     role: "all", unit_id: null, total: 6,
     people: [
       row(1, "ece.kara", "av-12", "student", "Mühendislik ve Doğa Bilimleri Fakültesi",
           "Bilgisayar Mühendisliği", "Veri bilimi ve yapay zekâ ile ilgileniyorum.", 412, 4, 6,
-          ["even_hand"]),
+          ["even_hand"], false, "Ece Kara"),
       row(2, "m.yildiz", null, "academic", "Tıp Fakültesi", null,
-          "Klinik karar destek sistemleri üzerine çalışıyorum.", 365, 3, 4),
+          "Klinik karar destek sistemleri üzerine çalışıyorum.", 365, 3, 4, [], false,
+          "Doç. Dr. Mehmet Yıldız"),
       row(3, "deniz.y", "av-03", "student", "İktisadi ve İdari Bilimler Fakültesi", null,
           "", 298, 3, 3, [], true),
       row(4, "ayse.d", "av-21", "admin_staff", "Bilgi İşlem Daire Başkanlığı", null,
@@ -404,10 +405,12 @@ function Row({ t, p, book, visitor }) {
     <li style={{ ...S.row, ...(p.me ? S.rowMine : null) }} className="bd-row" data-row={p.username}
       data-mine={p.me ? "1" : undefined}>
       <span style={S.rank}>{p.rank}</span>
-      <Avatar code={p.avatar} label={p.username} size={42} />
+      <Avatar code={p.avatar} label={p.name ?? p.username} size={42} />
       <div style={S.who}>
         <div style={S.handleLine}>
-          <span style={S.handle} data-user-content>{p.username}</span>
+          {/* The name only for those who chose to show it, the username always. */}
+          {p.name && <span style={S.name} data-user-content data-name>{p.name}</span>}
+          <span style={p.name ? S.handleBeside : S.handle} data-user-content>{p.username}</span>
           {p.me && <span style={S.youTag}>{t.you}</span>}
           <span style={S.roleTag}>{t.roles[p.role] ?? p.role}</span>
         </div>
@@ -533,6 +536,8 @@ const S = {
   who: { minWidth: 0, display: "grid", gap: 3 },
   handleLine: { display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" },
   handle: { fontFamily: MONO, fontSize: 14.5, fontWeight: 500, overflowWrap: "anywhere" },
+  name: { fontSize: 15, fontWeight: 700, overflowWrap: "anywhere" },
+  handleBeside: { fontFamily: MONO, fontSize: 12.5, color: MUTED, overflowWrap: "anywhere" },
   youTag: { fontSize: 11.5, fontWeight: 700, color: "var(--on-accent)", background: ACCENT, borderRadius: 99,
             padding: "1px 8px" },
   roleTag: { fontSize: 11.5, color: MUTED },

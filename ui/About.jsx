@@ -127,10 +127,10 @@ const T = {
         "Kampüs sekmesindeki harita binalardaki katılımı ve kampüsün yedi alandaki durumunu gösterir. Haritada kimsenin kişisel sonucu yer almaz.",
         "Zaman çubuğunu kaydırarak kampüsün geçmiş günlerine bakabilir, haritadaki etkinlikleri ve vakaları açabilirsin."]],
       ["siralama", "Sıralama", [
-        "Sıralamada yalnızca görünmeyi seçenler kullanıcı adlarıyla yer alır. Sıralamaya katılmak ya da ayrılmak için sayfanın üstündeki düğmeyi kullanabilirsin.",
+        "Sıralamada yalnızca görünmeyi seçenler kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca profilinde bunu ayrıca açanlarda görünür. Sıralamaya katılmak ya da ayrılmak için sayfanın üstündeki düğmeyi kullanabilirsin.",
         "Rol ve birim seçerek listeyi daraltabilirsin. Yandaki özet, seçili grubun toplamlarını gösterir."]],
       ["profil", "Profil ve ayarlar", [
-        "Profilinde avatarının yanındaki düğmeyle avatar seçeneklerini açabilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür.",
+        "Profilinde avatarının yanındaki düğmeyle avatar seçeneklerini açabilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür. Profilin onaylanana kadar her ekranın üstünde bunu söyleyen bir uyarı görürsün. Bu sürede sıralamada ve yarışmaların kişi listelerinde yer almazsın, çözdüğün vakaların sonuçları ise yine kaydedilir.",
         "Arayüzün dilini, vakaların sunulacağı dilleri ve sıralamada görünüp görünmeyeceğini de buradan ayarlarsın."]],
     ],
     title: "Platform nasıl çalışıyor?",
@@ -165,7 +165,7 @@ const T = {
       ],
       [
         "Kampüs haritası ve sıralama",
-        "Kampüs haritası katılımı ve kampüsün yedi alandaki durumunu gösterir. Haritada hiç kimsenin kişisel sonucu yer almaz. Sıralamaya katılmak isteğe bağlıdır ve sıralamada yalnızca kullanıcı adları görünür.",
+        "Kampüs haritası katılımı ve kampüsün yedi alandaki durumunu gösterir. Haritada hiç kimsenin kişisel sonucu yer almaz. Sıralamaya katılmak isteğe bağlıdır. Sıralamada kullanıcı adları görünür, ad ve soyad yalnızca bunu ayrıca seçenlerde görünür.",
       ],
       [
         "Sorun bildirme",
@@ -438,10 +438,10 @@ const T = {
         "The map in the Campus tab shows participation by building and where the campus stands in the seven areas. Nobody's own result appears on it.",
         "Moving the time bar shows the campus on past days, and the events and cases on the map can be opened."]],
       ["siralama", "Ranking", [
-        "Only those who chose to appear are on the ranking, by username. The button at the top of the page lets you join or leave it.",
+        "Only those who chose to appear are on the ranking, by username. A name shows only for those who also switched that on in their profile. The button at the top of the page lets you join or leave it.",
         "Choosing a role and a unit narrows the list. The summary beside it gives the totals of the selection."]],
       ["profil", "Profile and settings", [
-        "In your profile, the button beside your avatar opens the avatar choices, and you can correct your name, username, unit and bio. The avatar changes at once. The other changes appear once the administrators approve them.",
+        "In your profile, the button beside your avatar opens the avatar choices, and you can correct your name, username, unit and bio. The avatar changes at once. The other changes appear once the administrators approve them. Until your profile is approved, a notice above every screen says so. In that time you are not on the ranking or on a contest's list of people, while the results of the cases you solve are recorded all the same.",
         "You also set the interface language, the languages cases are offered in and whether you appear on the ranking here."]],
     ],
     title: "How the platform works",
@@ -476,7 +476,7 @@ const T = {
       ],
       [
         "The campus map and the ranking",
-        "The campus map shows participation and where the campus stands in the seven areas, and no one's own result appears on it. Joining the ranking is optional, and only usernames are shown there.",
+        "The campus map shows participation and where the campus stands in the seven areas, and no one's own result appears on it. Joining the ranking is optional. Usernames are shown there, and a name only for those who choose to show it as well.",
       ],
       [
         "Reporting a problem",

@@ -8,7 +8,7 @@
   },
   "auth": {
     "email_label": "Üniversite e-posta adresin",
-    "email_hint": "@sdu.edu.tr veya @stud.sdu.edu.tr",
+    "email_hint": "@sdu.edu.tr, @ogr.sdu.edu.tr veya @stud.sdu.edu.tr",
     "send_code": "Kod gönder",
     "code_label": "E-postana gelen 6 haneli kod",
     "verify": "Doğrula ve sisteme gir",

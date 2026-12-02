@@ -1634,6 +1634,36 @@ def _attempt_of(conn: psycopg.Connection, admin: Admin, person_id: int, case_key
     return row[0]
 
 
+@router.get("/people/{person_id}/attempts")
+def person_attempts(person_id: int, admin: Admin = Depends(current_admin),
+                    conn: psycopg.Connection = Depends(db)) -> dict:
+    """The person's attempts that can be set aside, so the administrator picks
+    the attempt itself and not a case from the bank: every case the person has
+    answered a step of and that is not set aside already, the latest first.
+
+    Only what tells one attempt from another is given: the case, when the
+    attempt ended (or began, if it never ended) and whether it waits on the
+    review list. How long it took, how it went and what it earned stay out,
+    since administrators do not look through a person's use of the platform.
+    """
+    _may_judge(conn, admin, person_id)
+    rows = conn.execute(
+        "SELECT cr.case_key, cr.title_tr, a.locale::text, a.started_at, a.finished_at,"
+        "       EXISTS (SELECT 1 FROM app.review_item ri"
+        "                WHERE ri.attempt_id = a.id AND ri.state = 'open')"
+        " FROM app.attempt a JOIN app.case_registry cr ON cr.id = a.case_id"
+        " WHERE a.person_id = %s"
+        "   AND EXISTS (SELECT 1 FROM app.step_result sr WHERE sr.attempt_id = a.id)"
+        "   AND NOT EXISTS (SELECT 1 FROM app.attempt_void v WHERE v.attempt_id = a.id)"
+        " ORDER BY coalesce(a.finished_at, a.started_at) DESC, a.id DESC",
+        (person_id,)).fetchall()
+    titles = _titles(conn, [r[0] for r in rows], admin.locale)
+    return {"attempts": [
+        {"case_key": r[0], "title": titles.get(r[0], r[1]), "locale": r[2],
+         "started_at": r[3], "finished_at": r[4], "flagged": r[5]}
+        for r in rows]}
+
+
 @router.post("/people/{person_id}/void")
 def void_attempt(person_id: int, body: VoidIn, admin: Admin = Depends(current_admin),
                  conn: psycopg.Connection = Depends(db)) -> dict:

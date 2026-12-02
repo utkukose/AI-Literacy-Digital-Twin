@@ -53,15 +53,15 @@ const T = {
 
     joinTitle: "SDÜ Yapay Zeka Okuryazarlığı",
     joinLede: "Üniversite e-posta adresine göndereceğimiz altı haneli kodu kullanmalısın, parola gerekmez.",
-    email: "Üniversite e-posta adresi", emailHint: "Öğrenciler için @ogr.sdu.edu.tr, personel için @sdu.edu.tr uzantılı adresler geçerlidir.",
+    email: "Üniversite e-posta adresi", emailHint: "Öğrenciler için @ogr.sdu.edu.tr ya da @stud.sdu.edu.tr, personel için @sdu.edu.tr uzantılı adresler geçerlidir.",
     emailExample: "l12345678901@ogr.sdu.edu.tr", usernameExample: "ad.soyad",
     sendCode: "Kod gönder", codeSent: "Kodu {email} adresine gönderdik.",
     code: "E-postana gelen kod",
-    codeHint: "Kod 15 dakika geçerlidir. Birkaç dakika içinde gelmezse istenmeyen e-postalar klasörüne bak ve adresi doğru yazdığından emin ol.",
+    codeHint: "Kod 15 dakika geçerlidir. Birkaç dakika içinde gelmezse Outlook'taki Diğer sekmesine ve istenmeyen e-postalar klasörüne bak, adresi doğru yazdığından da emin ol.",
     verify: "Doğrula",
     wrongDomain: "Kişisel e-posta adresleriyle giriş yapılamaz. Üniversite e-posta adresini kullanmalısın.",
     badEmail: "Bu e-posta adresi geçerli görünmüyor. Yazdığın adresi kontrol et.",
-    studentDomain: "Öğrenci adresleri @ogr.sdu.edu.tr ile biter. Yazdığın adresi kontrol et.",
+    studentDomain: "Öğrenci adresleri @ogr.sdu.edu.tr ya da @stud.sdu.edu.tr ile biter. Yazdığın adresi kontrol et.",
 
     // The page people see before signing in
     landingSub: "Kampüs İkizi Platformu",
@@ -300,7 +300,9 @@ const T = {
     bioHint: "Kendini birkaç sözcükle anlat. Bağlantı, e-posta adresi ve telefon numarası eklenemez.",
     boardLabel: "Sıralamada görün",
     boardExcluded: "Vaka yazarları ve yöneticiler cevap anahtarlarını görebildiği için sıralamada yer almaz.",
-    boardHelp: "Açarsan kullanıcı adın, avatarın, rolün, birimin, biyografin, seviyen, alan seviyelerin, nadir işaretlerin, madalyaların, puanın ve sıran sıralama sayfasında görünür. Adın ve soyadın görünmez. İstediğin zaman kapatabilirsin.",
+    boardHelp: "Açarsan kullanıcı adın, avatarın, rolün, birimin, biyografin, seviyen, alan seviyelerin, nadir işaretlerin, madalyaların, puanın ve sıran sıralama sayfasında görünür. Adın ve soyadın, aşağıdaki seçeneği ayrıca açmadıkça görünmez. İstediğin zaman kapatabilirsin.",
+    boardNameLabel: "Adım ve soyadım da görünsün",
+    boardNameHelp: "Açarsan sıralamada ve yarışmaların kişi listesinde kullanıcı adının yanında adın ve soyadın da görünür, unvanın varsa onunla birlikte. Platform dışından bakanların da seni görmesine izin verdiysen onlar da adını görür. İstediğin zaman kapatabilirsin.",
     boardPublicLabel: "Platform dışından bakanlar da görebilsin",
     boardPublicClosed: "Yönetim sıralamayı üniversite dışına açarsa, giriş yapmadan bakanlar da seni sıralamada görebilir. Şu anda sıralamayı yalnızca platformu kullananlar görüyor.",
     boardPublicOpen: "Sıralama şu anda üniversite dışına da açık. Bunu açarsan giriş yapmadan bakanlar da seni sıralamada görür, açmazsan yalnızca platformu kullananlar görür.",
@@ -314,6 +316,25 @@ const T = {
     stEditedClosed: "Onay bekleyen değişikliğin bu düzenlemeyle kapandı.",
     stReason: "Gerekçe",
     stApproved: "Profilin onaylı.",
+    // Above every screen while the profile was never approved, and once after
+    // a decision on an approved one.
+    psHead: { incomplete: "Profilin eksik.", waiting: "Profilin yönetimin onayını bekliyor.",
+              rejected: "Profilin onaylanmadı.", unsent: "Profilin onaya gönderilmedi." },
+    psLine: {
+      incomplete: "Adını, soyadını, kullanıcı adını ve birimini doğru yazıp kaydettiğinde profilin onaya gider.",
+      waiting: "Onay için adının, soyadının ve biriminin doğru yazılmış olması gerekir. Bilgilerini profil ekranından kontrol edebilirsin.",
+      rejected: "Bilgilerini gerekçeye göre düzeltip kaydettiğinde profilin yeniden onaya gider.",
+      unsent: "Bilgilerini profil ekranında kontrol edip kaydettiğinde profilin onaya gider.",
+    },
+    psLimits: "Profilin onaylanana kadar sıralamada ve yarışmaların kişi listelerinde yer almazsın, adın ve kullanıcı adın da diğer kullanıcılara görünmez. Çözdüğün vakaların sonuçları yine kaydedilir.",
+    psGo: { incomplete: "Profilini tamamla", waiting: "Profiline bak", rejected: "Profilini düzelt",
+            unsent: "Profiline git", decision: "Profiline git" },
+    psApprovedFirst: "Profilin onaylandı.",
+    psApprovedFirstLine: "Sıralamada görünüp görünmeyeceğini profil ekranından seçebilirsin.",
+    psApprovedChange: "Profil değişikliğin onaylandı.",
+    psRejectedChange: "Son gönderdiğin profil değişikliği onaylanmadı.",
+    psRejectedChangeLine: "Onaylı bilgilerin geçerli olmaya devam ediyor.",
+    psOk: "Tamam",
     outApplied: "Kaydedildi. Profilin onaylanınca başkaları da görebilecek.",
     outPending: "Değişikliğin onaya gönderildi. Onaylanana kadar eski bilgilerin görünür.",
     outWithdrawn: "Bekleyen değişiklik geri çekildi. Onaylı profilin geçerli.",
@@ -360,15 +381,15 @@ const T = {
     allCases: "All cases",
     joinTitle: "SDÜ AI Literacy",
     joinLede: "To sign in, use the six-digit code we send to your SDÜ e-mail address.",
-    email: "University e-mail address", emailHint: "Students sign in with an @ogr.sdu.edu.tr address, staff with an @sdu.edu.tr address.",
+    email: "University e-mail address", emailHint: "Students sign in with an @ogr.sdu.edu.tr or @stud.sdu.edu.tr address, staff with an @sdu.edu.tr address.",
     emailExample: "l12345678901@ogr.sdu.edu.tr", usernameExample: "name.surname",
     sendCode: "Send code", codeSent: "Code sent to {email}.",
     code: "Code",
-    codeHint: "Six digits, valid for 15 minutes. If it has not arrived in a few minutes, check the address and your spam folder.",
+    codeHint: "Six digits, valid for 15 minutes. If it has not arrived in a few minutes, check the Other tab in Outlook, your spam folder and the address you typed.",
     verify: "Verify",
     wrongDomain: "That is a personal address. Please sign in with your university e-mail address.",
     badEmail: "Check the email address.",
-    studentDomain: "Student addresses end in @ogr.sdu.edu.tr. Check the address you typed.",
+    studentDomain: "Student addresses end in @ogr.sdu.edu.tr or @stud.sdu.edu.tr. Check the address you typed.",
 
     landingSub: "Campus Twin Platform",
     landingLede: "Here you solve cases about AI that you may come across in everyday life and at work. With every answer your digital twin gets to know you a little better and shows which of the seven areas you are strong in and which you find hard. The aim is to raise your own AI awareness and that of the whole campus.",
@@ -603,7 +624,9 @@ const T = {
     bioHint: "A few words about yourself. Links, e-mail addresses and phone numbers are not allowed.",
     boardLabel: "Show me on the ranking",
     boardExcluded: "Case authors and administrators can read the answer keys, so they are not on the ranking.",
-    boardHelp: "If you switch this on, your username, avatar, role, unit, bio, level, area levels, rare marks, medals, points and rank appear on the ranking page. Your name does not. You can switch it off at any time.",
+    boardHelp: "If you switch this on, your username, avatar, role, unit, bio, level, area levels, rare marks, medals, points and rank appear on the ranking page. Your name does not, unless you also switch on the option below. You can switch it off at any time.",
+    boardNameLabel: "Show my name too",
+    boardNameHelp: "If you switch this on, your name appears beside your username on the ranking and on contest lists, with your title if you have one. If you also let visitors see you, they see your name too. You can switch it off at any time.",
     boardPublicLabel: "Let visitors see me too",
     boardPublicClosed: "If the administrators open the ranking to people outside the university, visitors who have not signed in could see you on it too. Right now only people using the platform see the ranking.",
     boardPublicOpen: "The ranking is open to people outside the university right now. If you switch this on, visitors who have not signed in see you on it too. Otherwise only people using the platform do.",
@@ -617,6 +640,23 @@ const T = {
     stEditedClosed: "The change you were waiting on was closed by this edit.",
     stReason: "Reason",
     stApproved: "Your profile is approved.",
+    psHead: { incomplete: "Your profile is incomplete.", waiting: "Your profile is waiting for approval.",
+              rejected: "Your profile was not approved.", unsent: "Your profile has not gone for approval." },
+    psLine: {
+      incomplete: "Fill in your first name, surname, username and unit correctly and save, and your profile goes for approval.",
+      waiting: "Approval needs your first name, surname and unit written correctly. You can check your details on your profile screen.",
+      rejected: "Correct your details as the reason says and save, and your profile goes for approval again.",
+      unsent: "Check your details on your profile screen and save, and your profile goes for approval.",
+    },
+    psLimits: "Until your profile is approved you are not on the ranking or on a contest's list of people, and other users cannot see your name or your username. The results of the cases you solve are recorded all the same.",
+    psGo: { incomplete: "Complete your profile", waiting: "See your profile", rejected: "Correct your profile",
+            unsent: "Go to your profile", decision: "Go to your profile" },
+    psApprovedFirst: "Your profile was approved.",
+    psApprovedFirstLine: "You can choose on your profile screen whether to appear on the ranking.",
+    psApprovedChange: "Your profile change was approved.",
+    psRejectedChange: "The profile change you sent last was not approved.",
+    psRejectedChangeLine: "Your approved details stay in place.",
+    psOk: "OK",
     outApplied: "Saved. Others can see your profile once it is approved.",
     outPending: "Your change was sent for approval. Until then your old details are shown.",
     outWithdrawn: "The waiting change was withdrawn. Your approved profile stays.",
@@ -833,8 +873,10 @@ const PERSONAL_MAIL = [
   "yandex.ru", "mail.ru", "proton.me", "protonmail.com", "gmx.com", "gmx.de", "mynet.com",
 ];
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/;
-/* A student number at SDÜ: a letter code (l, ol, yl, d) and digits. At the
-   staff domain it has no mailbox, so a code sent there would come back. */
+/* A student number at SDÜ: a letter code (l, ol, yl, d) and digits. Student
+   mailboxes are at ogr.sdu.edu.tr and stud.sdu.edu.tr, and either is taken for
+   any student number. At the staff domain a student number has no mailbox, so
+   a code sent there would come back. */
 const STUDENT_NUMBER = /^(l|ol|yl|d)\d{6,}$/;
 
 function addressProblem(address, t) {
@@ -3160,12 +3202,15 @@ function ProfileStatus({ t, profile, onWithdraw, busy }) {
     );
   }
   if (profile.decision?.state === "rejected") {
+    // A profile never approved was turned down as a whole, not a change to it.
+    const never = !profile.approved;
     return (
       <div style={S.rejectBox} data-status="rejected" role="status">
-        <div style={S.rejectHead}>{t.stRejected}</div>
+        <div style={S.rejectHead}>{never ? t.psHead.rejected : t.stRejected}</div>
         {profile.decision.reason && (
           <div>{t.stReason}: <q data-user-content>{profile.decision.reason}</q></div>
         )}
+        {never && <div>{t.psLine.rejected}</div>}
       </div>
     );
   }
@@ -3177,6 +3222,88 @@ function ProfileStatus({ t, profile, onWithdraw, busy }) {
     );
   }
   return null;
+}
+
+/* Where the profile stands, above every screen but the profile's own, which
+   says it in its own words.
+
+   A profile never approved is told every time and cannot be put away: until
+   it is complete and approved the person is on no ranking and on no contest's
+   list of people, and other users cannot see who they are, though their
+   answers count all the same. A decision on an approved profile is told once:
+   an approval, a change turned down or an administrator's edit, with the
+   reason. Opening the profile screen counts as being told. */
+export function ProfileStanding({ lang = "tr", profile, hidden, onOpen, onChanged }) {
+  const t = T[lang] ?? T.tr;
+  const [busy, setBusy] = useState(false);
+  const d = profile?.decision ?? null;
+  const unseen = Boolean(d && !d.seen && profile?.standing === "approved");
+
+  const tell = async () => {
+    setBusy(true);
+    try { await me.profileSeen(d.decided_at); } catch { /* told again next time */ }
+    setBusy(false);
+    onChanged?.();
+  };
+  useEffect(() => {
+    if (hidden && unseen) tell();
+  }, [hidden, unseen, d?.decided_at]);
+
+  if (hidden || !profile?.standing) return null;
+  const standing = profile.standing;
+  const reason = (text) => text && (
+    <div style={S.standingLine}>{t.stReason}: <q data-user-content>{text}</q></div>
+  );
+
+  if (standing !== "approved") {
+    return (
+      <div style={{ ...S.standing, ...(standing === "rejected" ? S.standingBad : S.standingWarn) }}
+        data-profile-notice={standing} role="status">
+        <div style={S.standingInner} className="standing-inner">
+          <div style={S.standingText}>
+            <div style={S.standingHead}>{t.psHead[standing]}</div>
+            {standing === "rejected" && reason(d?.reason)}
+            <div style={S.standingLine}>{t.psLine[standing]}</div>
+            <div style={S.standingLine} data-limits>{t.psLimits}</div>
+          </div>
+          <div style={S.standingActions}>
+            <button onClick={onOpen} style={S.standingGo} data-action="standing-open">
+              {t.psGo[standing]}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!unseen) return null;
+
+  const fields = (d.fields ?? []).map((f) => t.fieldNames[f] ?? f).join(", ");
+  const kind = d.by_admin ? "edited" : d.state === "rejected" ? "rejected" : "approved";
+  const head = kind === "edited" ? t.stEdited.replace("{fields}", fields)
+    : kind === "rejected" ? t.psRejectedChange
+    : d.first ? t.psApprovedFirst : t.psApprovedChange;
+  const line = kind === "edited" ? (d.closed_waiting ? t.stEditedClosed : null)
+    : kind === "rejected" ? t.psRejectedChangeLine
+    : d.first ? t.psApprovedFirstLine : null;
+  return (
+    <div style={{ ...S.standing, ...(kind === "approved" ? S.standingGood : S.standingNote) }}
+      data-profile-notice={`decision-${kind}`} role="status">
+      <div style={S.standingInner} className="standing-inner">
+        <div style={S.standingText}>
+          <div style={S.standingHead}>{head}</div>
+          {kind !== "approved" && reason(d.reason)}
+          {line && <div style={S.standingLine}>{line}</div>}
+        </div>
+        <div style={S.standingActions}>
+          {kind !== "approved" && (
+            <button onClick={onOpen} style={S.standingGo} data-action="standing-open">
+              {t.psGo.decision}</button>
+          )}
+          <button onClick={tell} disabled={busy} style={S.standingOk} data-action="standing-seen">
+            {t.psOk}</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* The profile as the person fills it in: at the door after the code, and later
@@ -3199,6 +3326,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const [avatar, setAvatar] = useState(null);
   const [optIn, setOptIn] = useState(false);
   const [seenOutside, setSeenOutside] = useState(false);
+  const [showName, setShowName] = useState(false);
   const [mailOn, setMailOn] = useState(true);
   const [gallery, setGallery] = useState([]);
   // The avatar set opens on request, so the form stays short.
@@ -3222,6 +3350,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     setAvatar(p?.avatar ?? null);
     setOptIn(Boolean(p?.board_opt_in));
     setSeenOutside(Boolean(p?.board_public));
+    setShowName(Boolean(p?.board_show_name));
     setMailOn(!p?.mail_opt_out);
   };
 
@@ -3255,20 +3384,35 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     try { await me.setAvatar(code); onLive?.(); } catch { /* kept on screen */ }
   };
 
+  // Each choice is kept in the profile above the form as well, so a save that
+  // fills the form again shows it as it is now.
+  const keep = (patch) => setProfile?.((p) => (p ? { ...p, ...patch } : p));
+
   const toggleBoard = async () => {
     const next = !optIn;
-    const outside = seenOutside;
+    const outside = seenOutside, named = showName;
     setOptIn(next);
-    // Leaving the ranking also ends being on it for visitors.
-    if (!next) setSeenOutside(false);
-    try { await me.setBoard(next); onLive?.(); }
-    catch { setOptIn(!next); setSeenOutside(outside); }
+    // Leaving the ranking also ends being on it for visitors, and the name.
+    if (!next) { setSeenOutside(false); setShowName(false); }
+    try {
+      await me.setBoard(next); onLive?.();
+      keep(next ? { board_opt_in: true }
+        : { board_opt_in: false, board_public: false, board_show_name: false });
+    } catch { setOptIn(!next); setSeenOutside(outside); setShowName(named); }
   };
 
   const toggleOutside = async () => {
     const next = !seenOutside;
     setSeenOutside(next);
-    try { await me.setBoardPublic(next); } catch { setSeenOutside(!next); }
+    try { await me.setBoardPublic(next); keep({ board_public: next }); }
+    catch { setSeenOutside(!next); }
+  };
+
+  const toggleName = async () => {
+    const next = !showName;
+    setShowName(next);
+    try { await me.setBoardName(next); keep({ board_show_name: next }); }
+    catch { setShowName(!next); }
   };
 
   // The profile kept above the form learns the choice too, so a save that
@@ -3498,19 +3642,30 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
               <span style={S.toggleHelp}>{t.boardHelp}</span>
             </span>
           </label>
-          {/* A choice of its own: agreeing to the ranking inside the platform
-              is not agreeing to be seen from outside it. */}
+          {/* Choices of their own: the ranking has always said that names do
+              not appear, and agreeing to the ranking inside the platform is
+              not agreeing to be seen from outside it. */}
           {optIn && (
-            <label style={{ ...S.toggleRow, ...S.toggleNested }}>
-              <input type="checkbox" checked={seenOutside} onChange={toggleOutside}
-                data-field="board-public" />
-              <span>
-                <span style={S.toggleLabel}>{t.boardPublicLabel}</span>
-                <span style={S.toggleHelp} data-board-public={profile?.board_public_open ? "open" : "closed"}>
-                  {profile?.board_public_open ? t.boardPublicOpen : t.boardPublicClosed}
+            <>
+              <label style={{ ...S.toggleRow, ...S.toggleNested }}>
+                <input type="checkbox" checked={showName} onChange={toggleName}
+                  data-field="board-name" />
+                <span>
+                  <span style={S.toggleLabel}>{t.boardNameLabel}</span>
+                  <span style={S.toggleHelp}>{t.boardNameHelp}</span>
                 </span>
-              </span>
-            </label>
+              </label>
+              <label style={{ ...S.toggleRow, ...S.toggleNested }}>
+                <input type="checkbox" checked={seenOutside} onChange={toggleOutside}
+                  data-field="board-public" />
+                <span>
+                  <span style={S.toggleLabel}>{t.boardPublicLabel}</span>
+                  <span style={S.toggleHelp} data-board-public={profile?.board_public_open ? "open" : "closed"}>
+                    {profile?.board_public_open ? t.boardPublicOpen : t.boardPublicClosed}
+                  </span>
+                </span>
+              </label>
+            </>
           )}
         </>
       )}
@@ -5646,9 +5801,12 @@ function PeopleBoard({ rows, lang }) {
       {rows.map((r, i) => (
         <div key={i} style={{ ...CS.row, ...(r.mine ? CS.rowMine : null) }}>
           <span style={CS.rank}>{r.rank}</span>
-          <Avatar code={r.username ? r.avatar : null} label={r.username ?? "?"} size={28} />
-          <span style={CS.rowName}>
-            {r.mine ? c.you : (r.username ?? c.hidden)}
+          <Avatar code={r.username ? r.avatar : null} label={r.name ?? r.username ?? "?"} size={28} />
+          <span style={CS.rowName} data-person-row={r.username ?? undefined}>
+            {r.mine ? c.you : r.name ? (
+              <><span data-user-content>{r.name}</span>{" "}
+                <span style={CS.rowHandle} data-user-content>{r.username}</span></>
+            ) : (r.username ?? c.hidden)}
           </span>
           <span style={CS.rowNum}>{num1(r.points, lang)} {c.points}</span>
         </div>
@@ -5975,6 +6133,7 @@ const CS = {
   rank: { width: 24, textAlign: "right", fontWeight: 700, color: MUTED,
           fontVariantNumeric: "tabular-nums", flexShrink: 0 },
   rowName: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+  rowHandle: { fontFamily: MONO, fontSize: 12, color: MUTED },
   mineTag: { marginLeft: 8, fontSize: 11.5, color: ACCENT, fontWeight: 700 },
   rowBar: { width: "28%", height: 7, borderRadius: 99, background: "var(--fill)",
             overflow: "hidden", flexShrink: 0 },
@@ -6604,6 +6763,27 @@ const S = {
   editedHead: { fontWeight: 700, marginBottom: 3 },
   okLine: { display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: GOOD,
             fontWeight: 600, margin: "0 0 10px" },
+  // The profile's standing, across the top of every screen.
+  standing: { borderBottom: "1px solid", fontFamily: DISPLAY, color: TEXT },
+  standingWarn: { background: "var(--warn-soft)", borderColor: "var(--warn-line)",
+                  "--standing-head": WARN },
+  standingBad: { background: "var(--accent-soft)", borderColor: "var(--accent-line)",
+                 "--standing-head": ACCENT },
+  standingGood: { background: "var(--good-soft)", borderColor: "var(--good-line)",
+                  "--standing-head": "var(--good-text)" },
+  standingNote: { background: "var(--soft)", borderColor: LINE, "--standing-head": TEXT },
+  standingInner: { maxWidth: 1180, margin: "0 auto", padding: "10px 14px", display: "flex",
+                   alignItems: "center", gap: "8px 16px", flexWrap: "wrap" },
+  standingText: { flex: "1 1 420px", minWidth: 0, display: "grid", gap: 2 },
+  standingHead: { fontSize: 14.5, fontWeight: 700, color: "var(--standing-head)" },
+  standingLine: { ...SMALL, fontSize: 13, color: "var(--text-2)", overflowWrap: "anywhere" },
+  standingActions: { display: "flex", gap: 8, flexWrap: "wrap", flexShrink: 0 },
+  standingGo: { padding: "7px 14px", minHeight: 36, borderRadius: 8, border: "none",
+                background: ACCENT, color: "var(--on-accent)", fontSize: 13.5, fontWeight: 700,
+                cursor: "pointer", fontFamily: DISPLAY },
+  standingOk: { padding: "7px 14px", minHeight: 36, borderRadius: 8, border: `1px solid ${LINE}`,
+                background: CARD, color: TEXT, fontSize: 13.5, fontWeight: 600, cursor: "pointer",
+                fontFamily: DISPLAY },
   suspReason: { background: "var(--soft)", border: `1px solid ${LINE}`, borderLeft: `3px solid ${ACCENT}`,
                 borderRadius: 10, padding: "10px 12px", margin: "4px 0 6px" },
   suspReasonCap: { fontSize: 12.5, fontWeight: 700, color: ACCENT, marginBottom: 4 },

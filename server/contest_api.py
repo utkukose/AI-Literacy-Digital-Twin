@@ -28,8 +28,8 @@ import case_loader as cl
 import contests as C
 import scoring
 import storage
-from api import (CASE_ROOT, PATTERN_TEXT_MAX, Principal, StartIn, _node_after, case_language,
-                 case_locales_of, current_user, db, say)
+from api import (CASE_ROOT, PATTERN_TEXT_MAX, Principal, StartIn, _node_after, board_names,
+                 case_language, case_locales_of, current_user, db, say)
 from admin_api import Admin, WRITE_ROLES, _titles, current_admin, log, require_write
 from grading import GRADERS, normalise_submission
 
@@ -134,14 +134,16 @@ def _standing(conn: psycopg.Connection, contest: dict, user: Principal, now: dat
         out["stage"] = {"progress": round(done / cases, 4) if cases else 0.0,
                         "pulse": C.pulse(last, now), "solves": done, "needed": cases}
     if with_board:
-        out["people"] = _people_board(conn, people, user.person_id)
+        out["people"] = _people_board(conn, people, user.person_id, user.locale)
     return out
 
 
-def _people_board(conn: psycopg.Connection, people: list[dict], me: int) -> list[dict]:
+def _people_board(conn: psycopg.Connection, people: list[dict], me: int,
+                  locale: str = "tr") -> list[dict]:
     """The first people by points, and this person's own row when it is lower.
     Someone who has not chosen to appear on the ranking is shown without a
-    name or a picture."""
+    username or a picture, and a name shows only for those who chose to show
+    theirs on the ranking as well."""
     top = [p for p in people if p["points"] > 0][:C.BOARD_ROWS]
     own = next((p for p in people if p["person_id"] == me), None)
     if own and all(p["person_id"] != me for p in top):
@@ -154,8 +156,10 @@ def _people_board(conn: psycopg.Connection, people: list[dict], me: int) -> list
         " WHERE p.id = ANY(%s) AND p.board_opt_in AND pp.approved_at IS NOT NULL"
         "   AND pp.username IS NOT NULL AND NOT app.board_excluded(p.id)",
         ([p["person_id"] for p in top],)).fetchall()}
+    named = board_names(conn, list(shown), locale)
     return [{"rank": p["rank"], "points": p["points"], "solved": p["solved"],
              "username": shown.get(p["person_id"], (None, None))[0],
+             "name": named.get(p["person_id"]),
              "avatar": shown.get(p["person_id"], (None, None))[1],
              "mine": p["person_id"] == me} for p in top]
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 
-import StudentApp, { ContestScreen, ProfileScreen, SuspendedNotice } from "./StudentApp.jsx";
+import StudentApp, { ContestScreen, ProfileScreen, ProfileStanding, SuspendedNotice }
+  from "./StudentApp.jsx";
 import CampusPlan from "./CampusPlan.jsx";
 import AdminPanel from "./AdminPanel.jsx";
 import CaseEditor from "./CaseEditor.jsx";
@@ -189,11 +190,13 @@ const T = {
   tr: { signOut: "Çıkış yap", loading: "Yükleniyor…",
         offline: "Sunucuya ulaşılamadı. Ekranlarda gezinebilirsin, ancak gördüğün veriler örnektir.",
         profile: "Profilin", waiting: "Onay bekleyen değişikliğin var",
+        restricted: "Profilin onaylı değil",
         guide: "Kullanım rehberi",
         signIn: "Sisteme giriş", signInShort: "Giriş" },
   en: { signOut: "Sign out", loading: "Loading…",
         offline: "No connection. You can look around, but the data is sample.",
         profile: "Your profile", waiting: "A change is waiting for approval",
+        restricted: "Your profile is not approved",
         guide: "User guide",
         signIn: "Sign in", signInShort: "Sign in" },
 };
@@ -659,6 +662,9 @@ export default function App() {
   }
 
   const allowed = NAV.filter((n) => !n.needs || who[n.needs]);
+  // A profile never approved: the bar says so on every screen, beside the
+  // avatar that opens the profile.
+  const restricted = Boolean(who.profile?.standing && who.profile.standing !== "approved");
   const current = allowed.some((n) => n.key === tab) ? tab : FIRST;
   /* An unlisted screen appears in the bar while it is open, so a person who
      typed its address can see where they are and find their way back. */
@@ -698,11 +704,13 @@ export default function App() {
           </div>
           <div style={S.barRight}>
             <button onClick={() => go("profile")} style={S.me} data-action="profile"
-              title={t.profile} aria-label={t.profile}>
+              title={restricted ? t.restricted : t.profile}
+              aria-label={restricted ? `${t.profile}: ${t.restricted}` : t.profile}>
               <Avatar code={who.profile?.avatar}
                 label={[who.profile?.given_name, who.profile?.family_name].filter(Boolean).join(" ")
                        || who.profile?.username || "?"} size={30} />
-              {who.profile?.waiting && <span style={S.meDot} title={t.waiting} />}
+              {restricted ? <span style={S.meAlert} data-alert="profile" aria-hidden="true">!</span>
+                : who.profile?.waiting && <span style={S.meDot} title={t.waiting} />}
             </button>
             <a href="#hakkinda/rehber" style={S.help} className="nav-help" data-action="guide"
               title={t.guide} aria-label={t.guide}>?</a>
@@ -712,6 +720,9 @@ export default function App() {
           </div>
         </div>
       </nav>
+
+      <ProfileStanding lang={lang} profile={who.profile} hidden={current === "profile"}
+        onOpen={() => go("profile")} onChanged={refreshMe} />
 
       <main style={S.main}>
         {/* Each screen mounts only while selected and loads its own data on
@@ -1119,6 +1130,10 @@ const S = {
         minHeight: 34, border: "none", background: "none", borderRadius: 99, cursor: "pointer" },
   meDot: { position: "absolute", top: 1, right: 0, width: 9, height: 9, borderRadius: 99,
            background: "var(--amber)", border: `2px solid ${CARD}` },
+  meAlert: { position: "absolute", top: -2, right: -3, minWidth: 15, height: 15, borderRadius: 99,
+             background: ACCENT, color: "var(--on-accent)", border: `2px solid ${CARD}`,
+             fontSize: 10, fontWeight: 800, lineHeight: "11px", textAlign: "center",
+             fontFamily: DISPLAY, boxSizing: "border-box" },
   help: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 32,
           height: 32, borderRadius: 99, border: `1px solid ${LINE}`, color: TEXT,
           fontSize: 15, fontWeight: 700, textDecoration: "none", flexShrink: 0 },

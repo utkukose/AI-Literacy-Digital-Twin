@@ -8,7 +8,7 @@
   },
   "auth": {
     "email_label": "Your university e-mail address",
-    "email_hint": "@sdu.edu.tr or @stud.sdu.edu.tr",
+    "email_hint": "@sdu.edu.tr, @ogr.sdu.edu.tr or @stud.sdu.edu.tr",
     "send_code": "Send code",
     "code_label": "The 6-digit code sent to your inbox",
     "verify": "Verify and enter",
