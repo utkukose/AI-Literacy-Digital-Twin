@@ -186,7 +186,8 @@ BODY = {
         "Merhaba,\n\n"
         "SDÜ Yapay Zeka Okuryazarlığı Platformu için giriş kodun:\n\n"
         "    {code}\n\n"
-        "Kod {minutes} dakika geçerlidir. Kodu kimseyle paylaşma. "
+        "{request}"
+        "Kod {minutes} dakika {more}geçerlidir. Kodu kimseyle paylaşma. "
         "YAZEM senden bu kodu hiçbir zaman istemez.\n\n"
         "Bu kodu sen istemediysen bir şey yapmana gerek yok. "
         "Kod kendiliğinden geçersiz olur.\n\n"
@@ -196,7 +197,8 @@ BODY = {
         "Hello,\n\n"
         "Your verification code for SDÜ AI Literacy:\n\n"
         "    {code}\n\n"
-        "The code is valid for {minutes} minutes. Do not share it with anyone; "
+        "{request}"
+        "The code is valid for {minutes} {more}minutes. Do not share it with anyone; "
         "AIARC / YAZEM will never ask you for it.\n\n"
         "If you did not request this, there is nothing to do; the code will "
         "expire on its own.\n\n"
@@ -204,26 +206,56 @@ BODY = {
     ),
 }
 
+# The request number, which the sign-in page shows as well, and what the
+# second sending of the same code says about itself.
+REQUEST = {
+    "tr": ("Talep numarası: {request}. Giriş sayfasında gördüğün talep numarasıyla aynı"
+           " olmalı. Yalnızca en son talebinin kodu geçerlidir: Yeni bir kod istersen bu"
+           " kod geçersiz olur.\n\n"),
+    "en": ("Request number: {request}. It should match the request number on the sign-in"
+           " page. Only the code of your latest request works: If you ask for a new code,"
+           " this one stops working.\n\n"),
+}
+AGAIN = {
+    "tr": ("Bu e-posta aynı kodun ikinci gönderimidir. İlk e-posta gecikmiş olabileceği"
+           " için kodu bir kez daha gönderdik. Kod değişmedi.\n\n"),
+    "en": ("This e-mail sends the same code a second time, in case the first one was"
+           " held up. The code has not changed.\n\n"),
+}
+MORE = {"tr": "daha ", "en": "more "}
+
 SUBJECT = {"tr": "Giriş kodun: {code}", "en": "Your verification code: {code}"}
+SUBJECT_REQUEST = {"tr": " (talep {request})", "en": " (request {request})"}
+SUBJECT_AGAIN = {"tr": " (talep {request}, ikinci gönderim)",
+                 "en": " (request {request}, sent again)"}
 
 
 def build_message(cfg: MailConfig, to: str, code: str, locale: str,
-                  minutes: int) -> EmailMessage:
+                  minutes: int, request: str | None = None,
+                  again: bool = False) -> EmailMessage:
     """Plain text only, and the code is in the subject as well as the body.
 
     Putting it in the subject lets a phone show it on the lock screen, so the
-    message never has to be opened.
+    message never has to be opened. The request number follows it, so that
+    two code e-mails are told apart in the inbox as well.
     """
     lang = locale if locale in BODY else "tr"
     msg = EmailMessage()
-    msg["Subject"] = SUBJECT[lang].format(code=code)
+    subject = SUBJECT[lang].format(code=code)
+    if request:
+        subject += (SUBJECT_AGAIN if again else SUBJECT_REQUEST)[lang].format(request=request)
+    msg["Subject"] = subject
     msg["From"] = formataddr((cfg.sender_name, cfg.sender))
     msg["To"] = to
     msg["Date"] = formatdate()
     msg["Message-ID"] = make_msgid(domain=cfg.sender.split("@")[-1])
     msg["Auto-Submitted"] = "auto-generated"
     msg["X-Entity-Ref-ID"] = "yazem-verification"
-    msg.set_content(BODY[lang].format(code=code, minutes=minutes))
+    about = ""
+    if request:
+        about = (AGAIN[lang] if again else "") + REQUEST[lang].format(request=request)
+    msg.set_content(BODY[lang].format(code=code, minutes=minutes, request=about,
+                                      more=MORE[lang] if again else ""))
     return msg
 
 
@@ -288,13 +320,15 @@ def check_pin(cfg: MailConfig, sock: ssl.SSLSocket) -> None:
 
 
 def send_code(to: str, code: str, locale: str = "tr", minutes: int = 15,
-              cfg: MailConfig | None = None) -> None:
-    """Hand one message to the institutional relay.
+              cfg: MailConfig | None = None, request: str | None = None,
+              again: bool = False) -> None:
+    """Hand one message to the institutional relay: a code with its request
+    number, or the same code a second time.
 
     Failures propagate, and the caller removes the code that was not sent.
     """
     cfg = cfg or MailConfig.from_env()
-    send_message(build_message(cfg, to, code, locale, minutes), cfg)
+    send_message(build_message(cfg, to, code, locale, minutes, request, again), cfg)
 
 
 def send_message(msg: EmailMessage, cfg: MailConfig | None = None) -> None:

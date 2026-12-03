@@ -54,10 +54,15 @@ const T = {
     joinTitle: "SDÜ Yapay Zeka Okuryazarlığı",
     joinLede: "Üniversite e-posta adresine göndereceğimiz altı haneli kodu kullanmalısın, parola gerekmez.",
     email: "Üniversite e-posta adresi", emailHint: "Öğrenciler için @ogr.sdu.edu.tr ya da @stud.sdu.edu.tr, personel için @sdu.edu.tr uzantılı adresler geçerlidir.",
-    emailExample: "l12345678901@ogr.sdu.edu.tr", usernameExample: "ad.soyad",
+    emailExample: "E-posta adresini @uzantısıyla birlikte yaz", usernameExample: "ad.soyad",
     sendCode: "Kod gönder", codeSent: "Kodu {email} adresine gönderdik.",
+    codeSentId: "{id} numaralı talebin kodunu {email} adresine gönderdik.",
     code: "E-postana gelen kod",
-    codeHint: "Kod 15 dakika geçerlidir. Birkaç dakika içinde gelmezse Outlook'taki Diğer sekmesine ve istenmeyen e-postalar klasörüne bak, adresi doğru yazdığından da emin ol.",
+    codeHint: "Kod 15 dakika geçerlidir. Girişi yalnızca en son talebinin kodu açar: E-postanın konusundaki talep numarası buradakiyle aynı olmalı.",
+    codeLate: "İlk e-posta birkaç dakika gecikebilir. Kod {m} dakika içinde kullanılmazsa aynı kodu bir kez daha gönderiyoruz, yeni kod istemen gerekmez. Yeni kod istersen önceki kod geçersiz olur.",
+    codeLateNoResend: "İlk e-posta birkaç dakika gecikebilir. Yeni kod istersen önceki kod geçersiz olur.",
+    codeWhere: "Gelmezse Outlook'taki Diğer sekmesine ve istenmeyen e-postalar klasörüne bak, adresi doğru yazdığından da emin ol.",
+    codeNew: "Yeni kod iste ya da adresi değiştir",
     verify: "Doğrula",
     wrongDomain: "Kişisel e-posta adresleriyle giriş yapılamaz. Üniversite e-posta adresini kullanmalısın.",
     badEmail: "Bu e-posta adresi geçerli görünmüyor. Yazdığın adresi kontrol et.",
@@ -90,6 +95,9 @@ const T = {
     langLabel: "Dil", themeLabel: "Görünüm",
     tooManyCodes: "Kısa sürede çok fazla kod istendi. Biraz bekleyip yeniden dene.",
     badCode: "Kod hatalı ya da süresi dolmuş.",
+    oldCode: "Bu kod daha önceki bir talebine ait. Yalnızca {id} numaralı en son talebinin kodu geçerli, konusunda bu numara olan e-postadaki kodu yaz.",
+    oldCodeNoId: "Bu kod daha önceki bir talebine ait. Yalnızca en son talebinin kodu geçerli.",
+    expiredCode: "Bu kodun süresi doldu. Yeni kod isteyebilirsin.",
     givenName: "Ad", familyName: "Soyad",
     titleLabel: "Unvan", noTitle: "Unvan yok",
     usernameLabel: "Kullanıcı adı",
@@ -399,10 +407,15 @@ const T = {
     joinTitle: "SDÜ AI Literacy",
     joinLede: "To sign in, use the six-digit code we send to your SDÜ e-mail address.",
     email: "University e-mail address", emailHint: "Students sign in with an @ogr.sdu.edu.tr or @stud.sdu.edu.tr address, staff with an @sdu.edu.tr address.",
-    emailExample: "l12345678901@ogr.sdu.edu.tr", usernameExample: "name.surname",
+    emailExample: "Your full address, including the @ part", usernameExample: "name.surname",
     sendCode: "Send code", codeSent: "Code sent to {email}.",
+    codeSentId: "We sent the code for request {id} to {email}.",
     code: "Code",
-    codeHint: "Six digits, valid for 15 minutes. If it has not arrived in a few minutes, check the Other tab in Outlook, your spam folder and the address you typed.",
+    codeHint: "Six digits, valid for 15 minutes. Only the code of your latest request works: The request number in the e-mail's subject should match the one here.",
+    codeLate: "The first e-mail can take a few minutes. If the code is not used within {m} minutes, we send the same code once more, so there is no need to ask for a new one. Asking for a new code makes the earlier one stop working.",
+    codeLateNoResend: "The first e-mail can take a few minutes. Asking for a new code makes the earlier one stop working.",
+    codeWhere: "If it does not arrive, check the Other tab in Outlook, your spam folder and the address you typed.",
+    codeNew: "Ask for a new code or change the address",
     verify: "Verify",
     wrongDomain: "That is a personal address. Please sign in with your university e-mail address.",
     badEmail: "Check the email address.",
@@ -434,6 +447,9 @@ const T = {
     langLabel: "Language", themeLabel: "Appearance",
     tooManyCodes: "Too many codes were asked for in a short time. Wait a little and try again.",
     badCode: "The code is wrong or has expired.",
+    oldCode: "This code belongs to an earlier request. Only the code of your latest request, {id}, works: Type the code from the e-mail with that number in its subject.",
+    oldCodeNoId: "This code belongs to an earlier request. Only the code of your latest request works.",
+    expiredCode: "This code has expired. You can ask for a new one.",
     givenName: "First name", familyName: "Surname",
     titleLabel: "Title", noTitle: "No title",
     usernameLabel: "Username",
@@ -912,6 +928,17 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/;
    any student number. At the staff domain a student number has no mailbox, so
    a code sent there would come back. */
 const STUDENT_NUMBER = /^(l|ol|yl|d)\d{6,}$/;
+
+/* The sentence that says where the code went, with the request number set
+   apart, as the e-mail's subject carries it. */
+function withRequest(template, id, address) {
+  const [before, after] = template.replace("{email}", address).split("{id}");
+  return (
+    <>
+      {before}<strong style={{ fontFamily: MONO, letterSpacing: ".04em" }} data-request>{id}</strong>{after}
+    </>
+  );
+}
 
 function addressProblem(address, t) {
   if (!EMAIL_SHAPE.test(address)) return t.badEmail;
@@ -3017,6 +3044,10 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
   const [stage, setStage] = useState(suspendedAtStart ? "suspended" : "email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  // The request number the server gave this code, which the e-mail repeats,
+  // and after how many minutes an unused code goes out once more.
+  const [request, setRequest] = useState(null);
+  const [resend, setResend] = useState(null);
   // Read after the code lands: a returning person gets their fields back
   // filled in, and the title is only asked for when the role warrants it.
   const [profile, setProfile] = useState(null);
@@ -3046,16 +3077,26 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
     if (problem) { setError(problem); return; }
     setError(null); setBusy(true);
     try {
-      await auth.requestCode(email.trim().toLowerCase(), lang);
+      const r = await auth.requestCode(email.trim().toLowerCase(), lang);
+      setRequest(r?.request ?? null);
+      setResend(r?.resend_minutes ?? null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) {
         setError(t.tooManyCodes); setBusy(false);
         return;
       }
       /* offline: the code stage opens on the sample */
+      setRequest("KR472"); setResend(5);
     }
     await mockDelay();
+    setCode("");
     setBusy(false); setStage("code");
+  };
+
+  /* Back to the address, kept as typed: sending again voids the code that
+     was on its way. */
+  const again = () => {
+    setStage("email"); setCode(""); setError(null); setRequest(null);
   };
 
   /* The profile is filled in after the code, which is checked the moment it is
@@ -3074,7 +3115,10 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
         return;
       }
       if (e instanceof ApiError && e.status === 401) {
-        setError(t.badCode); setBusy(false);
+        setError(e.message === "code_superseded"
+          ? (request ? t.oldCode.replace("{id}", request) : t.oldCodeNoId)
+          : e.message === "code_expired" ? t.expiredCode : t.badCode);
+        setBusy(false);
         return;
       }
       /* offline: the form opens empty */
@@ -3109,7 +3153,10 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
       {stage === "code" && (
         <form style={{ display: "contents" }} data-form="code"
           onSubmit={(e) => { e.preventDefault(); if (!busy && code.length === 6) check(); }}>
-          <p style={S.sent}>{t.codeSent.replace("{email}", email.trim().toLowerCase())}</p>
+          <p style={S.sent} data-code-sent>
+            {request ? withRequest(t.codeSentId, request, email.trim().toLowerCase())
+              : t.codeSent.replace("{email}", email.trim().toLowerCase())}
+          </p>
           <div style={S.confLabel}><Icon name="key" size={14} /> {t.code}</div>
           <input value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -3117,11 +3164,16 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
             style={{ ...S.input, fontFamily: MONO, fontSize: 22, letterSpacing: ".3em",
                      textAlign: "center" }} />
           <p style={S.help}>{t.codeHint}</p>
+          <p style={S.help} data-code-late>
+            {resend ? t.codeLate.replace("{m}", resend) : t.codeLateNoResend} {t.codeWhere}
+          </p>
           {error && <div style={S.errorBox} role="alert">{error}</div>}
           <button type="submit" disabled={busy || code.length < 6}
             style={{ ...S.primary, ...(busy || code.length < 6 ? S.disabled : null) }}>
             {busy ? t.sending : t.verify}
           </button>
+          <button type="button" onClick={again} disabled={busy} style={S.skipButton}
+            data-action="code-again">{t.codeNew}</button>
         </form>
       )}
 

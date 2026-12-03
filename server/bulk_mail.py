@@ -259,16 +259,19 @@ def pace(conn: psycopg.Connection) -> dict:
 
 def _room(conn: psycopg.Connection) -> int:
     """How many messages this round may send: what the minute and the day
-    leave once the codes are counted, within the e-mails' own share."""
+    leave once the codes, sent once or twice, are counted, within the e-mails'
+    own share."""
     day_mail, minute_mail, day_codes, minute_codes = conn.execute(
         "SELECT (SELECT count(*) FROM app.mail_recipient"
         "         WHERE state = 'sent' AND sent_at > now() - interval '1 day'),"
         "       (SELECT count(*) FROM app.mail_recipient"
         "         WHERE last_try_at > now() - interval '1 minute'),"
-        "       (SELECT count(*) FROM identity.verification_code"
+        "       (SELECT count(*) + count(resent_at) FROM identity.verification_code"
         "         WHERE created_at > now() - interval '1 day'),"
-        "       (SELECT count(*) FROM identity.verification_code"
-        "         WHERE created_at > now() - interval '1 minute')").fetchone()
+        "       (SELECT count(*) FILTER (WHERE created_at > now() - interval '1 minute')"
+        "             + count(*) FILTER (WHERE resent_at > now() - interval '1 minute')"
+        "          FROM identity.verification_code"
+        "         WHERE created_at > now() - interval '1 day')").fetchone()
     return max(0, min(BULK_PER_MINUTE - minute_mail,
                       MAIL_PER_MINUTE - minute_codes - minute_mail,
                       BULK_DAILY_LIMIT - day_mail,

@@ -101,6 +101,7 @@ const T = {
     use: [
       ["giris", "Sisteme giriş", [
         "Üniversite e-posta adresini yaz ve “Kod gönder” düğmesine bas. E-postana gelen altı haneli kodu yazıp “Doğrula” düğmesine ya da Enter tuşuna bas. Parola gerekmez.",
+        "Kod sayfasında kodun hangi talebe ait olduğunu gösteren talep numarası yazar, aynı numara e-postanın konusunda da bulunur. Yalnızca en son talebin kodu geçerlidir. İlk e-posta birkaç dakika gecikebilir, kod kullanılmazsa aynı kod bir kez daha gönderilir.",
         "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır. Sonraki girişlerde bilgilerin gösterilir. Değiştirmek istediğin bir şey yoksa üstteki “Kaydetmeden devam et” düğmesiyle doğrudan geçebilirsin."]],
       ["sekmeler", "Sekmeler", [
         "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama ve Hakkında. Sana açık bir yarışma varsa Yarışma sekmesi de belirir.",
@@ -412,6 +413,7 @@ const T = {
     use: [
       ["giris", "Signing in", [
         "Type your university e-mail address and press “Send code”. Type the six-digit code sent to your e-mail and press “Verify” or the Enter key. No password is needed.",
+        "The code page shows the request number of your code, and the e-mail's subject carries the same number. Only the code of the latest request works. The first e-mail can take a few minutes, and an unused code is sent once more.",
         "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens. On later sign-ins your details are shown. If nothing needs changing, “Continue without saving” at the top takes you straight in."]],
       ["sekmeler", "The tabs", [
         "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking and About. When a contest is open to you, a Contest tab appears too.",

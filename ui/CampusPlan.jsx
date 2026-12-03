@@ -28,6 +28,8 @@ const L = {
     note: "Harita, katılımı ve alanlara göre farkındalığı gösterir. Birimler puanla sıralanmaz.",
     awareness: "Farkındalık",
     awLede: "Kampüsün en zayıf olduğu alan: {area}. Bu bilgi {people} kişinin cevaplarına dayanıyor.",
+    awLedeNone: "Henüz hiçbir alan ölçülecek kadar cevap almadı.",
+    awSoFar: "Şimdiye kadar {people} kişi cevap verdi.",
     strongestArea: "En güçlü", weakestArea: "En zayıf",
     tooFew: "Bu birimde katılım {n} kişinin altında olduğu için farkındalık gösterilmiyor.",
     bandNote: "{n} kişinin cevaplarına dayanıyor. Alanlar kampüs ortalamasıyla karşılaştırılır, sayısal puan gösterilmez.",
@@ -133,6 +135,8 @@ const L = {
     note: "The map shows participation and awareness by area; units are not ranked by score.",
     awareness: "Awareness",
     awLede: "The campus is weakest at {area}. Based on {people} people.",
+    awLedeNone: "No area has had enough answers to be measured yet.",
+    awSoFar: "So far {people} people have answered.", awSoFarOne: "So far one person has answered.",
     strongestArea: "Strongest", weakestArea: "Weakest",
     tooFew: "Fewer than {n} people here; awareness is not shown.",
     bandNote: "From {n} people. Areas are against the campus average; no numeric score.",
@@ -1011,17 +1015,24 @@ function CampusAwareness({ data, accuracy, lang, t, mine, C, asOf, today }) {
       .map((a) => [a.dimension, a.level]))
     : null;
   const twinAcc = accuracy?.twin;
+  // The weakest area is named only once an area has been measured at all.
   const measured = data.areas.filter((a) => a.level != null);
-  const worst = measured[0] ?? data.areas[0];
+  const worst = measured[0];
+  const people = Number(data.people ?? 0);
+  const count = people.toLocaleString(lang === "tr" ? "tr-TR" : "en-GB");
   return (
     <section style={S.awCard} data-panel="campus-twin" data-as-of={asOf ? "past" : "now"}>
       <div style={S.awHead}>{t.awareness}</div>
       <h2 style={S.awTitle}>{t.campusTwin}</h2>
       {asOf && <p style={S.awAsOf} data-twin-day>{t.asOf.replace("{date}", asOf)}</p>}
-      <p style={S.awLede}>
-        {t.awLede
-          .replace("{area}", AREA[lang][worst.dimension] ?? worst.dimension)
-          .replace("{people}", Number(data.people ?? 0).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB"))}
+      <p style={S.awLede} data-aw-lede={worst ? "weakest" : "none"}>
+        {worst
+          ? t.awLede.replace("{area}", AREA[lang][worst.dimension] ?? worst.dimension)
+            .replace("{people}", count)
+          : [t.awLedeNone,
+             people > 0 && (people === 1 && t.awSoFarOne ? t.awSoFarOne
+                            : t.awSoFar.replace("{people}", count))]
+            .filter(Boolean).join(" ")}
       </p>
       <div style={S.awGrid}>
         <div style={S.roseWrap}>

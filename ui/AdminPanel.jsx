@@ -136,6 +136,7 @@ const L = {
       + "yeni bir kod ister. Kod üniversite e-posta adresine gönderilir. Platformun geri kalanı "
       + "bu sırada açık kalır.",
     reauthSend: "Kod gönder", reauthSent: "Kod üniversite e-posta adresine gönderildi. 15 dakika geçerli.",
+    reauthSentId: "{id} numaralı talebin kodu üniversite e-posta adresine gönderildi. 15 dakika geçerli, yalnızca en son istenen kod çalışır.",
     reauthCode: "E-postadaki altı haneli kod", reauthVerify: "Doğrula", reauthAgain: "Yeni kod gönder",
     stateLabel: "Durum", stateAll: "Bütün durumlar",
     stateNames: { live: "Yayında", scheduled: "Zamanlandı", archived: "Arşivde" },
@@ -432,6 +433,41 @@ const L = {
     codeLimitWhat: "Bir IP adresinden bir saatte istenebilecek giriş kodu sayısı. Kampüs ağında çok kişi internete aynı IP adresiyle çıkar. Bir derste ya da bir tanıtım etkinliğinde çok kişi aynı anda giriş yapacaksa bu sayıyı önceden artır. Değişiklik hemen geçerli olur.",
     codeLimitField: "Saat başına kod sayısı",
     codeLimitSave: "Kaydet",
+    // what became of each request for a sign-in code
+    signHead: "Giriş kodu kayıtları",
+    signWhat: "Son {days} günde istenen giriş kodları ve her birine ne olduğu: Ne zaman gönderildiği, ikinci kez gönderilip gönderilmediği, kullanılıp kullanılmadığı. Biri kodun gelmediğini söylediğinde adresini ya da ekranında gördüğü talep numarasını buraya yaz. Bu kayıtları yalnızca tam yetkili yöneticiler görür, kodların kendisi hiçbir yerde tutulmaz.",
+    signResendNote: "Kullanılmayan kod gönderildikten {m} dakika sonra aynı haliyle bir kez daha gönderilir. Her kod istendiği andan {ttl} dakika sonra geçersiz olur ve yalnızca bir adresin en son istenen kodu geçerlidir.",
+    signResendOff: "İkinci gönderim kapalı. Her kod istendiği andan {ttl} dakika sonra geçersiz olur ve yalnızca bir adresin en son istenen kodu geçerlidir.",
+    signDay: "Son 24 saat",
+    signDayLine: "{n} talep, {used} kullanılan kod, {resent} ikinci gönderim. İkinci gönderimden sonra kullanılan: {after}.",
+    signDomain: "Alan adı", signRequests: "Talep", signCodes: "Gönderilen", signUsedCol: "Kullanılan",
+    signResentCol: "İkinci gönderim", signAfterCol: "İkinciden sonra kullanılan",
+    signMedianCol: "Kullanıma kadar geçen süre (ortanca)",
+    signSearch: "Adres, adresin bir kısmı ya da talep numarası",
+    signFilter: "Durum", signAll: "Hepsi", signFind: "Ara", signRefresh: "Yenile",
+    signEmpty: "Bu ölçütlere uyan kayıt yok.",
+    signNone: "Son {days} günde giriş kodu istenmedi.",
+    signDemo: "Tanıtımda giriş kodu gönderilmez, bu yüzden burada kayıt görünmez.",
+    signMore: "En yeni {n} kayıt gösteriliyor. Daha eskileri için aramayı ya da durumu daralt.",
+    signPurpose: { login: "Giriş", reverify: "Panel kodu" },
+    signAccount: "hesabı var", signNoAccount: "henüz hesabı yok",
+    signStatus: {
+      sending: "Gönderiliyor", waiting: "Bekliyor", used: "Kullanıldı",
+      refused_on_use: "Kod doğru, giriş açılmadı", superseded: "Yeni talep geldi, geçersiz",
+      blocked: "Çok fazla hatalı kod", expired: "Kullanılmadı, süresi doldu",
+      failed: "Gönderilemedi", domain: "Alan adı kabul edilmiyor",
+      address_limit: "Bu adres için saatlik sınır doldu",
+      ip_limit: "Bu IP adresi için saatlik sınır doldu",
+      daily_limit: "Günlük e-posta sınırı doldu", held_back: "Yeni adreslerin günlük payı doldu",
+    },
+    signSentAt: "gönderildi {t}", signResentAt: "ikinci kez gönderildi {t}",
+    signUsedAt: "kullanıldı {t}", signSupersededAt: "yeni talep {t}", signWrong: "{n} hatalı kod",
+    signRefused: { suspended: "hesap askıda", domain_closed: "alan adı kapatılmış" },
+    signNotResent: "ikinci gönderim yapılmadı: {why}",
+    signWhy: { daily_limit: "günlük e-posta sınırı doldu", held_back: "yeni adreslerin payı doldu",
+               domain_closed: "alan adı kapatılmış" },
+    signFailure: "posta sunucusu almadı: {why}",
+    signAfter: "{m} dk {s} sn sonra",
     // the twin's loop
     loopHead: "İkizin önerileri",
     loopWhat: "Kampüs ikizinden çıkan öneriler. Her öneri en az {k} kişinin verisine dayanıyor.",
@@ -651,6 +687,7 @@ const L = {
       + "with a code. The code goes to your university e-mail address. The rest of the platform "
       + "stays open meanwhile.",
     reauthSend: "Send a code", reauthSent: "The code was sent to your university e-mail address. It is valid for 15 minutes.",
+    reauthSentId: "The code for request {id} was sent to your university e-mail address. It is valid for 15 minutes, and only the latest code works.",
     reauthCode: "The six-digit code in the e-mail", reauthVerify: "Verify", reauthAgain: "Send a new code",
     stateLabel: "Status", stateAll: "Any status",
     stateNames: { live: "Live", scheduled: "Scheduled", archived: "Archived" },
@@ -946,6 +983,41 @@ const L = {
     codeLimitWhat: "How many sign-in codes one IP address may ask for in an hour. On the campus network many people reach the internet through the same address, so raise it beforehand when many people will sign in at once, in a class or at an event. A change applies at once.",
     codeLimitField: "Codes per hour",
     codeLimitSave: "Save",
+    // what became of each request for a sign-in code
+    signHead: "Sign-in code records",
+    signWhat: "The sign-in codes asked for over the last {days} days and what became of each: when it went out, whether it was sent a second time, whether it was used. When someone says their code did not arrive, type their address or the request number they saw on screen here. Only full administrators see these records, and the codes themselves are never kept.",
+    signResendNote: "An unused code goes out once more, unchanged, {m} minutes after it was sent. Every code expires {ttl} minutes after it was asked for, and only the latest code of an address works.",
+    signResendOff: "Second sendings are off. Every code expires {ttl} minutes after it was asked for, and only the latest code of an address works.",
+    signDay: "Last 24 hours",
+    signDayLine: "{n} requests, {used} codes used, {resent} second sendings. Used after the second sending: {after}.",
+    signDomain: "Domain", signRequests: "Requests", signCodes: "Sent", signUsedCol: "Used",
+    signResentCol: "Sent again", signAfterCol: "Used after the second",
+    signMedianCol: "Time until used (median)",
+    signSearch: "Address, part of an address or request number",
+    signFilter: "Status", signAll: "All", signFind: "Search", signRefresh: "Refresh",
+    signEmpty: "No records match.",
+    signNone: "No sign-in codes were asked for in the last {days} days.",
+    signDemo: "The demo sends no sign-in codes, so no records appear here.",
+    signMore: "The newest {n} records are shown. Narrow the search or the status for older ones.",
+    signPurpose: { login: "Sign-in", reverify: "Panel code" },
+    signAccount: "has an account", signNoAccount: "no account yet",
+    signStatus: {
+      sending: "Sending", waiting: "Waiting", used: "Used",
+      refused_on_use: "Right code, no session", superseded: "Replaced by a newer request",
+      blocked: "Too many wrong codes", expired: "Not used, expired",
+      failed: "Not sent", domain: "Domain not accepted",
+      address_limit: "Hourly limit for the address reached",
+      ip_limit: "Hourly limit for the IP address reached",
+      daily_limit: "Daily e-mail limit reached", held_back: "New addresses' daily share used up",
+    },
+    signSentAt: "sent {t}", signResentAt: "sent again {t}",
+    signUsedAt: "used {t}", signSupersededAt: "newer request {t}", signWrong: "{n} wrong codes",
+    signRefused: { suspended: "account suspended", domain_closed: "domain closed" },
+    signNotResent: "not sent again: {why}",
+    signWhy: { daily_limit: "daily e-mail limit reached", held_back: "new addresses' share used up",
+               domain_closed: "domain closed" },
+    signFailure: "the mail server did not take it: {why}",
+    signAfter: "after {m} min {s} s",
     loopHead: "Suggestions from the twin",
     loopWhat: "Suggestions drawn from the campus twin. Each one rests on the data of at least {k} people.",
     loopNone: "No suggestions for now.",
@@ -1203,6 +1275,9 @@ const admin = {
   whoami: () => call("/admin/me"),
   staff: () => call("/admin/staff"),
   setStaff: (body) => call("/admin/staff", { method: "PUT", body }),
+  signIns: ({ status = "", q = "", limit = 100 } = {}) =>
+    call(`/admin/sign-ins?${new URLSearchParams({ ...(status ? { status } : {}),
+                                                 ...(q ? { q } : {}), limit })}`),
   profileChanges: (state = "pending") => call(`/admin/profile-changes?state=${state}`),
   decideProfile: (id, action, reason) =>
     call(`/admin/profile-changes/${id}`, { method: "POST", body: { action, reason: reason || null } }),
@@ -1634,7 +1709,8 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
     dimensions: data?.dims ?? DIMENSIONS,
     // What this administrator may do; a server too old to say is read as no.
     who: offline ? { can_write: true, can_suspend: true, can_manage_access: true,
-                     can_manage_people: true, can_send_mail: true, person_id: 0 }
+                     can_manage_people: true, can_send_mail: true, can_see_sign_ins: true,
+                     person_id: 0 }
                  : data?.whoami ?? { can_write: false, can_suspend: false,
                                      can_manage_access: false, can_manage_people: false,
                                      can_send_mail: false },
@@ -1748,6 +1824,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
             <VisitorsCard t={t} offline={offline} canWrite={live.who.can_write} />
             <LimitsCard t={t} offline={offline} />
             <CodeLimitCard t={t} offline={offline} />
+            {(offline || live.who.can_see_sign_ins) && (
+              <SignInLogCard t={t} lang={lang} offline={offline} />
+            )}
             <NumberSettingCard t={t} offline={offline} setting={FAST_LIMIT} />
           </div>
         )}
@@ -1772,7 +1851,11 @@ function Reauth({ t, onDone }) {
   const [note, setNote] = useState(null);
   const send = async () => {
     setBusy(true); setNote(null);
-    try { await admin.reauthCode(); setSent(true); setCode(""); setNote(t.reauthSent); }
+    try {
+      const r = await admin.reauthCode();
+      setSent(true); setCode("");
+      setNote(r?.request ? t.reauthSentId.replace("{id}", r.request) : t.reauthSent);
+    }
     catch (e) { setNote(e.message); }
     finally { setBusy(false); }
   };
@@ -7314,6 +7397,240 @@ function NumberSettingCard({ t, offline, setting }) {
           style={{ ...S.primary, ...(busy ? S.disabled : null) }}>{t[setting.save]}</button>
         {flash && <span style={S.flash} role="status">{flash}</span>}
       </div>
+    </section>
+  );
+}
+
+/* What became of each request for a sign-in code, for the full
+   administrators: the last day at a glance, then the requests, newest first,
+   found by an address, a part of one or a request number. The codes
+   themselves are never kept, and the addresses are read on the server. */
+const SIGN_STATUSES = ["waiting", "sending", "used", "refused_on_use", "superseded", "blocked",
+                       "expired", "failed", "domain", "address_limit", "ip_limit",
+                       "daily_limit", "held_back"];
+const SIGN_LIMIT = 100;
+
+function signTone(status) {
+  if (status === "used") return GOOD;
+  if (status === "waiting" || status === "sending") return WARN;
+  if (status === "failed" || status === "blocked" || status === "refused_on_use") return ACCENT;
+  return MUTED;
+}
+
+function clockOf(iso, lang) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString(lang === "tr" ? "tr-TR" : "en-GB",
+                              { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+/* Seconds as minutes and seconds: "3 dk 20 sn", "3 min 20 s". */
+function spanOf(seconds, lang) {
+  if (seconds == null || Number.isNaN(seconds)) return "—";
+  const total = Math.max(0, Math.round(seconds));
+  const m = Math.floor(total / 60), sec = total % 60;
+  return lang === "tr" ? `${m} dk ${sec} sn` : `${m} min ${sec} s`;
+}
+
+/* The minutes and seconds from one moment to another. */
+const between = (from, to) => (new Date(to).getTime() - new Date(from).getTime()) / 1000;
+
+/* Without a server: a few requests of a morning, made-up addresses. */
+function sampleSignIns(q, status) {
+  const at = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const rows = [
+    { request_id: "KR472", purpose: "login", domain: "ogr.sdu.edu.tr", requested_at: at(14),
+      outcome: "code", status: "used", sent_at: at(14), resent_at: at(9), used_at: at(8),
+      wrong_codes: 0, account: false, address: "ogrenci.bir@ogr.sdu.edu.tr" },
+    { request_id: "MT358", purpose: "login", domain: "ogr.sdu.edu.tr", requested_at: at(22),
+      outcome: "code", status: "superseded", sent_at: at(22), superseded_at: at(14),
+      wrong_codes: 0, account: false, address: "ogrenci.bir@ogr.sdu.edu.tr" },
+    { request_id: "AH926", purpose: "login", domain: "sdu.edu.tr", requested_at: at(31),
+      outcome: "code", status: "used", sent_at: at(31), used_at: at(30), wrong_codes: 1,
+      account: true, address: "ornek.akademisyen@sdu.edu.tr" },
+    { request_id: "PN284", purpose: "login", domain: "ogr.sdu.edu.tr", requested_at: at(47),
+      outcome: "code", status: "expired", sent_at: at(47), resent_at: at(42), wrong_codes: 0,
+      account: false, address: "ogrenci.iki@ogr.sdu.edu.tr" },
+    { request_id: "DU537", purpose: "login", domain: "gmail.com", requested_at: at(55),
+      outcome: "domain", status: "domain", wrong_codes: 0, account: false,
+      address: "ornek.kisi@gmail.com" },
+  ];
+  const needle = (q ?? "").trim().toLowerCase();
+  const shown = rows.filter((r) => (!status || r.status === status)
+    && (!needle || r.request_id.toLowerCase() === needle || r.address.includes(needle)));
+  return {
+    rows: shown, keep_days: 30, resend_after: 300, code_minutes: 15, demo: false,
+    summary: {
+      requests: 38, resent: 9, used_after_resend: 7,
+      statuses: { used: 30, expired: 3, superseded: 3, waiting: 1, domain: 1 },
+      domains: [
+        { domain: "sdu.edu.tr", requests: 23, codes: 23, used: 21, resent: 2,
+          used_after_resend: 1, median_seconds: 48 },
+        { domain: "ogr.sdu.edu.tr", requests: 14, codes: 14, used: 9, resent: 7,
+          used_after_resend: 6, median_seconds: 362 },
+        { domain: "gmail.com", requests: 1, codes: 0, used: 0, resent: 0,
+          used_after_resend: 0, median_seconds: null },
+      ],
+    },
+  };
+}
+
+function SignInLogCard({ t, lang, offline }) {
+  const [data, setData] = useState(null);
+  const [flash, setFlash] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+
+  const load = React.useCallback(async (q = "", st = "") => {
+    if (offline) { setData(sampleSignIns(q, st)); return; }
+    setBusy(true);
+    try { setData(await admin.signIns({ q, status: st, limit: SIGN_LIMIT })); setFlash(null); }
+    catch (e) { setFlash(e.message); }
+    finally { setBusy(false); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!data) {
+    return flash ? (
+      <section style={S.card} data-panel="sign-ins">
+        <div style={S.cardHead}>{t.signHead}</div>
+        <p style={S.hint}>{flash}</p>
+      </section>
+    ) : null;
+  }
+
+  const days = data.keep_days ?? 30;
+  const ttl = data.code_minutes ?? 15;
+  const minutes = data.resend_after > 0 ? Math.max(1, Math.round(data.resend_after / 60)) : null;
+  const sum = data.summary ?? {};
+  const num = (x) => Number(x ?? 0).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB");
+  const rows = data.rows ?? [];
+  const searched = Boolean(query.trim() || status);
+
+  const details = (r) => {
+    const out = [];
+    if (r.sent_at) out.push(fillIn(t.signSentAt, { t: clockOf(r.sent_at, lang) }));
+    if (r.resent_at) out.push(fillIn(t.signResentAt, { t: clockOf(r.resent_at, lang) }));
+    if (r.resend_failure) {
+      out.push(fillIn(t.signNotResent, { why: t.signWhy[r.resend_failure] ?? r.resend_failure }));
+    }
+    if (r.superseded_at) out.push(fillIn(t.signSupersededAt, { t: clockOf(r.superseded_at, lang) }));
+    if (r.used_at) {
+      out.push(`${fillIn(t.signUsedAt, { t: clockOf(r.used_at, lang) })}`
+               + ` (${spanOf(between(r.requested_at, r.used_at), lang)})`);
+    }
+    if (r.refused) out.push(t.signRefused[r.refused] ?? r.refused);
+    if (r.wrong_codes > 0) out.push(fillIn(t.signWrong, { n: r.wrong_codes }));
+    if (r.failure) out.push(fillIn(t.signFailure, { why: r.failure }));
+    return out;
+  };
+
+  return (
+    <section style={S.card} data-panel="sign-ins">
+      <div style={S.cardHead}>{t.signHead}</div>
+      <p style={S.note}>{fillIn(t.signWhat, { days })}</p>
+      <p style={S.hint} data-sign-resend={minutes ?? 0}>
+        {minutes ? fillIn(t.signResendNote, { m: minutes, ttl }) : fillIn(t.signResendOff, { ttl })}
+      </p>
+      {data.demo && <p style={S.hint} data-sign-demo>{t.signDemo}</p>}
+
+      <div data-sign-summary style={{ marginTop: 12 }}>
+        <div style={S.ruleCap}>{t.signDay}</div>
+        <p style={S.hint}>
+          {fillIn(t.signDayLine, { n: num(sum.requests), used: num(sum.statuses?.used),
+                                   resent: num(sum.resent), after: num(sum.used_after_resend) })}
+        </p>
+        {sum.domains?.length > 0 && (
+          <div style={{ overflowX: "auto" }}>
+            <table style={S.table}>
+              <thead>
+                <tr>
+                  <th style={{ ...S.th, textAlign: "left" }}>{t.signDomain}</th>
+                  <th style={S.th}>{t.signRequests}</th>
+                  <th style={S.th}>{t.signCodes}</th>
+                  <th style={S.th}>{t.signUsedCol}</th>
+                  <th style={S.th}>{t.signResentCol}</th>
+                  <th style={S.th}>{t.signAfterCol}</th>
+                  <th style={S.th}>{t.signMedianCol}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sum.domains.map((d) => (
+                  <tr key={d.domain} data-sign-domain={d.domain}>
+                    <td style={{ ...S.td, fontFamily: MONO, fontSize: 12.5 }}>{d.domain}</td>
+                    <td style={S.tdNum}>{num(d.requests)}</td>
+                    <td style={S.tdNum}>{num(d.codes)}</td>
+                    <td style={S.tdNum}>{num(d.used)}</td>
+                    <td style={S.tdNum}>{num(d.resent)}</td>
+                    <td style={S.tdNum}>{num(d.used_after_resend)}</td>
+                    <td style={S.tdNum}>{spanOf(d.median_seconds, lang)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <form style={S.ruleForm} data-form="sign-search"
+        onSubmit={(e) => { e.preventDefault(); load(query.trim(), status); }}>
+        <label style={{ ...S.limitField, flex: "2 1 260px" }}>
+          <span style={S.ruleCap}>{t.signSearch}</span>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} data-field="sign-q"
+            autoComplete="off" spellCheck={false} style={{ ...S.input, fontFamily: MONO }} />
+        </label>
+        <label style={S.limitField}>
+          <span style={S.ruleCap}>{t.signFilter}</span>
+          <select value={status} data-field="sign-status" style={S.input}
+            onChange={(e) => { setStatus(e.target.value); load(query.trim(), e.target.value); }}>
+            <option value="">{t.signAll}</option>
+            {SIGN_STATUSES.map((k) => <option key={k} value={k}>{t.signStatus[k]}</option>)}
+          </select>
+        </label>
+        <div style={{ ...S.actions, marginTop: 0, alignSelf: "flex-end" }}>
+          <button type="submit" disabled={busy} data-action="sign-search"
+            style={{ ...S.primary, ...(busy ? S.disabled : null) }}>
+            {searched ? t.signFind : t.signRefresh}</button>
+        </div>
+      </form>
+
+      {rows.length === 0 ? (
+        <p style={{ ...S.hint, marginTop: 12 }} data-sign-empty>
+          {searched ? t.signEmpty : fillIn(t.signNone, { days })}
+        </p>
+      ) : (
+        <div style={{ ...S.list, marginTop: 12 }}>
+          {rows.map((r) => {
+            const tone = signTone(r.status);
+            const more = details(r);
+            return (
+              <div key={r.request_id} style={S.staffRow} data-sign={r.request_id}
+                data-sign-status={r.status}>
+                <div style={S.staffTop}>
+                  <div style={S.staffWho}>
+                    <span style={{ ...S.reviewName, fontFamily: MONO, letterSpacing: ".04em" }}
+                      data-request>{r.request_id}</span>
+                    <span style={S.mono}> {stamp(lang, r.requested_at, true)}</span>
+                    <div style={S.email} data-user-content data-email>{r.address ?? r.domain}</div>
+                  </div>
+                  <div style={S.chips}>
+                    <span style={{ ...S.pill, color: inkOf(tone), borderColor: tone }}
+                      data-status={r.status}>{t.signStatus[r.status] ?? r.status}</span>
+                    <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}
+                      data-purpose={r.purpose}>{t.signPurpose[r.purpose] ?? r.purpose}</span>
+                    <span style={S.mono}>{r.account ? t.signAccount : t.signNoAccount}</span>
+                  </div>
+                </div>
+                {more.length > 0 && <div style={S.mono} data-sign-detail>{more.join(" · ")}</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {rows.length >= SIGN_LIMIT && <p style={S.hint}>{fillIn(t.signMore, { n: SIGN_LIMIT })}</p>}
+      {flash && <p style={S.flash} role="status">{flash}</p>}
     </section>
   );
 }

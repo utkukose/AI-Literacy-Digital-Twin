@@ -43,12 +43,14 @@ import profiles
 import public_campus
 import scoring
 import service
+import sign_ins
 import staff
 import storage
 import suspensions
 from api import (CASE_ROOT, CODE_MAX_ATTEMPTS, CODE_TTL, LOCAL_TZ, Principal, _HourlyCount,
                  _deliver_code, _hash_code, _within_rate_limit, current_dsn, current_user, db,
                  email_hash, english_names, renamed_choices, say, set_session_cookie)
+import api as _api
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -123,21 +125,21 @@ def reauth_code(background: BackgroundTasks, user: Principal = Depends(current_u
     if row is None:
         raise HTTPException(404, "no address")
     address = mailer.decrypt_email(bytes(row[0]))
+    digest = email_hash(address)
     if not _within_rate_limit(conn, address):
+        sign_ins.record(conn, "reverify", address, digest, "address_limit")
+        conn.commit()
         raise HTTPException(429, say(
             user.locale,
             "Son bir saatte çok fazla kod istendi. Bir süre sonra yeniden denenebilir.",
             "Too many codes were asked for in the last hour. Try again a little later."))
     code = f"{secrets.randbelow(10**6):06d}"
-    row_id = conn.execute(
-        "INSERT INTO identity.verification_code"
-        " (email_hash, code_hash, purpose, expires_at) VALUES (%s, %s, 'reverify', %s)"
-        " RETURNING id",
-        (email_hash(address), _hash_code(code), datetime.now(timezone.utc) + CODE_TTL),
-    ).fetchone()[0]
+    # As at sign-in: a request number, and only the newest code counts.
+    number, row_id = sign_ins.issue(conn, "reverify", address, digest, _hash_code(code),
+                                    datetime.now(timezone.utc) + CODE_TTL)
     conn.commit()
-    background.add_task(_deliver_code, address, code, row_id, user.locale)
-    return {"status": "accepted"}
+    background.add_task(_deliver_code, address, code, row_id, user.locale, request=number)
+    return {"status": "accepted", "request": number}
 
 
 class ReauthCode(BaseModel):
@@ -158,20 +160,28 @@ def reauth_verify(body: ReauthCode, response: Response,
     if digest is None:
         raise HTTPException(404, "no address")
     row = conn.execute(
-        "SELECT id, attempts FROM identity.verification_code"
-        " WHERE email_hash = %s AND consumed_at IS NULL AND expires_at > now()"
-        "   AND code_hash = %s"
+        "SELECT id, attempts, request_id FROM identity.verification_code"
+        " WHERE email_hash = %s AND consumed_at IS NULL AND superseded_at IS NULL"
+        "   AND expires_at > now() AND code_hash = %s"
         " ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
         (digest[0], _hash_code(body.code)),
     ).fetchone()
     if row is None or row[1] >= CODE_MAX_ATTEMPTS:
+        why = "code_invalid" if row else sign_ins.why_not(conn, digest[0],
+                                                           _hash_code(body.code))
         conn.execute("UPDATE identity.verification_code SET attempts = attempts + 1"
                      " WHERE email_hash = %s AND consumed_at IS NULL", (digest[0],))
+        sign_ins.wrong_code(conn, digest[0])
         conn.commit()
+        if why == "code_superseded":
+            raise HTTPException(400, say(
+                user.locale, "Bu kod önceki bir talebe ait. Yalnızca en son istenen kod geçerli.",
+                "This code belongs to an earlier request. Only the latest code works."))
         raise HTTPException(400, say(user.locale, "Kod geçersiz ya da süresi dolmuş.",
                                      "The code is wrong or has expired."))
     conn.execute("UPDATE identity.verification_code SET consumed_at = now() WHERE id = %s",
                  (row[0],))
+    sign_ins.used(conn, row[2])
     conn.execute("UPDATE app.person SET reverified_at = now(), last_seen_at = now()"
                  " WHERE id = %s", (user.person_id,))
     log(conn, Admin(person_id=user.person_id, admin_role=role, locale=user.locale),
@@ -1069,7 +1079,8 @@ def admin_me(admin: Admin = Depends(current_admin),
             "can_suspend": admin.admin_role in FULL_ROLES,
             "can_manage_access": admin.admin_role in FULL_ROLES,
             "can_manage_people": admin.admin_role in FULL_ROLES,
-            "can_send_mail": admin.admin_role in FULL_ROLES}
+            "can_send_mail": admin.admin_role in FULL_ROLES,
+            "can_see_sign_ins": admin.admin_role in FULL_ROLES}
 
 
 def _profile_shown(conn: psycopg.Connection, values: dict | None,
@@ -2298,6 +2309,36 @@ def remove_domain(domain: str, admin: Admin = Depends(current_admin),
     conn.execute("DELETE FROM app.email_domain_rule WHERE domain = %s", (d,))
     log(conn, admin, "remove_domain", "app.email_domain_rule", d, None, None)
     conn.commit()
+
+
+# ---------------------------------------------------------------------------
+# Requests for sign-in codes
+# ---------------------------------------------------------------------------
+#
+# What became of every request for a code over the last thirty days, for the
+# full administrators to follow sign-in problems (migration 033). Addresses
+# are decrypted for them alone; the codes themselves are never kept.
+
+@router.get("/sign-ins")
+def sign_in_log(status: str | None = None, q: str | None = None, limit: int = 100,
+                admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    if admin.admin_role not in FULL_ROLES:
+        raise HTTPException(403, say(admin.locale,
+                                     "Giriş kodu kayıtlarını yalnızca tam yetkili yöneticiler"
+                                     " görür.",
+                                     "Only full administrators see the sign-in code records."))
+    if status is not None and status not in sign_ins.STATUSES:
+        raise HTTPException(400, "unknown status")
+    keep = conn.execute("SELECT keep_days FROM app.retention_rule"
+                        " WHERE category = 'sign_in_log'").fetchone()
+    rows = sign_ins.listing(conn, CODE_MAX_ATTEMPTS, status=status, search=(q or "")[:120],
+                            digest_of=email_hash, limit=max(1, min(limit, 500)))
+    return {"rows": rows, "summary": sign_ins.summary(conn, CODE_MAX_ATTEMPTS),
+            "keep_days": keep[0] if keep else None,
+            "resend_after": _api.CODE_RESEND_AFTER,
+            "code_minutes": int(CODE_TTL.total_seconds() // 60),
+            "demo": demo.active()}
 
 
 # ---------------------------------------------------------------------------

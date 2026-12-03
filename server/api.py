@@ -50,6 +50,7 @@ import public_campus
 import storage
 import scoring
 import service
+import sign_ins
 import success_map
 import unit_levels
 import staff
@@ -72,6 +73,14 @@ LOCAL_TZ = "Europe/Istanbul"
 CODE_TTL = timedelta(minutes=15)
 CODE_MAX_ATTEMPTS = 5
 UNIT_CHANGE_INTERVAL = timedelta(days=120)
+
+# A code still unused this many seconds after the relay took it is sent once
+# more, the same code: a receiving system that holds back the first e-mail to a
+# new address for some minutes (greylisting) takes the second one. Zero turns
+# this off. It goes out only while the code has at least the second figure
+# left, and the code still lapses fifteen minutes after it was asked for.
+CODE_RESEND_AFTER = float(os.environ.get("YAZEM_CODE_RESEND_AFTER", "300"))
+CODE_RESEND_MIN_LEFT = 120
 
 # A username someone else holds is refused one try at a time, so the refusals
 # are counted: plenty for finding a free name, too few for listing who has an
@@ -388,49 +397,69 @@ def request_code(body: CodeRequest, request: Request, background: BackgroundTask
     """Issue a one-time code to an institutional address.
 
     The response is identical whether or not the domain is accepted and whether
-    or not an account exists, so the endpoint never confirms who works here.
-    The mail goes out after the response, so the time taken does not tell
-    either.
+    or not an account exists, so the endpoint never confirms who works here:
+    every request gets a request number, which the page shows and the e-mail
+    repeats. The mail goes out after the response, so the time taken does not
+    tell either. A new code voids the address's earlier ones, and every request
+    is written down with what became of it (sign_ins).
     """
     if demo.active():
         raise HTTPException(403, "demo")
+    address = body.email.strip()
+    digest = email_hash(address)
     client = request.client.host if request.client else "?"
     per_ip = int(_setting(conn, "code_requests_per_ip", CODE_REQUESTS_PER_IP_DEFAULT))
-    if _code_requests(client, add=True) > per_ip:
+    seen = _code_requests(client, add=True)
+    if seen > per_ip:
+        # Written down while it is a person trying again, not a flood.
+        if seen <= 3 * per_ip:
+            sign_ins.record(conn, "login", address, digest, "ip_limit")
+            conn.commit()
         raise HTTPException(429, "too_many_codes")
     mailed, strangers = _mailed_today(conn)
     if mailed >= MAIL_DAILY_LIMIT:
+        sign_ins.record(conn, "login", address, digest, "daily_limit")
+        conn.commit()
         raise HTTPException(429, "too_many_codes")
 
-    domain = body.email.split("@")[-1].lower()
+    domain = address.split("@")[-1].lower()
     rule = conn.execute(
         "SELECT assigns_role::text FROM app.email_domain_rule"
         " WHERE domain = %s AND is_active",
         (domain,),
     ).fetchone()
-    if rule is None or not _within_rate_limit(conn, body.email):
-        return {"status": "accepted"}
-
-    digest = email_hash(body.email)
-    known = conn.execute("SELECT 1 FROM identity.person_email WHERE email_hash = %s",
-                         (digest,)).fetchone() is not None
-    if not known and strangers >= MAIL_DAILY_LIMIT // 2:
+    refusal = None
+    if rule is None:
+        refusal = "domain"
+    elif not _within_rate_limit(conn, address):
+        refusal = "address_limit"
+    elif strangers >= MAIL_DAILY_LIMIT // 2 and conn.execute(
+            "SELECT 1 FROM identity.person_email WHERE email_hash = %s",
+            (digest,)).fetchone() is None:
         # Answered like any other request that sends nothing, so that the
         # answer does not tell which addresses have an account.
         log.warning("code mail held back: the day's share for new addresses is used")
-        return {"status": "accepted"}
+        refusal = "held_back"
+    if refusal:
+        number = sign_ins.record(conn, "login", address, digest, refusal)
+        conn.commit()
+        return _accepted(number)
 
     code = f"{secrets.randbelow(10**6):06d}"
-    row_id = conn.execute(
-        "INSERT INTO identity.verification_code"
-        " (email_hash, code_hash, purpose, expires_at) VALUES (%s, %s, %s, %s)"
-        " RETURNING id",
-        (digest, _hash_code(code), "login", datetime.now(timezone.utc) + CODE_TTL),
-    ).fetchone()[0]
+    number, row_id = sign_ins.issue(conn, "login", address, digest, _hash_code(code),
+                                    datetime.now(timezone.utc) + CODE_TTL)
     conn.commit()
-    background.add_task(_deliver_code, body.email, code, row_id,
-                        body.locale or cl.DEFAULT_LOCALE)
-    return {"status": "accepted"}
+    background.add_task(_deliver_code, address, code, row_id,
+                        body.locale or cl.DEFAULT_LOCALE, request=number)
+    return _accepted(number)
+
+
+def _accepted(number: str) -> dict:
+    """The answer to every request that was not turned away outright: its
+    number, and after how many minutes an unused code goes out once more."""
+    return {"status": "accepted", "request": number,
+            "resend_minutes": None if CODE_RESEND_AFTER <= 0
+            else max(1, round(CODE_RESEND_AFTER / 60))}
 
 
 # What an administrator reading the log should look at next.
@@ -449,63 +478,127 @@ CODE_RETRY_WAITS = (20, 60, 180)
 
 
 def _deliver_code(email: str, code: str, row_id: int, locale: str = "tr",
-                  attempt: int = 1) -> None:
-    """Send a code after the response has gone. A code that could not be sent
-    is removed, so no row says it was."""
+                  attempt: int = 1, request: str | None = None, again: bool = False,
+                  minutes: int | None = None) -> None:
+    """Send a code after the response has gone, or send it once more. A code
+    that could not be sent at all is removed, so no row says it was; one that
+    went out once and not the second time stays as it was."""
     try:
-        _send_code(email, code, locale)
+        _send_code(email, code, locale, request=request, again=again, minutes=minutes)
     except Exception as exc:                 # noqa: BLE001 - any relay failure
         # Only the kind of failure and the relay's reply code are logged: a
         # relay's own words can carry the address. A changed certificate says
         # which one it now is.
         what = mailer.failure(exc)
-        if (mailer.is_temporary(exc) and attempt <= len(CODE_RETRY_WAITS)
-                and _code_waiting(row_id, CODE_RETRY_WAITS[attempt - 1])):
+        if mailer.is_temporary(exc) and attempt <= len(CODE_RETRY_WAITS):
             wait = CODE_RETRY_WAITS[attempt - 1]
-            log.warning("code mail not sent: %s, trying again in %g s", what, wait)
-            again = threading.Timer(wait, _deliver_code,
-                                    (email, code, row_id, locale, attempt + 1))
-            again.daemon = True
-            again.start()
-            return
+            left = _code_left(row_id)
+            if left is not None and left > wait + 60:
+                log.warning("code mail not sent%s: %s, trying again in %g s",
+                            " again" if again else "", what, wait)
+                retry = threading.Timer(
+                    wait, _deliver_code, (email, code, row_id, locale, attempt + 1),
+                    {"request": request, "again": again,
+                     "minutes": max(1, int((left - wait) // 60))})
+                retry.daemon = True
+                retry.start()
+                return
         name = type(exc).__name__
         note = str(exc) if isinstance(exc, mailer.PinMismatch) else MAIL_HINTS.get(name)
-        log.warning("code mail not sent: %s%s", what, f" ({note})" if note else "")
-        try:
-            with psycopg.connect(DATABASE_URL) as conn:
-                conn.execute("DELETE FROM identity.verification_code WHERE id = %s",
-                             (row_id,))
-        except psycopg.Error as db_exc:
-            log.warning("unsent code not removed: %s", type(db_exc).__name__)
+        log.warning("code mail not sent%s: %s%s", " again" if again else "", what,
+                    f" ({note})" if note else "")
+        _after_send(email, code, row_id, locale, request, again, failure=what)
         return
     if attempt > 1:
-        log.warning("code mail sent on try %d", attempt)
+        log.warning("code mail sent%s on try %d", " again" if again else "", attempt)
+    _after_send(email, code, row_id, locale, request, again)
 
 
-def _code_waiting(row_id: int, wait: float) -> bool:
-    """Whether a code is still unused and will still be valid a while after
-    the wait, so that sending it again is worth it."""
+def _after_send(email: str, code: str, row_id: int, locale: str, request: str | None,
+                again: bool, failure: str | None = None) -> None:
+    """Write down how the sending went. After the first sending the code waits
+    for its second one."""
     try:
         with psycopg.connect(DATABASE_URL) as conn:
-            return conn.execute(
-                "SELECT 1 FROM identity.verification_code"
-                " WHERE id = %s AND consumed_at IS NULL"
-                "   AND expires_at > now() + make_interval(secs => %s)",
-                (row_id, wait + 60)).fetchone() is not None
+            if failure is None:
+                (sign_ins.resent if again else sign_ins.sent)(conn, request)
+            elif again:
+                sign_ins.not_resent(conn, request, failure)
+                sign_ins.unclaim_resend(conn, row_id)
+            else:
+                sign_ins.failed(conn, request, failure)
+                conn.execute("DELETE FROM identity.verification_code WHERE id = %s",
+                             (row_id,))
+    except psycopg.Error as db_exc:
+        log.warning("code sending not recorded: %s", type(db_exc).__name__)
+    if failure is None and not again and CODE_RESEND_AFTER > 0:
+        later = threading.Timer(CODE_RESEND_AFTER, _resend_code,
+                                (email, code, row_id, locale, request))
+        later.daemon = True
+        later.start()
+
+
+def _resend_code(email: str, code: str, row_id: int, locale: str,
+                 request: str | None) -> None:
+    """Send a code once more, the same code, if it is still unused and the
+    newest of its address: the first e-mail to a new address can be held back
+    by the receiving system for some minutes. Not when the day's mail, or the
+    share of it for addresses without an account, is used up."""
+    try:
+        with psycopg.connect(DATABASE_URL) as conn:
+            if not sign_ins.resend_due(conn, row_id, CODE_MAX_ATTEMPTS, CODE_RESEND_MIN_LEFT):
+                return
+            digest = email_hash(email)
+            mailed, strangers = _mailed_today(conn)
+            why = None
+            if conn.execute("SELECT 1 FROM app.email_domain_rule WHERE domain = %s"
+                            " AND is_active", (email.split("@")[-1].lower(),)).fetchone() is None:
+                why = "domain_closed"
+            elif mailed >= MAIL_DAILY_LIMIT:
+                why = "daily_limit"
+            elif strangers >= MAIL_DAILY_LIMIT // 2 and conn.execute(
+                    "SELECT 1 FROM identity.person_email WHERE email_hash = %s",
+                    (digest,)).fetchone() is None:
+                why = "held_back"
+            if why:
+                sign_ins.not_resent(conn, request, why)
+                return
+            left = sign_ins.claim_resend(conn, row_id, CODE_MAX_ATTEMPTS, CODE_RESEND_MIN_LEFT)
+    except psycopg.Error as exc:
+        log.warning("code not sent again: %s", type(exc).__name__)
+        return
+    if left is not None:
+        _deliver_code(email, code, row_id, locale, request=request, again=True,
+                      minutes=max(1, int(left // 60)))
+
+
+def _code_left(row_id: int) -> float | None:
+    """The seconds a code still has, while it is unused and the newest of its
+    address; None otherwise."""
+    try:
+        with psycopg.connect(DATABASE_URL) as conn:
+            row = conn.execute(
+                "SELECT extract(epoch FROM expires_at - now())"
+                "  FROM identity.verification_code"
+                " WHERE id = %s AND consumed_at IS NULL AND superseded_at IS NULL",
+                (row_id,)).fetchone()
+            return float(row[0]) if row else None
     except psycopg.Error:
-        return False
+        return None
 
 
 def _mailed_today(conn: psycopg.Connection) -> tuple[int, int]:
-    """Messages handed to the relay over the last day: every code and every
-    e-mail from the administration, and the codes that went to an address
-    without an account."""
+    """Messages handed to the relay over the last day: every code, sent once
+    or twice, and every e-mail from the administration; and the codes that
+    went to an address without an account."""
     return conn.execute(
-        "SELECT count(*) + (SELECT count(*) FROM app.mail_recipient"
-        "                    WHERE state = 'sent' AND sent_at > now() - interval '1 day'),"
-        "       count(*) FILTER (WHERE NOT EXISTS ("
-        "    SELECT 1 FROM identity.person_email e WHERE e.email_hash = vc.email_hash))"
-        " FROM identity.verification_code vc"
+        "SELECT count(*) + count(vc.resent_at)"
+        "       + (SELECT count(*) FROM app.mail_recipient"
+        "           WHERE state = 'sent' AND sent_at > now() - interval '1 day'),"
+        "       count(*) FILTER (WHERE stranger) + count(vc.resent_at) FILTER (WHERE stranger)"
+        "  FROM identity.verification_code vc,"
+        "       LATERAL (SELECT NOT EXISTS (SELECT 1 FROM identity.person_email e"
+        "                                   WHERE e.email_hash = vc.email_hash)) s(stranger)"
         " WHERE vc.created_at > now() - interval '1 day'").fetchone()
 
 
@@ -519,22 +612,28 @@ def verify_code(body: CodeVerify, response: Response,
     digest = email_hash(body.email)
     domain = body.email.split("@")[-1].lower()
 
+    # Only the newest code of the address opens a session.
     row = conn.execute(
-        "SELECT id, attempts FROM identity.verification_code"
-        " WHERE email_hash = %s AND consumed_at IS NULL AND expires_at > now()"
-        "   AND code_hash = %s"
+        "SELECT id, attempts, request_id FROM identity.verification_code"
+        " WHERE email_hash = %s AND consumed_at IS NULL AND superseded_at IS NULL"
+        "   AND expires_at > now() AND code_hash = %s"
         " ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
         (digest, _hash_code(body.code)),
     ).fetchone()
 
     if row is None or row[1] >= CODE_MAX_ATTEMPTS:
+        # The person is told when the code belongs to an earlier request or
+        # its time ran out: either way it was theirs, and the next step is a
+        # new code or the newest e-mail.
+        why = "code_invalid" if row else sign_ins.why_not(conn, digest, _hash_code(body.code))
         conn.execute(
             "UPDATE identity.verification_code SET attempts = attempts + 1"
             " WHERE email_hash = %s AND consumed_at IS NULL",
             (digest,),
         )
+        sign_ins.wrong_code(conn, digest)
         conn.commit()
-        raise HTTPException(401, "code_invalid")
+        raise HTTPException(401, why)
 
     conn.execute(
         "UPDATE identity.verification_code SET consumed_at = now() WHERE id = %s",
@@ -546,6 +645,7 @@ def verify_code(body: CodeVerify, response: Response,
         "SELECT assigns_role::text FROM app.email_domain_rule"
         " WHERE domain = %s AND is_active", (domain,)).fetchone()
     if rule is None:
+        sign_ins.used(conn, row[2], refused="domain_closed")
         conn.commit()
         raise HTTPException(401, "code_invalid")
 
@@ -576,6 +676,7 @@ def verify_code(body: CodeVerify, response: Response,
         # suspension can start in between.
         suspension = suspensions.in_force(conn, person_id)
         if suspension is not None:
+            sign_ins.used(conn, row[2], refused="suspended")
             conn.commit()
             raise HTTPException(403, suspensions.notice(suspension))
         conn.execute(
@@ -591,6 +692,7 @@ def verify_code(body: CodeVerify, response: Response,
 
     if digest == staff.super_digest():
         staff.ensure_super(conn, person_id)
+    sign_ins.used(conn, row[2])
     conn.commit()
     set_session_cookie(response, person_id)
     return {"person_id": person_id}
@@ -3399,8 +3501,11 @@ def _flag(conn: psycopg.Connection, person_id: int, reason: str, detail: str) ->
     )
 
 
-def _send_code(email: str, code: str, locale: str = "tr") -> None:
-    mailer.send_code(email, code, locale, minutes=int(CODE_TTL.total_seconds() // 60))
+def _send_code(email: str, code: str, locale: str = "tr", request: str | None = None,
+               again: bool = False, minutes: int | None = None) -> None:
+    mailer.send_code(email, code, locale,
+                     minutes=minutes or int(CODE_TTL.total_seconds() // 60),
+                     request=request, again=again)
 
 
 def _encrypt_email(email: str) -> bytes:
