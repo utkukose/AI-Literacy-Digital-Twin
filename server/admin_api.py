@@ -1197,7 +1197,8 @@ SELECT p.id, pp.full_name, pp.username::text, p.role::text, p.unit_id, p.status:
        EXISTS (SELECT 1 FROM identity.profile_change c
                 WHERE c.person_id = p.id AND c.state = 'pending'),
        s.starts_at, s.ends_at, s.reason, s.note, p.avatar,
-       pp.given_name, pp.family_name, pp.title, pp.bio, e.email_enc, p.staff
+       pp.given_name, pp.family_name, pp.title, pp.bio, e.email_enc, p.staff,
+       p.bulk_mail_opt_out
 """ + _PEOPLE_FROM
 
 
@@ -1237,6 +1238,8 @@ def _person_row(conn: psycopg.Connection, r, locale: str = "tr",
         "title": title, "title_label": titles.get(title) if title else None,
         # Administrators, editors and case authors solve test runs only.
         "staff": r[19],
+        # Whether the person turned off the e-mails sent from the panel.
+        "mail_off": r[20],
     }
     if addresses:
         row["email"] = _address(r[18])
@@ -1261,27 +1264,15 @@ _PEOPLE_STATES = {
 _PEOPLE_ROLES = ("student", "academic", "admin_staff")
 
 
-@router.get("/people")
-def people_list(q: str = "", role: str = "", title: str = "", state: str = "",
-                offset: int = 0, limit: int = 25, admin: Admin = Depends(current_admin),
-                conn: psycopg.Connection = Depends(db)) -> dict:
-    """Everyone with an account, the newest first, a page at a time.
-
-    A search finds a person by e-mail address, username or name. An address is
-    matched whole through its keyed hash, since addresses are stored
-    encrypted. A username is matched from its start and a name anywhere in it,
-    with or without Turkish letters, and the results come in the order of the
-    names. The filters narrow the list by role, by title ("none" for staff
-    without one) and by the state of the profile.
-    """
+def _people_filter(q: str, role: str, title: str, state: str, unit: int,
+                   open_only: bool) -> tuple[str, dict]:
+    """The search and the filters of the people list as a condition over
+    _PEOPLE_FROM, with its parameters."""
     if role and role not in _PEOPLE_ROLES:
         raise HTTPException(400, "role is student, academic or admin_staff")
     if state and state not in _PEOPLE_STATES:
         raise HTTPException(400, "state is " + ", ".join(_PEOPLE_STATES))
-    conn.execute("SELECT app.lift_expired_suspensions()")
-    conn.commit()
     where, params = [], {}
-    q = " ".join(q.split())
     if "@" in q:
         where.append("e.email_hash = %(hash)s")
         params["hash"] = email_hash(q)
@@ -1301,7 +1292,36 @@ def people_list(q: str = "", role: str = "", title: str = "", state: str = "",
         params["title"] = title
     if state:
         where.append(_PEOPLE_STATES[state])
-    clause = (" WHERE " + " AND ".join(where)) if where else ""
+    if unit:
+        # A unit stands for itself and every unit under it.
+        where.append("EXISTS (SELECT 1 FROM app.unit pu JOIN app.unit cu ON cu.id = %(unit)s"
+                     " WHERE pu.id = p.unit_id AND pu.path <@ cu.path)")
+        params["unit"] = unit
+    if open_only:
+        where.append("p.status = 'active'")
+    return (" WHERE " + " AND ".join(where)) if where else "", params
+
+
+@router.get("/people")
+def people_list(q: str = "", role: str = "", title: str = "", state: str = "",
+                unit: int = 0, open_only: bool = False,
+                offset: int = 0, limit: int = 25, admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """Everyone with an account, the newest first, a page at a time.
+
+    A search finds a person by e-mail address, username or name. An address is
+    matched whole through its keyed hash, since addresses are stored
+    encrypted. A username is matched from its start and a name anywhere in it,
+    with or without Turkish letters, and the results come in the order of the
+    names. The filters narrow the list by role, by title ("none" for staff
+    without one), by the state of the profile and by unit, a unit with the
+    units under it. With open_only the list holds the accounts in use only,
+    neither closed nor suspended, as the e-mail form does.
+    """
+    conn.execute("SELECT app.lift_expired_suspensions()")
+    conn.commit()
+    q = " ".join(q.split())
+    clause, params = _people_filter(q, role, title, state, unit, open_only)
     total = conn.execute("SELECT count(*)" + _PEOPLE_FROM + clause, params).fetchone()[0]
     order = (" ORDER BY pp.full_name NULLS LAST, p.id" if q
              else " ORDER BY p.created_at DESC, p.id DESC")
@@ -2491,6 +2511,10 @@ def set_staff(body: StaffIn, admin: Admin = Depends(current_admin),
 # Every administrator sees what was sent. How the messages go out, and how
 # they leave room for the codes, is in bulk_mail.py.
 
+# As many people as an e-mail to chosen people may go to.
+MAIL_PICK_MAX = 10000
+
+
 class MailAudienceIn(BaseModel):
     # all:    everyone with an account in use
     # groups: people in the chosen roles, within the chosen units and the
@@ -2500,7 +2524,7 @@ class MailAudienceIn(BaseModel):
     roles: list[Literal["student", "academic", "admin_staff"]] = Field(
         default_factory=list, max_length=3)
     unit_ids: list[int] = Field(default_factory=list, max_length=1000)
-    person_ids: list[int] = Field(default_factory=list, max_length=10000)
+    person_ids: list[int] = Field(default_factory=list, max_length=MAIL_PICK_MAX)
 
 
 class MailIn(BaseModel):
@@ -2560,6 +2584,31 @@ def mail_count(body: MailAudienceIn, admin: Admin = Depends(current_admin),
         return bulk_mail.count(conn, body.model_dump())
     except bulk_mail.Refused as exc:
         raise HTTPException(400, exc.text(admin.locale))
+
+
+@router.get("/mail/people")
+def mail_people(q: str = "", role: str = "", title: str = "", state: str = "",
+                unit: int = 0, admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """Everyone the people list finds with this search and these filters,
+    among the accounts in use, to be chosen at once as an e-mail's
+    recipients: their names and usernames, in the order of the names, up to
+    MAIL_PICK_MAX. Someone who has not filled in a profile is known by the
+    address alone, so theirs comes with them. total says how many were
+    found."""
+    _mail_full(admin)
+    q = " ".join(q.split())
+    clause, params = _people_filter(q, role, title, state, unit, True)
+    total = conn.execute("SELECT count(*)" + _PEOPLE_FROM + clause, params).fetchone()[0]
+    rows = conn.execute(
+        "SELECT p.id, pp.full_name, pp.username::text,"
+        "       CASE WHEN pp.full_name IS NULL AND pp.username IS NULL THEN e.email_enc END"
+        + _PEOPLE_FROM + clause + " ORDER BY pp.full_name NULLS LAST, p.id LIMIT %(cap)s",
+        {**params, "cap": MAIL_PICK_MAX}).fetchall()
+    return {"items": [{"person_id": r[0], "name": r[1], "username": r[2],
+                       **({"email": _address(r[3])} if r[3] is not None else {})}
+                      for r in rows],
+            "total": total, "limit": MAIL_PICK_MAX}
 
 
 @router.post("/mail/test", status_code=202)

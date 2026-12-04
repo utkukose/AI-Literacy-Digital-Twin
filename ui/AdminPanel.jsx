@@ -49,7 +49,20 @@ const L = {
       unitFind: "Birim ara",
       find: "Ad, kullanıcı adı ya da e-posta adresiyle ara",
       findNone: "Kimse bulunamadı.",
-      add: "Ekle", remove: "Çıkar", picked: "Seçilenler",
+      peopleHint: "Kutusunu işaretlediğin kişiler seçilir. Arama ve süzgeçlerle bulduğun herkesi tek düğmeyle de ekleyebilirsin. Listede yalnızca kullanımda olan hesaplar yer alır, kapalı ya da askıdaki hesaplara e-posta gitmez.",
+      unit: "Birim",
+      found: "{n} kişi bulundu", foundOne: "1 kişi bulundu",
+      pageAll: "Listede görünenlerin hepsi",
+      pickAll: "Bulunan {n} kişinin hepsini seç",
+      pickedAll: "{n} kişi seçilenlere eklendi.", pickedAllOne: "1 kişi seçilenlere eklendi.",
+      pickedNone: "Bulunanların hepsi zaten seçilmiş.",
+      pickCap: "Bir e-posta en çok {max} kişiye gidebilir. Seçim bu sayıda tutuldu.",
+      chosen: "Seçilenler: {n} kişi",
+      chosenMore: "ve {n} kişi daha",
+      clear: "Seçimi temizle",
+      mailOff: "E-posta almıyor",
+      remove: "Çıkar",
+      presetNote: "{who} için yeni e-posta. Alıcıları formun altındaki “Kime” bölümünde değiştirebilirsin.",
       count: "Bu e-posta {n} kişiye gidecek.", countOne: "Bu e-posta 1 kişiye gidecek.",
       countNone: "Seçilenler arasında e-posta gönderilebilecek kimse yok.",
       optedOut: "{n} kişi platformdan e-posta almamayı seçtiği için listede yok.",
@@ -532,6 +545,7 @@ const L = {
     pfUnapproved: "Profili onaysız", pfIncomplete: "Profili eksik",
     pfWaiting: "Bekleyen değişiklik", pfClosed: "Hesap kapalı",
     pfHistory: "Geçmiş", pfHideHistory: "Geçmişi gizle",
+    pfMail: "E-posta gönder",
     pcEdit: "Profili düzenle",
     pcWhat: "Düzenleme hemen geçerli olur ve profil onaylı sayılır. Kişi gerekçeyi platformu bir sonraki açışında ekranın üstünde, ayrıca profil ekranında görür. İşlem yönetim kaydına yazılır.",
     pcWaiting: "Bu kişinin onay bekleyen bir değişikliği var. Düzenlemeyi kaydedersen o istek kapanır.",
@@ -597,7 +611,20 @@ const L = {
       unitFind: "Find a unit",
       find: "Search by name, username or e-mail address",
       findNone: "Nobody found.",
-      add: "Add", remove: "Remove", picked: "Chosen",
+      peopleHint: "The people whose boxes you check are chosen. You can also add everyone a search and the filters find with one button. Only accounts in use are listed, since closed and suspended accounts get no e-mail.",
+      unit: "Unit",
+      found: "{n} people found", foundOne: "1 person found",
+      pageAll: "Everyone shown",
+      pickAll: "Choose all {n} found",
+      pickedAll: "{n} people added to those chosen.", pickedAllOne: "1 person added to those chosen.",
+      pickedNone: "Everyone found was already chosen.",
+      pickCap: "An e-mail can go to at most {max} people, so the choice was kept to that number.",
+      chosen: "Chosen: {n} people", chosenOne: "Chosen: 1 person",
+      chosenMore: "and {n} more",
+      clear: "Clear the choice",
+      mailOff: "E-mails off",
+      remove: "Remove",
+      presetNote: "A new e-mail to {who}. You can change who gets it under “To” at the bottom of the form.",
       count: "This e-mail will reach {n} people.", countOne: "This e-mail will reach 1 person.",
       countNone: "Nobody among those chosen can be sent an e-mail.",
       optedOut: "{n} people chose not to get e-mails from the platform and are left out.",
@@ -1080,6 +1107,7 @@ const L = {
     pfUnapproved: "Profile not approved", pfIncomplete: "Profile not filled in",
     pfWaiting: "Change waiting", pfClosed: "Account closed",
     pfHistory: "History", pfHideHistory: "Hide history",
+    pfMail: "Send an e-mail",
     pcEdit: "Edit the profile",
     pcWhat: "The edit takes effect at once and the profile counts as approved. The person reads the reason at the top of the screen the next time they open the platform, and on their profile screen. The edit is written to the audit log.",
     pcWaiting: "This person has a change waiting for approval. Saving the edit closes it.",
@@ -1281,8 +1309,11 @@ const admin = {
   profileChanges: (state = "pending") => call(`/admin/profile-changes?state=${state}`),
   decideProfile: (id, action, reason) =>
     call(`/admin/profile-changes/${id}`, { method: "POST", body: { action, reason: reason || null } }),
-  people: ({ q = "", role = "", title = "", state = "", offset = 0, limit = 25 } = {}) =>
+  people: ({ q = "", role = "", title = "", state = "", unit = "", openOnly = false,
+              offset = 0, limit = 25 } = {}) =>
     call(`/admin/people?${new URLSearchParams({ q, role, title, state,
+                                                ...(unit ? { unit: String(unit) } : {}),
+                                                ...(openOnly ? { open_only: "true" } : {}),
                                                 offset: String(offset), limit: String(limit) })}`),
   profileOptions: () => call("/admin/profile-options"),
   correctProfile: (id, body) => call(`/admin/people/${id}/profile`, { method: "PUT", body }),
@@ -1306,6 +1337,10 @@ const admin = {
   removeAnnouncement: (id) => call(`/admin/announcements/${id}`, { method: "DELETE" }),
   mail: () => call("/admin/mail"),
   mailCount: (audience) => call("/admin/mail/count", { method: "POST", body: audience }),
+  /* Everyone a search and its filters find, to be chosen at once. */
+  mailPeople: ({ q = "", role = "", state = "", unit = "" } = {}) =>
+    call(`/admin/mail/people?${new URLSearchParams({ q, role, state,
+                                                     ...(unit ? { unit: String(unit) } : {}) })}`),
   mailTest: (body) => call("/admin/mail/test", { method: "POST", body }),
   mailSend: (body) => call("/admin/mail", { method: "POST", body }),
   mailStop: (id) => call(`/admin/mail/${id}/cancel`, { method: "POST" }),
@@ -1674,6 +1709,12 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
   const setLang = onLang ?? ((next) => { pickLang(next); setOwnLang(next); });
   const [tab, setTab] = useState(0);
   const current = TAB_KEYS[tab];
+  // A person's row in the people list opens the e-mail form addressed to them.
+  const [mailTo, setMailTo] = useState(null);
+  const mailPerson = (p) => {
+    setMailTo({ people: [mailBrief(p)] });
+    setTab(TAB_KEYS.indexOf("mail"));
+  };
   const [narrow, setNarrow] = useState(false);
   const { data, offline, error, reauth, reload } = useAdminData();
   const t = L[lang];
@@ -1799,14 +1840,15 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
           <Announcements t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
         {current === "mail" && (
-          <MailTab t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
+          <MailTab t={t} lang={lang} narrow={narrow} live={live} offline={offline}
+            preset={mailTo} onPreset={() => setMailTo(null)} />
         )}
         {current === "answers" && <Answers t={t} narrow={narrow} offline={offline} />}
         {current === "review" && (
           <Review t={t} lang={lang} live={live} offline={offline} reload={reload} />
         )}
         {current === "people" && <People t={t} lang={lang} live={live} offline={offline}
-                                         onCount={setWaitingProfiles} />}
+                                         onCount={setWaitingProfiles} onMail={mailPerson} />}
         {current === "reports" && (
           <CaseReports t={t} lang={lang} offline={offline} onCount={setOpenReports} />
         )}
@@ -3973,13 +4015,14 @@ function mailAudience(m, a) {
   return `${roles} · ${a.units?.length ? a.units.join(", ") : m.allUnits}`;
 }
 
-function MailTab({ t, lang, narrow, live, offline }) {
+function MailTab({ t, lang, narrow, live, offline, preset, onPreset }) {
   const m = t.mail;
   const [data, setData] = useState(null);
-  const [form, setForm] = useState(EMPTY_MAIL);
+  // Opened from a person's row in the people list: an e-mail to that person.
+  const [form, setForm] = useState(() => (preset?.people?.length
+    ? { ...EMPTY_MAIL, mode: "people", people: preset.people } : EMPTY_MAIL));
+  const [presetFor, setPresetFor] = useState(() => preset?.people?.[0] ?? null);
   const [unitFind, setUnitFind] = useState("");
-  const [find, setFind] = useState("");
-  const [found, setFound] = useState(null);
   const [reach, setReach] = useState(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(null);
@@ -4036,24 +4079,18 @@ function MailTab({ t, lang, narrow, live, offline }) {
     return () => { stop = true; clearTimeout(id); };
   }, [audienceKey, audienceOk, showForm, offline]);
 
-  // People found by a search, a moment after the typing stops.
+  /* Opened from the people list: the form comes into view with the subject
+     ready to be typed, and the panel forgets the person, so the next visit to
+     this tab starts empty. */
+  const formRef = React.useRef(null);
+  const subjectRef = React.useRef(null);
   useEffect(() => {
-    const q = find.trim();
-    if (form.mode !== "people" || q.length < 2) { setFound(null); return undefined; }
-    if (offline) {
-      const low = q.toLocaleLowerCase("tr");
-      setFound(SAMPLE_PEOPLE.people.filter((x) => `${x.name} ${x.username}`
-        .toLocaleLowerCase("tr").includes(low)));
-      return undefined;
-    }
-    let stop = false;
-    const id = setTimeout(() => {
-      admin.people({ q, limit: 8 })
-        .then((r) => { if (!stop) setFound(r.items ?? []); })
-        .catch(() => { if (!stop) setFound([]); });
-    }, 300);
-    return () => { stop = true; clearTimeout(id); };
-  }, [find, form.mode, offline]);
+    if (!preset) return;
+    onPreset?.();
+    const box = formRef.current;
+    if (box) window.scrollTo(0, Math.max(0, box.getBoundingClientRect().top + window.scrollY - 84));
+    subjectRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const enSubject = form.subject_en.trim(), enBody = form.body_en.trim();
   const enHalf = Boolean(enSubject) !== Boolean(enBody);
@@ -4085,7 +4122,7 @@ function MailTab({ t, lang, narrow, live, offline }) {
     setBusy(true); setError(null); setFlash(null);
     try {
       const r = await admin.mailSend(body);
-      setForm(EMPTY_MAIL); setFind(""); setUnitFind("");
+      setForm(EMPTY_MAIL); setUnitFind(""); setPresetFor(null);
       setFlash({ ok: true, text: plural(m, "queued", r.total).replace("{n}", r.total) });
       load();
     } catch (e) { setError(e.message); }
@@ -4112,15 +4149,21 @@ function MailTab({ t, lang, narrow, live, offline }) {
   return (
     <div style={{ ...S.split, gridTemplateColumns: narrow ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)" }}>
       {showForm ? (
-        <section style={S.card} data-panel="mail-form">
+        <section style={S.card} data-panel="mail-form" ref={formRef}>
           <div style={S.cardHead}>{m.newHead}</div>
           {offline && <p style={{ ...S.note, marginTop: 0 }}>{m.sample}</p>}
           {demoMode && <p style={{ ...S.note, marginTop: 0 }} data-mail-demo>{m.demoNote}</p>}
+          {presetFor && form.mode === "people"
+            && form.people.some((x) => x.person_id === presetFor.person_id) && (
+            <p style={{ ...S.note, marginTop: 0 }} data-mail-preset={presetFor.person_id}>
+              {m.presetNote.replace("{who}", mailWho(presetFor))}
+            </p>
+          )}
           <label style={S.newsField}>
             <span style={S.fieldCap}>{m.subject}</span>
             <input value={form.subject} onChange={(e) => set({ subject: e.target.value })}
               maxLength={MAIL_LIMITS.subject + 20} style={{ ...S.input, width: "100%" }}
-              data-field="mail-subject" />
+              data-field="mail-subject" ref={subjectRef} />
             <span style={S.newsCount}>{chars(form.subject.length, MAIL_LIMITS.subject)}</span>
           </label>
           <label style={S.newsField}>
@@ -4196,48 +4239,8 @@ function MailTab({ t, lang, narrow, live, offline }) {
             </>
           )}
           {form.mode === "people" && (
-            <div style={S.newsField}>
-              <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={m.find}
-                style={{ ...S.input, width: "100%" }} data-field="mail-find" />
-              {found && (
-                <div style={CA.pickList} data-list="mail-found">
-                  {found.length === 0 && <p style={{ ...S.hint, padding: "4px 6px" }}>{m.findNone}</p>}
-                  {found.map((x) => {
-                    const on = form.people.some((y) => y.person_id === x.person_id);
-                    return (
-                      <div key={x.person_id} style={CA.pick} data-found={x.person_id}>
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          {x.name || x.username || `#${x.person_id}`}
-                          {x.username && <span style={S.mono}> @{x.username}</span>}
-                        </span>
-                        <button type="button" disabled={on} data-action="mail-add"
-                          style={{ ...S.smallGhost, ...(on ? S.disabled : null) }}
-                          onClick={() => set({ people: [...form.people, {
-                            person_id: x.person_id, name: x.name, username: x.username }] })}>
-                          {m.add}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {form.people.length > 0 && (
-                <>
-                  <span style={S.fieldCap}>{m.picked}</span>
-                  <div style={CA.choices} data-list="mail-picked">
-                    {form.people.map((x) => (
-                      <span key={x.person_id} style={S.mailChip} data-picked={x.person_id}>
-                        {x.name || x.username || `#${x.person_id}`}
-                        <button type="button" aria-label={`${m.remove}: ${x.name || x.username}`}
-                          style={S.mailChipX}
-                          onClick={() => set({ people: form.people.filter(
-                            (y) => y.person_id !== x.person_id) })}>✕</button>
-                      </span>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <MailPeople t={t} m={m} lang={lang} live={live} offline={offline}
+              people={form.people} onPeople={(people) => set({ people })} />
           )}
 
           {audienceOk && reach && (
@@ -4362,6 +4365,248 @@ function MailTab({ t, lang, narrow, live, offline }) {
     </div>
   );
 }
+
+/* As many people as an e-mail to chosen people may go to, as the server says. */
+const MAIL_PICK_MAX = 10000;
+const MAIL_PAGE = 25;
+// Chips shown under the list; the rest are counted.
+const MAIL_CHIPS = 30;
+// Suspended accounts get no e-mail, so the list never holds them.
+const MAIL_STATES = ["approved", "unapproved", "incomplete", "waiting"];
+
+/* A person chosen for an e-mail: enough to show them, and the address only
+   for someone who has no name on the platform yet. */
+function mailBrief(x) {
+  return { person_id: x.person_id, name: x.name, username: x.username,
+           ...(!x.name && !x.username && x.email ? { email: x.email } : {}) };
+}
+
+function mailWho(x) {
+  return x.name || (x.username ? `@${x.username}` : null) || x.email || `#${x.person_id}`;
+}
+
+/* Whether a unit is the one chosen or lies under it, for the sample people. */
+function unitUnder(units, id, top) {
+  const byId = new Map((units ?? []).map((u) => [u.id, u]));
+  for (let u = byId.get(id); u; u = byId.get(u.parent)) if (u.id === top) return true;
+  return false;
+}
+
+/* Offline, the sample people stand in for the accounts in use. */
+function sampleMailPeople({ q = "", role = "", state = "", unit = "" }, units) {
+  const items = samplePeople({ q, role, state }).items
+    .filter((p) => p.status === "active" && (!unit || unitUnder(units, p.unit_id, Number(unit))));
+  return { items, total: items.length };
+}
+
+/* Choosing who gets an e-mail, one by one or many at once. A search and three
+   filters narrow the accounts in use, a page at a time, each with a box. The
+   box above the list takes everyone shown and a button everyone found. Those
+   chosen stay chosen while the search changes and are listed below it. */
+function MailPeople({ t, m, lang, live, offline, people, onPeople }) {
+  const [q, setQ] = useState("");
+  const [filters, setFilters] = useState({ role: "", unit: "", state: "" });
+  const [list, setList] = useState(null);          // { items, total }
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);          // what choosing everyone found did
+  const [error, setError] = useState(null);
+  const chosen = useMemo(() => new Set(people.map((x) => x.person_id)), [people]);
+  // A single letter would find nearly everyone, so the search waits for two.
+  const query = q.trim().length === 1 ? "" : q.trim();
+  const asked = useMemo(() => ({ q: query, ...filters }), [query, filters]);
+  const key = JSON.stringify(asked);
+  const count = (n) => n.toLocaleString(lang === "en" ? "en-US" : "tr-TR");
+
+  const fetchPage = (offset) => (offline
+    ? Promise.resolve(sampleMailPeople(asked, live.units))
+    : admin.people({ ...asked, openOnly: true, offset, limit: MAIL_PAGE }));
+
+  // A moment after the typing stops or a filter changes.
+  useEffect(() => {
+    let stop = false;
+    setNote(null); setError(null);
+    const id = setTimeout(() => {
+      fetchPage(0).then((r) => { if (!stop) setList(r); })
+        .catch((e) => { if (!stop) { setList({ items: [], total: 0 }); setError(e.message); } });
+    }, 300);
+    return () => { stop = true; clearTimeout(id); };
+  }, [key, offline]);
+
+  const more = async () => {
+    setBusy(true); setError(null);
+    try {
+      const next = await fetchPage(list.items.length);
+      setList((l) => ({ ...next, items: [...l.items, ...next.items] }));
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+
+  // The new ones go after those already chosen, each once.
+  const joined = (have, extra) => {
+    const seen = new Set(have.map((x) => x.person_id));
+    const out = [...have];
+    for (const x of extra) {
+      if (!seen.has(x.person_id)) { seen.add(x.person_id); out.push(mailBrief(x)); }
+    }
+    return out;
+  };
+  const choose = (next) => { setNote(null); onPeople(next.slice(0, MAIL_PICK_MAX)); };
+
+  const shown = list?.items ?? [];
+  const total = list?.total ?? 0;
+  const shownOn = shown.filter((x) => chosen.has(x.person_id)).length;
+  const allShown = shown.length > 0 && shownOn === shown.length;
+  const flip = (x) => choose(chosen.has(x.person_id)
+    ? people.filter((y) => y.person_id !== x.person_id) : joined(people, [x]));
+  const flipShown = () => {
+    if (allShown) {
+      const off = new Set(shown.map((x) => x.person_id));
+      choose(people.filter((y) => !off.has(y.person_id)));
+    } else choose(joined(people, shown));
+  };
+
+  const takeAll = async () => {
+    setBusy(true); setError(null); setNote(null);
+    try {
+      const r = offline ? sampleMailPeople(asked, live.units) : await admin.mailPeople(asked);
+      const merged = joined(people, r.items ?? []);
+      const kept = merged.slice(0, MAIL_PICK_MAX);
+      onPeople(kept);
+      const added = kept.length - people.length;
+      const capped = r.total > (r.items ?? []).length || merged.length > MAIL_PICK_MAX;
+      setNote([added ? plural(m, "pickedAll", added).replace("{n}", count(added)) : m.pickedNone,
+               capped ? m.pickCap.replace("{max}", count(MAIL_PICK_MAX)) : null]
+        .filter(Boolean).join(" "));
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+
+  const units = (live.units ?? []).filter((u) => u.depth > 0 && !u.closed);
+  const filterBy = (k, v) => setFilters((f) => ({ ...f, [k]: v }));
+  return (
+    <div style={S.newsField} data-panel="mail-people">
+      <p style={{ ...S.hint, marginTop: 0 }}>{m.peopleHint}</p>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.find}
+        style={{ ...S.input, width: "100%" }} data-field="mail-find" />
+      <div style={S.filterRow}>
+        <label style={S.filterField}>
+          <span style={S.filterCap}>{t.pfRole}</span>
+          <select value={filters.role} onChange={(e) => filterBy("role", e.target.value)}
+            style={S.filterSelect} data-filter="mail-role">
+            <option value="">{t.pfAll}</option>
+            {PEOPLE_ROLES.map((r) => <option key={r} value={r}>{t.pfRoles[r]}</option>)}
+          </select>
+        </label>
+        <label style={S.filterField}>
+          <span style={S.filterCap}>{m.unit}</span>
+          <select value={filters.unit} onChange={(e) => filterBy("unit", e.target.value)}
+            style={S.filterSelect} data-filter="mail-unit">
+            <option value="">{t.pfAll}</option>
+            {units.map((u) => (
+              <option key={u.id} value={String(u.id)}>
+                {"   ".repeat(Math.max(0, u.depth - 1))}{u.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label style={S.filterField}>
+          <span style={S.filterCap}>{t.pfState}</span>
+          <select value={filters.state} onChange={(e) => filterBy("state", e.target.value)}
+            style={S.filterSelect} data-filter="mail-state">
+            <option value="">{t.pfAll}</option>
+            {MAIL_STATES.map((k) => <option key={k} value={k}>{t.pfStates[k]}</option>)}
+          </select>
+        </label>
+      </div>
+      {error && <div style={S.errline} role="alert">{error}</div>}
+      {list && (
+        <div style={MP.head}>
+          <label style={{ ...CA.choice, fontSize: 13.5 }}>
+            <input type="checkbox" checked={allShown} disabled={!shown.length}
+              ref={(el) => { if (el) el.indeterminate = shownOn > 0 && !allShown; }}
+              onChange={flipShown} data-field="mail-pick-page" />
+            {m.pageAll}
+          </label>
+          <span style={MP.meta} data-found-total={total}>
+            {plural(m, "found", total).replace("{n}", count(total))}
+          </span>
+        </div>
+      )}
+      <div style={{ ...CA.pickList, maxHeight: 340, marginTop: 4 }} data-list="mail-found">
+        {list === null && <p style={{ ...S.hint, padding: "4px 6px" }}>…</p>}
+        {list && !shown.length && <p style={{ ...S.hint, padding: "4px 6px" }}>{m.findNone}</p>}
+        {shown.map((x) => (
+          <label key={x.person_id} style={MP.row} data-found={x.person_id}>
+            <input type="checkbox" checked={chosen.has(x.person_id)} onChange={() => flip(x)}
+              data-pick={x.person_id} style={{ marginTop: 3, flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 1 }}>
+              <span style={{ overflowWrap: "anywhere" }}>
+                <span data-user-content>{x.name || x.email || `#${x.person_id}`}</span>
+                {x.username && <span style={S.mono} data-user-content> @{x.username}</span>}
+              </span>
+              <span style={MP.meta}>
+                {[t.pfRoles[x.role] ?? x.role,
+                  [x.faculty, x.department].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            {x.mail_off && (
+              <span style={{ ...S.pill, color: MUTED, borderColor: LINE, flexShrink: 0 }}
+                data-mail-off>{m.mailOff}</span>
+            )}
+          </label>
+        ))}
+        {list && shown.length < total && (
+          <button type="button" onClick={more} disabled={busy}
+            style={{ ...S.smallGhost, margin: 6 }} data-action="mail-more">{t.pfMore}</button>
+        )}
+      </div>
+      {list && total > shown.length && (
+        <div style={{ marginTop: 8 }}>
+          <button type="button" onClick={takeAll} disabled={busy} style={S.smallGhost}
+            data-action="mail-pick-all">
+            {m.pickAll.replace("{n}", count(Math.min(total, MAIL_PICK_MAX)))}
+          </button>
+        </div>
+      )}
+      {note && <p style={{ ...S.flash, margin: "8px 0 0" }} role="status" data-mail-pick-note>{note}</p>}
+      {people.length > 0 && (
+        <div style={MP.chosen}>
+          <div style={{ ...MP.head, marginTop: 0 }}>
+            <span style={S.fieldCap} data-chosen={people.length}>
+              {plural(m, "chosen", people.length).replace("{n}", count(people.length))}
+            </span>
+            <button type="button" onClick={() => choose([])} style={S.smallGhost}
+              data-action="mail-pick-clear">{m.clear}</button>
+          </div>
+          <div style={CA.choices} data-list="mail-picked">
+            {people.slice(0, MAIL_CHIPS).map((x) => (
+              <span key={x.person_id} style={S.mailChip} data-picked={x.person_id}>
+                <span data-user-content>{mailWho(x)}</span>
+                <button type="button" aria-label={`${m.remove}: ${mailWho(x)}`}
+                  style={S.mailChipX}
+                  onClick={() => choose(people.filter((y) => y.person_id !== x.person_id))}>✕</button>
+              </span>
+            ))}
+            {people.length > MAIL_CHIPS && (
+              <span style={MP.meta} data-picked-more={people.length - MAIL_CHIPS}>
+                {m.chosenMore.replace("{n}", count(people.length - MAIL_CHIPS))}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MP = {
+  head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+          flexWrap: "wrap", marginTop: 10 },
+  meta: { fontSize: 12, color: MUTED, lineHeight: 1.4 },
+  row: { display: "flex", alignItems: "flex-start", gap: 9, padding: "7px 6px", fontSize: 13.5,
+         borderBottom: `1px solid ${LINE}`, cursor: "pointer", minWidth: 0 },
+  chosen: { marginTop: 12, paddingTop: 10, borderTop: `1px solid ${LINE}`, display: "grid", gap: 8 },
+};
 
 /* ----------------------------- marks and medals ---------------------------- */
 
@@ -5227,7 +5472,7 @@ function stamp(lang, iso, withTime = false) {
     : d.toLocaleDateString(lang === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium" });
 }
 
-function People({ t, lang, live, offline, onCount }) {
+function People({ t, lang, live, offline, onCount, onMail }) {
   // A suspension started or lifted in one card shows in the other too, a
   // decision in the queue shows in the list, and an edit in the list closes
   // what was waiting in the queue.
@@ -5239,7 +5484,7 @@ function People({ t, lang, live, offline, onCount }) {
       <ProfileQueue t={t} lang={lang} live={live} offline={offline} onCount={onCount}
         version={queueVersion} onDecided={changed} />
       <FindPerson t={t} lang={lang} live={live} offline={offline} version={version}
-        onChange={changed} onEdited={() => setQueueVersion((v) => v + 1)} />
+        onChange={changed} onEdited={() => setQueueVersion((v) => v + 1)} onMail={onMail} />
       <SuspendedList t={t} lang={lang} live={live} offline={offline} version={version}
         onChange={changed} />
     </div>
@@ -5492,7 +5737,7 @@ function samplePeople({ q = "", role = "", title = "", state = "" }) {
 /* Everyone with an account, the newest first, narrowed by a search and by
    role, title and the state of the profile. A full administrator sees each
    address and can edit a profile here; everyone can open a person's history. */
-function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
+function FindPerson({ t, lang, live, offline, version, onChange, onEdited, onMail }) {
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");          // the search the list is for
   const [filters, setFilters] = useState({ role: "", title: "", state: "" });
@@ -5511,6 +5756,7 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
   const [attempts, setAttempts] = useState(null);  // the person's attempts, for setting one aside
   const canSuspend = live.who.can_suspend;
   const canManage = live.who.can_manage_people;
+  const canMail = Boolean(live.who.can_send_mail && onMail);
 
   const page = (query, f, offset) => (offline
     ? Promise.resolve(samplePeople({ q: query, ...f }))
@@ -5675,6 +5921,11 @@ function FindPerson({ t, lang, live, offline, version, onChange, onEdited }) {
             )}
             {edited === p.person_id && <p style={S.flash} role="status">{t.pcDone}</p>}
             <div style={S.reviewActions}>
+              {/* Only an account in use can be sent an e-mail. */}
+              {canMail && p.status === "active" && p.person_id !== live.who.person_id && (
+                <button onClick={() => onMail(p)} style={S.smallGhost}
+                  data-action="mail-person">{t.pfMail}</button>
+              )}
               {canManage && p.username && p.status !== "closed" && p.person_id !== live.who.person_id && (
                 <button onClick={() => openPanel(p, "edit")} style={S.smallGhost}
                   data-action="edit-profile">{t.pcEdit}</button>

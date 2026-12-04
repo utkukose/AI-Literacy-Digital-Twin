@@ -19,7 +19,7 @@ const SCREENS = [
   { name: "student", entry: "StudentApp.jsx",
     shared: ["apiClient.js", "badgeArt.jsx", "avatarArt.jsx", "language.js", "theme.jsx", "credits.js",
              "links.js", "marks.js", "sampleCases.js", "contestArt.jsx", "newsMarks.js",
-             "newsText.js"] },
+             "newsText.js", "paper.js"] },
   { name: "admin", entry: "AdminPanel.jsx",
     shared: ["avatarArt.jsx", "badgeArt.jsx", "language.js", "theme.jsx", "credits.js",
              "contestArt.jsx"] },

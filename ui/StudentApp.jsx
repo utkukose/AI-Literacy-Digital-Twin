@@ -7,6 +7,7 @@ import { openingLang, pickLang, pickedThisVisit, showLang } from "./language.js"
 import { THEME_CSS, ThemeSwitch } from "./theme.jsx";
 import { CREDITS } from "./credits.js";
 import { TRAINING_URL } from "./links.js";
+import { PAPER_HASH } from "./paper.js";
 import { PLATFORM_MARKS, AWARD_GROUPS, platformMark } from "./marks.js";
 import { SAMPLE_CASES } from "./sampleCases.js";
 import { NEWS_CHANGED, markNews, newsMarks } from "./newsMarks.js";
@@ -77,6 +78,8 @@ const T = {
     newsLink: "Bağlantıyı aç",
     newsWhere: "Yer", newsWhen: "Zaman",
     aboutLink: "Platform nasıl çalışıyor?", guideLink: "Nasıl kullanılır?",
+    // {ieee} is set in bold.
+    paperLine: "Platformu tanıtan ISAS 2026 bildirisi {ieee}'da yayımlanacaktır.", paperLink: "Bildiri hakkında",
     guideFirst: "Platformu ilk kez mi kullanıyorsun?", guideFirstLink: "Kullanım rehberine göz at",
     guideOpen: "Kullanım rehberini aç",
     campusButton: "Kampüsü gör",
@@ -429,6 +432,8 @@ const T = {
     newsLink: "Open the link",
     newsWhere: "Where", newsWhen: "When",
     aboutLink: "How does the platform work?", guideLink: "How do I use it?",
+    // {ieee} is set in bold.
+    paperLine: "The ISAS 2026 paper introducing the platform is to appear in {ieee}.", paperLink: "About the paper",
     guideFirst: "New to the platform?", guideFirstLink: "Have a look at the user guide",
     guideOpen: "Open the user guide",
     campusButton: "See the campus",
@@ -1215,8 +1220,9 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
         <Join t={t} lang={lang} setLang={setLang} embedded={embedded} suspended={suspended}
           themePref={themePref} onTheme={onTheme}
           /* A reload, so the shell above this screen asks again who is signed
-             in and shows the navigation that goes with it. */
-          onDone={() => window.location.reload()} />
+             in and shows the navigation that goes with it. The app opens at
+             its top, not where the browser would put back the door's scroll. */
+          onDone={() => { window.scrollTo(0, 0); window.location.reload(); }} />
       ) : view.screen === "home" ? (
         <Home t={t} lang={lang} setLang={setLang} twin={twin} history={history}
           points={points} embedded={embedded} fresh={fresh} section={section}
@@ -3061,6 +3067,8 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
   // seen without signing in.
   const [demoOpen, setDemoOpen] = useState(false);
   const [campusOpen, setCampusOpen] = useState(false);
+  // Whether the landing page has all it shows above the form.
+  const [landed, setLanded] = useState(false);
   useEffect(() => {
     let off = false;
     news.landing().then((r) => {
@@ -3068,9 +3076,34 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
       setNotices(r?.announcements ?? []);
       setDemoOpen(r?.demo === true);
       setCampusOpen(r?.visitors?.campus === true);
-    }).catch(() => {});
+      setLanded(true);
+    }).catch(() => { if (!off) setLanded(true); });
     return () => { off = true; };
   }, []);
+
+  /* Sent back from a visitor's screen or from the demo with #giris: the page
+     opens at the form, which on a phone stands below the introduction. The
+     form is placed once the announcements and the buttons above it have
+     arrived, so that it does not move away afterwards. */
+  const toForm = useRef(window.location.hash === "#giris");
+  useEffect(() => {
+    if (!toForm.current) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    window.scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    if (!landed || !toForm.current) return undefined;
+    toForm.current = false;
+    const id = requestAnimationFrame(() => {
+      const card = document.querySelector('[data-panel="sign-in"]');
+      if (!card) return;
+      const box = card.getBoundingClientRect();
+      // Beside the introduction, on a wide screen, the top of the page shows it.
+      if (box.bottom <= window.innerHeight) return;
+      window.scrollTo(0, Math.max(0, box.top + window.scrollY - 12));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [landed]);
 
   const send = async () => {
     const problem = addressProblem(email.trim().toLowerCase(), t);
@@ -3221,6 +3254,7 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
               <a href="#hakkinda" style={S.aboutLink} data-action="about">{t.aboutLink}</a>
               <a href="#hakkinda/rehber" style={S.aboutLink} data-action="guide">{t.guideLink}</a>
             </p>
+            <PaperLine t={t} />
             {campusOpen && (
               <p style={S.demoLine}>
                 <a href="#kampus" style={S.campusButton} data-action="visit-campus">
@@ -3257,6 +3291,21 @@ function Training({ t }) {
       <a href={TRAINING_URL} target="_blank" rel="noopener noreferrer" style={S.trainingLink}
         data-action="training">{t.trainingLink}<span aria-hidden="true"> ↗</span></a>
     </section>
+  );
+}
+
+/* The paper on the platform, in a line: where it appears, and a link to it on
+   the About page. */
+function PaperLine({ t }) {
+  const [before, after] = t.paperLine.split("{ieee}");
+  return (
+    <p style={S.paperLine} data-panel="paper-line">
+      <span aria-hidden="true" style={S.paperIcon}>📄</span>
+      <span>
+        {before}<b style={S.paperIeee}>IEEE Xplore</b>{after}{" "}
+        <a href={PAPER_HASH} style={S.paperLink} data-action="paper">{t.paperLink}</a>
+      </span>
+    </p>
   );
 }
 
@@ -3499,6 +3548,28 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     document.querySelector(`[data-error="${error.field}"]`)?.scrollIntoView({ block: "center" });
   }, [error]);
 
+  /* At the door the page may still stand where the code was typed, which on
+     a phone is past the start of this form. Someone coming back gets the
+     buttons that save or go on without saving in view, a new profile the
+     start of the form. Nothing moves when that is in view already. */
+  const formRef = useRef(null);
+  const actionsRef = useRef(null);
+  useEffect(() => {
+    if (!door) return undefined;
+    const id = requestAnimationFrame(() => {
+      const form = formRef.current;
+      if (!form) return;
+      const at = (el) => el.getBoundingClientRect().top + window.scrollY;
+      const from = at(form) - 12;
+      const acts = actionsRef.current?.dataset.actions === "top" ? actionsRef.current : null;
+      const to = acts ? at(acts) + acts.offsetHeight + 12 : from + 200;
+      const top = window.scrollY, bottom = top + window.innerHeight;
+      if (from >= top && to <= bottom) return;
+      window.scrollTo(0, Math.max(0, to - from > window.innerHeight ? to - window.innerHeight : from));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   const pickAvatar = async (code) => {
     setAvatar(code);
     try { await me.setAvatar(code); onLive?.(); } catch { /* kept on screen */ }
@@ -3596,7 +3667,8 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
      sent from the bottom. */
   const onTop = Boolean(door && profile?.complete);
   const actions = (
-    <div style={onTop ? S.profileActionsTop : null} data-actions={onTop ? "top" : "bottom"}>
+    <div style={onTop ? S.profileActionsTop : null} data-actions={onTop ? "top" : "bottom"}
+      ref={actionsRef}>
       {error && !["given_name", "family_name", "username", "unit_id", "bio"].includes(error.field) && (
         <div style={S.errorBox} role="alert">{error.text}</div>
       )}
@@ -3625,7 +3697,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   );
 
   return (
-    <div data-form="profile">
+    <div data-form="profile" ref={formRef}>
       {door && <p style={S.body}>{profile?.complete ? t.profileEdit : t.profileNew}</p>}
       <ProfileStatus t={t} profile={profile} onWithdraw={withdraw} busy={busy} />
       {onTop && actions}
@@ -6827,6 +6899,12 @@ const S = {
   aboutLine: { margin: "12px 0 0", fontSize: 15, display: "flex", flexWrap: "wrap",
                gap: "6px 18px" },
   guideLine: { margin: "10px 0 0", fontSize: 14.5, color: MUTED },
+  paperLine: { display: "flex", alignItems: "baseline", gap: 7, margin: "12px 0 0",
+               fontSize: 13.5, lineHeight: 1.5, color: MUTED },
+  paperIcon: { fontFamily: EMOJI_FONT, fontSize: 13, flexShrink: 0 },
+  paperIeee: { color: TEXT, fontWeight: 700 },
+  paperLink: { color: ACCENT, fontWeight: 600, textDecoration: "underline",
+               textUnderlineOffset: 3, whiteSpace: "nowrap" },
   aboutLink: { color: ACCENT, fontWeight: 600, textDecoration: "underline",
                textUnderlineOffset: 3 },
   demoLine: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "16px 0 18px" },

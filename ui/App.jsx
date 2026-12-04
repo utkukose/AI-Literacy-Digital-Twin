@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 import StudentApp, { ContestScreen, ProfileScreen, ProfileStanding, SuspendedNotice }
   from "./StudentApp.jsx";
@@ -192,13 +192,13 @@ const T = {
         profile: "Profilin", waiting: "Onay bekleyen değişikliğin var",
         restricted: "Profilin onaylı değil",
         guide: "Kullanım rehberi",
-        signIn: "Sisteme giriş", signInShort: "Giriş" },
+        signIn: "Sisteme giriş", signInShort: "Giriş", toDoor: "Girişe dön" },
   en: { signOut: "Sign out", loading: "Loading…",
         offline: "No connection. You can look around, but the data is sample.",
         profile: "Your profile", waiting: "A change is waiting for approval",
         restricted: "Your profile is not approved",
         guide: "User guide",
-        signIn: "Sign in", signInShort: "Sign in" },
+        signIn: "Sign in", signInShort: "Sign in", toDoor: "Back to sign-in" },
 };
 
 /* What someone who has not signed in may look at, as /public/campus says it.
@@ -225,7 +225,7 @@ const D = {
     enter: "Demoya gir", entering: "Açılıyor…",
     wrong: "Parola yanlış.", tooMany: "Çok fazla deneme yapıldı. Bir saat sonra yeniden dene.",
     notReady: "Demo hazırlanıyor. Birkaç dakika sonra yeniden dene.",
-    off: "Bu sunucuda demo açık değil.", back: "Platforma dön",
+    off: "Bu sunucuda demo açık değil.",
     strip: "Demo: Buradaki kişiler ve sayılar örnektir. Yaptığın değişiklikler gerçek platforma yansımaz.",
     switchRole: "Rol değiştir", leave: "Demodan çık",
   },
@@ -244,7 +244,7 @@ const D = {
     enter: "Enter the demo", entering: "Opening…",
     wrong: "Wrong password.", tooMany: "Too many tries. Try again in an hour.",
     notReady: "The demo is being prepared. Try again in a few minutes.",
-    off: "The demo is not open on this server.", back: "Back to the platform",
+    off: "The demo is not open on this server.",
     strip: "Demo: The people and figures here are made up. What you change does not reach the real platform.",
     switchRole: "Switch role", leave: "Leave the demo",
   },
@@ -336,6 +336,17 @@ function tellLocale(locale, chosen) {
   }).catch(() => { /* the next visit tells it again */ });
 }
 
+/* The way back to the sign-in form from the screens open without signing in
+   and from the demo's door, at the top of each. #giris has the door open at
+   its form, which on a phone stands below the introduction. */
+function ToDoor({ lang, href = "#giris", onClick, action }) {
+  return (
+    <a href={href} onClick={onClick} style={S.toDoor} data-action={action}>
+      <span aria-hidden="true">←</span>{(T[lang] ?? T.tr).toDoor}
+    </a>
+  );
+}
+
 /* The demo's door. The password opens the demo for this browser as one of
    four made-up people; nothing here touches the real platform. */
 function DemoDoor({ lang, status }) {
@@ -412,7 +423,6 @@ function DemoDoor({ lang, status }) {
           </button>
         </form>
       )}
-      <p style={S.demoBack}><a href="../" style={S.demoBackLink}>{d.back}</a></p>
     </section>
   );
 }
@@ -493,6 +503,10 @@ export default function App() {
         } catch { roles.announcements = []; }
         // The account's pick wins; without one the browser decides, and the
         // account follows it.
+        // Signed in already: the way to the sign-in form leads nowhere.
+        if (window.location.hash === "#giris") {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
         const shown = openingLang(me);
         setLang(shown);
         if (!me.locale_chosen && me.account_locale !== shown) tellLocale(shown, false);
@@ -525,9 +539,17 @@ export default function App() {
     return () => window.removeEventListener("yazem:visitors", ask);
   }, [who, demo]);
 
-  /* Typing an address, or using the back button after having done so. */
+  /* Typing an address, following a link such as the landing page's to About,
+     or using the back button after having done so. Another screen opens at
+     its top, not where the last one was left. */
+  const tabNow = useRef(tab);
+  tabNow.current = tab;
   useEffect(() => {
-    const onHash = () => setTab(screenForHash() ?? FIRST);
+    const onHash = () => {
+      const next = screenForHash() ?? FIRST;
+      if (next !== tabNow.current) window.scrollTo(0, 0);
+      setTab(next);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -550,6 +572,13 @@ export default function App() {
     // meanwhile would otherwise go on showing from what it kept.
     if (who === null && !demo) window.dispatchEvent(new Event("yazem:visitors"));
     setTab(key);
+  };
+
+  /* A visitor back to the door, which opens at its form (#giris). */
+  const toDoor = () => {
+    window.history.replaceState(null, "", "#giris");
+    window.scrollTo(0, 0);
+    setTab(FIRST);
   };
 
   const signOut = async () => {
@@ -584,8 +613,12 @@ export default function App() {
         <style>{CSS}</style>
         <Brand lang={lang} />
         <div style={S.doorBar}>
-          <ThemeSwitch pref={themePref} onPref={setThemePref} lang={lang} />
-          <LangSwitch lang={lang} onLang={chooseLang} className="door-lang" />
+          {/* The platform itself is one level up from the demo. */}
+          <ToDoor lang={lang} href="../#giris" action="demo-back" />
+          <span style={S.switches}>
+            <ThemeSwitch pref={themePref} onPref={setThemePref} lang={lang} />
+            <LangSwitch lang={lang} onLang={chooseLang} className="door-lang" />
+          </span>
         </div>
         <main style={S.main}><DemoDoor lang={lang} status={demo} /></main>
         <div style={S.footWrap}><Colophon lang={lang} /></div>
@@ -619,7 +652,7 @@ export default function App() {
                   </button>
                 ))}
                 {/* On a phone the way in is a tab of its own. */}
-                <button onClick={() => go(FIRST)} className="nav-tab nav-signin-tab"
+                <button onClick={toDoor} className="nav-tab nav-signin-tab"
                   data-action="visitor-sign-in-tab" style={S.tab}>
                   <span style={S.tabIcon}>🔑</span>
                   <span style={S.tabLabel} className="nav-label">{t.signInShort}</span>
@@ -629,14 +662,18 @@ export default function App() {
                 <ThemeSwitch pref={themePref} onPref={setThemePref} lang={lang}
                   className="nav-theme" />
                 <LangSwitch lang={lang} onLang={chooseLang} />
-                <button onClick={() => go(FIRST)} style={S.signIn} className="nav-signin"
+                <button onClick={toDoor} style={S.signIn} className="nav-signin"
                   data-action="visitor-sign-in">{t.signIn}</button>
               </div>
             </div>
           </nav>
           <div style={S.visitorTools} className="visitor-tools">
-            <ThemeSwitch pref={themePref} onPref={setThemePref} lang={lang} />
-            <LangSwitch lang={lang} onLang={chooseLang} className="door-lang" />
+            <ToDoor lang={lang} action="visitor-back"
+              onClick={(e) => { e.preventDefault(); toDoor(); }} />
+            <span style={S.switches}>
+              <ThemeSwitch pref={themePref} onPref={setThemePref} lang={lang} />
+              <LangSwitch lang={lang} onLang={chooseLang} className="door-lang" />
+            </span>
           </div>
           <main style={S.main}>
             {tab === "map" && (
@@ -1015,7 +1052,8 @@ button { font-family: inherit; }
 button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
 .brand-short { display: none; }
 /* The way in for visitors: a button at the right of the bar, or on a phone a
-   tab of its own, with the switches in a row under the bar. */
+   tab of its own, with the way back to the sign-in form and the switches in a
+   row under the bar. */
 .nav-signin-tab, .visitor-tools { display: none !important; }
 /* On a phone the bar carries a single short line, the tabs share the width
    with the label under the icon, and the language and signing out move to the
@@ -1183,15 +1221,18 @@ const S = {
                background: ACCENT, color: "var(--on-accent)", fontSize: 15, fontWeight: 700,
                cursor: "pointer", fontFamily: DISPLAY },
   demoEnterOff: { opacity: 0.45, cursor: "default" },
-  demoBack: { margin: "22px 0 0", fontSize: 13.5 },
-  demoBackLink: { color: ACCENT },
   doorBar: { maxWidth: 820, margin: "0 auto", padding: "12px 16px 0", display: "flex",
-             justifyContent: "flex-end", gap: 8 },
+             alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  switches: { display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" },
+  toDoor: { display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px",
+            minHeight: 38, borderRadius: 999, border: `1.5px solid ${ACCENT}`, background: CARD,
+            color: ACCENT, fontFamily: DISPLAY, fontSize: 14, fontWeight: 700,
+            textDecoration: "none", whiteSpace: "nowrap" },
   signIn: { padding: "7px 14px", minHeight: 34, borderRadius: 7, border: "none",
             background: ACCENT, color: "var(--on-accent)", fontSize: 13, fontWeight: 700,
             cursor: "pointer", fontFamily: DISPLAY, whiteSpace: "nowrap" },
   /* On a phone the bar has room for the tabs only; the switches sit below it. */
-  visitorTools: { maxWidth: 1180, margin: "0 auto", padding: "10px 12px 0",
-                  justifyContent: "flex-end", gap: 8 },
+  visitorTools: { maxWidth: 1180, margin: "0 auto", padding: "10px 12px 0", alignItems: "center",
+                  justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
   footWrap: { maxWidth: 1180, margin: "0 auto", padding: "0 14px 28px" },
 };

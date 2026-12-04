@@ -5,6 +5,7 @@ import { CREDITS } from "./credits.js";
 import { ArtImage, AwardImage } from "./badgeArt.jsx";
 import { awardList } from "./apiClient.js";
 import { PLATFORM_MARKS, AWARD_GROUPS, platformMark } from "./marks.js";
+import { PLATFORM_PAPER, PAPER_HASH } from "./paper.js";
 
 /* ---------------------------------------------------------------------------
    About the platform.
@@ -134,6 +135,10 @@ const T = {
         "Profilinde avatarının yanındaki düğmeyle avatar seçeneklerini açabilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür. Profilin onaylanana kadar her ekranın üstünde bunu söyleyen bir uyarı görürsün. Bu sürede sıralamada ve yarışmaların kişi listelerinde yer almazsın, çözdüğün vakaların sonuçları ise yine kaydedilir.",
         "Arayüzün dilini, vakaların sunulacağı dilleri ve sıralamada görünüp görünmeyeceğini de buradan ayarlarsın."]],
     ],
+    paperCap: "Bilimsel bildiri",
+    paperNote: "Bildiride platformun kişisel ve kampüs dijital ikizleri tanıtılmakta, sentetik bir kampüste rol ve disipline göre yapılan ön değerlendirmenin sonuçları sunulmaktadır.",
+    // {ieee} is set in bold.
+    paperIeee: "Bildiri {ieee}'da yayımlanacaktır.",
     title: "Platform nasıl çalışıyor?",
     lede: "Bu sayfada platformun nasıl kullanıldığı, cevaplardan yetkinliğin nasıl ölçüldüğü ve bu ölçmenin hangi bilimsel yaklaşımlara dayandığı anlatılmaktadır. Her bölümün başında konu kısaca tanıtılır. Formüller ve açıklamaları, bölümün altındaki “Formüller ve açıklamalar” başlığına tıklandığında açılır. Metinde köşeli parantez içinde verilen numaralar, sayfanın sonundaki kaynakçada yer alan kaynakları gösterir. Bir numaraya tıklandığında o kaynağa gidilir.",
     contents: "Bu sayfada",
@@ -446,6 +451,10 @@ const T = {
         "In your profile, the button beside your avatar opens the avatar choices, and you can correct your name, username, unit and bio. The avatar changes at once. The other changes appear once the administrators approve them. Until your profile is approved, a notice above every screen says so. In that time you are not on the ranking or on a contest's list of people, while the results of the cases you solve are recorded all the same.",
         "You also set the interface language, the languages cases are offered in and whether you appear on the ranking here."]],
     ],
+    paperCap: "Paper",
+    paperNote: "The paper introduces the platform's personal and campus digital twins and presents the results of a preliminary evaluation by role and discipline in a synthetic campus.",
+    // {ieee} is set in bold.
+    paperIeee: "It is to appear in {ieee}.",
     title: "How the platform works",
     lede: "This page explains how the platform is used, how answers are measured and the scientific approaches the measurement rests on. Each section opens with a short account of its subject. The formulas and their explanations appear when the “Formulas and notes” heading under a section is opened. The numbers in square brackets refer to the reference list at the end of the page, and clicking a number brings that reference into view.",
     contents: "On this page",
@@ -996,6 +1005,24 @@ function Section({ id, title, children }) {
   );
 }
 
+/* The paper on the platform, under the page's opening words. */
+function Paper({ t, lang }) {
+  const [before, after] = t.paperIeee.split("{ieee}");
+  return (
+    <aside id="bildiri" style={S.paper} data-part="paper" aria-label={t.paperCap}>
+      <div style={S.paperCap}>{t.paperCap} · ISAS 2026</div>
+      <p style={S.paperTitle} lang="en">{PLATFORM_PAPER.title}</p>
+      <p style={S.paperMeta}>{PLATFORM_PAPER.authors}</p>
+      <p style={S.paperMeta}>
+        <span lang="en">{PLATFORM_PAPER.venue}</span>, {PLATFORM_PAPER.place[lang] ?? PLATFORM_PAPER.place.tr}
+      </p>
+      <p style={S.paperNote}>
+        {t.paperNote} {before}<b style={S.paperIeee}>IEEE Xplore</b>{after}
+      </p>
+    </aside>
+  );
+}
+
 function How({ t, lang, standalone }) {
   const heads = { guide: t.guideHead, twin: t.twinHead, areas: t.areasHead,
                   badge: t.badgeHead,
@@ -1010,6 +1037,8 @@ function How({ t, lang, standalone }) {
         <h1 style={S.h1}>{t.title}</h1>
         <p style={S.lede}>{t.lede}</p>
       </header>
+
+      <Paper t={t} lang={lang} />
 
       <nav style={S.toc} aria-label={t.contents}>
         <span style={S.tocLabel}>{t.contents}</span>
@@ -1320,10 +1349,29 @@ export default function About({ lang = "tr", standalone = false }) {
     if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
     window.scrollTo(0, 0);
   };
+  // Sent here for the paper: the page opens at it.
+  useEffect(() => {
+    const toPaper = () => {
+      if (window.location.hash !== PAPER_HASH) return;
+      requestAnimationFrame(() => document.getElementById("bildiri")
+        ?.scrollIntoView({ block: "start" }));
+    };
+    toPaper();
+    window.addEventListener("hashchange", toPaper);
+    return () => window.removeEventListener("hashchange", toPaper);
+  }, []);
   return (
     <div style={S.root} lang={lang} data-screen="about">
       <style>{CSS}</style>
       <div style={S.bar}>
+        {/* Before signing in, the way back to the sign-in form comes first. On a
+            phone the row above the page carries it. */}
+        {standalone && (
+          <a href="#giris" style={S.back} className="about-back" data-action="back-to-sign-in"
+            onClick={(e) => { e.preventDefault(); window.location.hash = "giris"; }}>
+            <span aria-hidden="true">←</span>{t.back}
+          </a>
+        )}
         <div style={S.seg} role="tablist">
           {[["how", t.tabHow], ["use", t.tabUse], ["team", t.tabTeam]].map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={part === k}
@@ -1331,12 +1379,6 @@ export default function About({ lang = "tr", standalone = false }) {
               style={{ ...S.segBtn, ...(part === k ? S.segOn : null) }}>{label}</button>
           ))}
         </div>
-        {standalone && (
-          <a href="#" style={S.back} data-action="back-to-sign-in"
-            onClick={(e) => { e.preventDefault(); window.location.hash = ""; }}>
-            {t.back}
-          </a>
-        )}
       </div>
       {part === "team" ? <Team t={t} lang={lang} />
         : part === "use" ? <Use t={t} lang={lang} />
@@ -1359,19 +1401,32 @@ const CSS = `${THEME_CSS}
 @media (max-width: 640px) {
   [data-screen="about"] [data-widget] { padding: 12px !important; }
 }
+@media (max-width: 720px) {
+  [data-screen="about"] .about-back { display: none !important; }
+}
 `;
 
 const S = {
   root: { maxWidth: 820, margin: "0 auto", padding: "8px 16px 40px", fontFamily: DISPLAY,
           color: TEXT, background: PAPER },
-  bar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-         flexWrap: "wrap", margin: "8px 0 18px" },
+  bar: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "8px 0 18px" },
   seg: { display: "inline-flex", background: "var(--fill)", borderRadius: 999, padding: 3, gap: 2 },
   segBtn: { border: "none", background: "transparent", borderRadius: 999, padding: "7px 16px",
             fontFamily: DISPLAY, fontSize: 14, color: MUTED, cursor: "pointer" },
   segOn: { background: CARD, color: TEXT, fontWeight: 600,
            boxShadow: "0 1px 2px rgba(0,0,0,.08)" },
-  back: { fontSize: 14, color: ACCENT, textDecoration: "none", fontWeight: 600 },
+  back: { display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px", minHeight: 38,
+          borderRadius: 999, border: `1.5px solid ${ACCENT}`, background: CARD, color: ACCENT,
+          fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" },
+  paper: { margin: "0 0 22px", padding: "13px 16px 14px", borderRadius: 12, background: SOFT,
+           border: `1px solid ${LINE}`, borderLeft: `3px solid ${ACCENT}`, maxWidth: 680,
+           scrollMarginTop: 84 },
+  paperCap: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase",
+              color: ACCENT },
+  paperTitle: { margin: "6px 0 6px", fontSize: 15.5, fontWeight: 700, lineHeight: 1.35, color: TEXT },
+  paperMeta: { margin: "2px 0 0", fontSize: 13, lineHeight: 1.5, color: MUTED },
+  paperNote: { margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.55, color: TEXT },
+  paperIeee: { fontWeight: 700 },
   head: { margin: "4px 0 18px" },
   h1: { fontSize: 30, lineHeight: 1.15, letterSpacing: "-.02em", fontStretch: "110%",
         fontWeight: 700, margin: "0 0 8px" },
