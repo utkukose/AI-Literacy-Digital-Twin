@@ -681,7 +681,8 @@ export default function App() {
                 themePref={themePref} visitor={visitors} />
             )}
             {tab === "board" && (
-              <Board key={lang} lang={lang} onLang={chooseLang} embedded visitor />
+              <Board key={lang} lang={lang} onLang={chooseLang} embedded visitor
+                onSignIn={toDoor} />
             )}
             {tab === "about" && <About key={lang} lang={lang} standalone />}
           </main>

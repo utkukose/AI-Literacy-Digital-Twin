@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { ranking, me, awardList, ApiError } from "./apiClient.js";
 import { ArtImage, AwardImage } from "./badgeArt.jsx";
 import { Avatar } from "./avatarArt.jsx";
@@ -26,6 +26,10 @@ const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 // The server lists this many, and the person's own row when it falls below.
 const LIST_LIMIT = 100;
 
+// A list older than this is fetched again when its page comes back into view,
+// as a phone's tab does after hours in the background.
+const STALE_MS = 60_000;
+
 const AREAS = ["verification", "privacy", "prompt_design", "integrity",
                "manipulation", "op_security", "boundaries"];
 
@@ -34,7 +38,9 @@ const STRINGS = {
     lang: "tr", numberLocale: "tr-TR",
     title: "Sıralama",
     lede: "Sıralamada yalnızca görünmeyi seçenler, kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca bunu ayrıca seçenlerde görünür. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
-    visitorLede: "Burada, platformu kullananlardan üniversite dışından da görünmeyi kabul edenler kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca bunu ayrıca seçenlerde görünür. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
+    visitorLede: "Sıralamada kişiler kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca bunu ayrıca seçenlerde görünür. Puan yalnızca doğru cevaptan değil, ne kadar emin olduğunu doğru tartmaktan da gelir.",
+    visitorNote: "Bu sıralamaya dışarıdan bakıyorsun. Burada yalnızca üniversite dışından da görünmeyi kabul edenler yer alır. Sıralamanın tamamı, üniversite e-posta adresinle sisteme girişten sonra görünür.",
+    visitorSignIn: "Sisteme giriş",
     visitorEmpty: "Bu grupta dışarıdan görünmeyi kabul eden kimse yok.",
     publicSeen: "Sıralama şu anda üniversite dışına da açık ve dışarıdan bakanlar seni de görüyor.",
     publicUnseen: "Sıralama şu anda üniversite dışına da açık. Dışarıdan bakanlar yalnızca buna ayrıca izin verenleri görür, seni görmüyor. İzni profilinden verebilirsin.",
@@ -70,7 +76,9 @@ const STRINGS = {
     lang: "en", numberLocale: "en-GB",
     title: "Ranking",
     lede: "Everyone who chose to appear on the ranking is here, by username. A name appears only for those who chose to show it as well. Points come not only from right answers but also from judging how sure you are.",
-    visitorLede: "Here are the people using the platform who agreed to be seen from outside the university as well, by username. A name appears only for those who chose to show it as well. Points come not only from right answers but also from judging how sure you are.",
+    visitorLede: "People appear on the ranking by username. A name appears only for those who chose to show it as well. Points come not only from right answers but also from judging how sure you are.",
+    visitorNote: "You are looking at this ranking from outside. Only those who agreed to be seen from outside the university as well are here. The whole ranking appears once you sign in with your university e-mail address.",
+    visitorSignIn: "Sign in",
     visitorEmpty: "Nobody in this selection agreed to be seen from outside.",
     publicSeen: "The ranking is open to people outside the university right now, and they can see you on it.",
     publicUnseen: "The ranking is open to people outside the university right now. Visitors see only those who agreed to it separately, so they do not see you. You can agree from your profile.",
@@ -150,8 +158,9 @@ const SAMPLE = (() => {
 const plural = (t, key, n) => (n === 1 && t[`${key}One`]) || t[key];
 
 /* `visitor`: someone who has not signed in, while the ranking is open to
-   visitors. They see only the people who agreed to be seen from outside. */
-export default function Board({ lang: hostLang, onLang, embedded, visitor = false }) {
+   visitors. They see only the people who agreed to be seen from outside, and
+   are told so beside the way in (`onSignIn`). */
+export default function Board({ lang: hostLang, onLang, embedded, visitor = false, onSignIn }) {
   const [ownLang, setOwnLang] = useState(() => openingLang(null));
   const lang = hostLang ?? ownLang;
   if (!hostLang) showLang(ownLang);
@@ -168,6 +177,26 @@ export default function Board({ lang: hostLang, onLang, embedded, visitor = fals
 
   const unitId = dept || faculty || null;
 
+  /* The list is fetched when the screen opens. A tab left open, as phones
+     keep them, would go on showing it as it was then, so a list older than a
+     minute is fetched again when the page comes back into view. */
+  const [round, setRound] = useState(0);
+  const loadedAt = useRef(0);
+  useEffect(() => {
+    const back = (e) => {
+      // A page shown for the first time has its list on the way already.
+      if (e.type === "pageshow" && !e.persisted) return;
+      if (document.visibilityState !== "visible" || !loadedAt.current) return;
+      if (Date.now() - loadedAt.current > STALE_MS) setRound((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", back);
+    };
+  }, []);
+
   /* The names and pictures of the marks and medals on the rows. Without them
      a row shows the platform's own marks only. */
   const [book, setBook] = useState(null);
@@ -183,7 +212,11 @@ export default function Board({ lang: hostLang, onLang, embedded, visitor = fals
     let off = false;
     setFailed(false);
     ranking.list(role, unitId, visitor)
-      .then((d) => { if (!off) { setData(d); setOffline(false); } })
+      .then((d) => {
+        if (off) return;
+        loadedAt.current = Date.now();
+        setData(d); setOffline(false);
+      })
       .catch((e) => {
         if (off) return;
         if (e instanceof ApiError && e.status === 0) { setOffline(true); setData(SAMPLE); }
@@ -194,7 +227,7 @@ export default function Board({ lang: hostLang, onLang, embedded, visitor = fals
         }
       });
     return () => { off = true; };
-  }, [role, unitId, visitor]);
+  }, [role, unitId, visitor, round]);
 
   const units = useMemo(() => {
     const byName = (a, b) => a.name.localeCompare(b.name, "tr");
@@ -209,6 +242,7 @@ export default function Board({ lang: hostLang, onLang, embedded, visitor = fals
     try {
       await me.setBoard(!data.me.opted_in);
       setData(await ranking.list(role, unitId));
+      loadedAt.current = Date.now();
     } catch { /* the state on screen stays as it was */ }
     finally { setBusy(false); }
   };
@@ -238,6 +272,19 @@ export default function Board({ lang: hostLang, onLang, embedded, visitor = fals
         {data?.me && (
           <Standing t={t} you={data.me} busy={busy || offline} onToggle={toggle}
             publicOpen={data.public_open === true} />
+        )}
+        {/* Signed in, the list holds everyone on the ranking; from outside,
+            only those who agreed to that too. Said here, so that the two
+            lists are not taken for one. */}
+        {visitor && (
+          <section style={S.standing} data-note="visitor-board">
+            <p style={S.standingText}>{t.visitorNote}</p>
+            {onSignIn && (
+              <button onClick={onSignIn} style={S.button} data-action="board-sign-in">
+                {t.visitorSignIn}
+              </button>
+            )}
+          </section>
         )}
 
         <div style={S.filters}>

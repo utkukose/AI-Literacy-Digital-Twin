@@ -20,8 +20,8 @@ authors:
   - family-names: "Şenol"
     given-names: "Enes"
     affiliation: "Süleyman Demirel University, Isparta, Türkiye"
-version: "1.2.14"
-date-released: "2026-12-04"
+version: "1.2.15"
+date-released: "2026-12-05"
 license-url: "https://github.com/utkukose/AI-Literacy-Digital-Twin/blob/main/LICENSE"
 url: "https://github.com/utkukose/AI-Literacy-Digital-Twin"
 repository-code: "https://github.com/utkukose/AI-Literacy-Digital-Twin"
@@ -53,4 +53,4 @@ references:
       country: "TR"
     year: 2026
     month: 12
-    notes: "To appear in IEEE Xplore."
+    notes: "Presented at ISAS 2026, Ankara, Türkiye, December 2026."

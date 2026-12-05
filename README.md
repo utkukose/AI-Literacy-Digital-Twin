@@ -188,7 +188,7 @@ The server is a FastAPI application in Python 3.12 that uses psycopg 3 to talk t
 
 ## Evaluation before deployment
 
-Before the platform was opened to real users, its rules were evaluated in a simulation environment that runs the platform's own scoring, estimation and selection code with synthetic users on a synthetic campus modeled on the university. The same synthetic users were also run through the real server, and the two gave identical results step by step. Several of the rules described above came out of this evaluation: the schedule of the difficulty rate, the error variance behind the halo, the alternating review, the reading of confidence that allows for the 50% floor, the step-level hint experiment and the estimation of units from all of their answers. The case bank was reviewed before deployment as well. The Turkish of every case was revised for clarity, and the rules that grade rewritten texts were tested against answers written in natural Turkish and corrected wherever they marked a correct answer down. The evaluation is reported in the paper *Personal and Campus Digital Twins for AI Literacy: Role and Discipline-Based Preliminary Evaluation in a Synthetic Campus*, at the 10th International Symposium on Innovative Approaches in Smart Technologies (ISAS 2026), Ankara, Türkiye, December 2026. The paper is to appear in IEEE Xplore (see [Citation](#citation)). The simulation environment is not part of this repository.
+Before the platform was opened to real users, its rules were evaluated in a simulation environment that runs the platform's own scoring, estimation and selection code with synthetic users on a synthetic campus modeled on the university. The same synthetic users were also run through the real server, and the two gave identical results step by step. Several of the rules described above came out of this evaluation: the schedule of the difficulty rate, the error variance behind the halo, the alternating review, the reading of confidence that allows for the 50% floor, the step-level hint experiment and the estimation of units from all of their answers. The case bank was reviewed before deployment as well. The Turkish of every case was revised for clarity, and the rules that grade rewritten texts were tested against answers written in natural Turkish and corrected wherever they marked a correct answer down. The evaluation is reported in the paper *Personal and Campus Digital Twins for AI Literacy: Role and Discipline-Based Preliminary Evaluation in a Synthetic Campus*, presented at the 10th International Symposium on Innovative Approaches in Smart Technologies (ISAS 2026), Ankara, Türkiye, December 2026 (see [Citation](#citation)). The simulation environment is not part of this repository.
 
 ## About this repository
 
@@ -206,7 +206,7 @@ Copyright © 2026 Utku Köse and Enes Şenol. All rights reserved.
 
 ## Citation
 
-If you refer to the platform, please cite it as follows. A machine-readable citation is in `CITATION.cff`. The paper that reports the platform's evaluation follows, and this section will be updated when it appears in IEEE Xplore.
+If you refer to the platform, please cite it as follows. A machine-readable citation is in `CITATION.cff`. The paper that reports the platform's evaluation, presented at ISAS 2026, follows.
 
 ```bibtex
 @software{kose_senol_2026_ai_literacy_digital_twin,
@@ -214,7 +214,7 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   title     = {{AI Literacy Digital Twin: A Case-Based AI Literacy Platform with Personal and Campus Digital Twins}},
   year      = {2026},
   month     = dec,
-  version   = {1.2.14},
+  version   = {1.2.15},
   publisher = {GitHub},
   url       = {https://github.com/utkukose/AI-Literacy-Digital-Twin}
 }
@@ -228,7 +228,7 @@ If you refer to the platform, please cite it as follows. A machine-readable cita
   address   = {Ankara, T{\"u}rkiye},
   year      = {2026},
   month     = dec,
-  note      = {To appear in IEEE Xplore}
+  note      = {Presented at ISAS 2026}
 }
 ```
 
@@ -419,7 +419,7 @@ Sunucu, PostgreSQL 16 ile psycopg 3 üzerinden çalışan, Python 3.12 ile yazı
 
 ## Kullanıma açılmadan önce yapılan değerlendirme
 
-Platformun kuralları, gerçek kullanıcılara açılmadan önce, platformun kendi puanlama, kestirim ve seçim kodunu sentetik kullanıcılarla ve üniversite örnek alınarak kurulmuş sentetik bir kampüsle çalıştıran bir simülasyon ortamında değerlendirilmiştir. Aynı sentetik kullanıcılar gerçek sunucu üzerinden de çalıştırılmış ve iki ortam adım adım aynı sonucu vermiştir. Yukarıda anlatılan kuralların bir bölümü bu değerlendirmenin sonucunda belirlenmiştir: Zorluk katsayısının düzeni, hâlenin dayandığı hata varyansı, sırayla öne alınan tekrar, güven beyanlarının %50 tabanını hesaba katan okunuşu, adım düzeyindeki ipucu deneyi ve birimlerin bütün cevaplarından kestirilmesi. Vaka bankası da kullanıma açılmadan önce gözden geçirilmiştir. Her vakanın Türkçesi anlaşılırlık açısından yeniden düzenlenmiş, yeniden yazılan metinleri puanlayan kurallar da doğal Türkçeyle yazılmış cevaplarla sınanarak doğru bir cevaba eksik puan verdikleri her yerde düzeltilmiştir. Değerlendirme, *Personal and Campus Digital Twins for AI Literacy: Role and Discipline-Based Preliminary Evaluation in a Synthetic Campus* başlıklı ISAS 2026 bildirisinde anlatılmaktadır (10th International Symposium on Innovative Approaches in Smart Technologies, Ankara, Türkiye, Aralık 2026). Bildiri IEEE Xplore'da yayımlanacaktır. Simülasyon ortamı bu depoda yer almaz.
+Platformun kuralları, gerçek kullanıcılara açılmadan önce, platformun kendi puanlama, kestirim ve seçim kodunu sentetik kullanıcılarla ve üniversite örnek alınarak kurulmuş sentetik bir kampüsle çalıştıran bir simülasyon ortamında değerlendirilmiştir. Aynı sentetik kullanıcılar gerçek sunucu üzerinden de çalıştırılmış ve iki ortam adım adım aynı sonucu vermiştir. Yukarıda anlatılan kuralların bir bölümü bu değerlendirmenin sonucunda belirlenmiştir: Zorluk katsayısının düzeni, hâlenin dayandığı hata varyansı, sırayla öne alınan tekrar, güven beyanlarının %50 tabanını hesaba katan okunuşu, adım düzeyindeki ipucu deneyi ve birimlerin bütün cevaplarından kestirilmesi. Vaka bankası da kullanıma açılmadan önce gözden geçirilmiştir. Her vakanın Türkçesi anlaşılırlık açısından yeniden düzenlenmiş, yeniden yazılan metinleri puanlayan kurallar da doğal Türkçeyle yazılmış cevaplarla sınanarak doğru bir cevaba eksik puan verdikleri her yerde düzeltilmiştir. Değerlendirme, ISAS 2026'da sunulan *Personal and Campus Digital Twins for AI Literacy: Role and Discipline-Based Preliminary Evaluation in a Synthetic Campus* başlıklı bildiride anlatılmaktadır (10th International Symposium on Innovative Approaches in Smart Technologies, Ankara, Türkiye, Aralık 2026). Simülasyon ortamı bu depoda yer almaz.
 
 ## Bu depo hakkında
 
@@ -437,7 +437,7 @@ Telif Hakkı © 2026 Utku Köse ve Enes Şenol. Tüm hakları saklıdır.
 
 ## Atıf
 
-Platformdan söz ederken aşağıdaki biçimde atıf yapılmasını rica ederiz. Makine tarafından okunabilir atıf bilgisi `CITATION.cff` dosyasındadır. Platformun değerlendirmesini anlatan ISAS 2026 bildirisi IEEE Xplore'da yayımlandığında bu bölüm güncellenecektir. Platformun ve bildirinin BibTeX kayıtları için İngilizce bölümdeki [Citation](#citation) başlığına bakılabilir.
+Platformdan söz ederken aşağıdaki biçimde atıf yapılmasını rica ederiz. Makine tarafından okunabilir atıf bilgisi `CITATION.cff` dosyasındadır. Platformun değerlendirmesini anlatan bildiri ISAS 2026'da sunulmuştur. Platformun ve bildirinin BibTeX kayıtları için İngilizce bölümdeki [Citation](#citation) başlığına bakılabilir.
 
 ## Kaynakça
 

@@ -73,13 +73,14 @@ const T = {
     landingSub: "Kampüs İkizi Platformu",
     landingLede: "Bu platformda gündelik hayatta ve çalışma hayatında yapay zekâ ile ilgili karşılaşabileceğin vakaları çözebilirsin. Verdiğin her cevap sayesinde dijital ikizin seni biraz daha iyi tanır ve yedi alandan hangisinde güçlü olduğunu, hangisinde zorlandığını gösterir. Süreç senin ve bütün kampüsün yapay zekâ farkındalığını geliştirme odaklıdır.",
     signInHead: "Sisteme giriş",
+    toSignIn: "Sisteme giriş",
     newsHead: "Duyurular",
     newsMore: "Devamını oku", newsLess: "Kısalt",
     newsLink: "Bağlantıyı aç",
     newsWhere: "Yer", newsWhen: "Zaman",
     aboutLink: "Platform nasıl çalışıyor?", guideLink: "Nasıl kullanılır?",
-    // {ieee} is set in bold.
-    paperLine: "Platformu tanıtan ISAS 2026 bildirisi {ieee}'da yayımlanacaktır.", paperLink: "Bildiri hakkında",
+    // {event} is set in bold.
+    paperLine: "Platformu tanıtan bildiri {event}'da sunulmuştur.", paperLink: "Bildiri hakkında",
     guideFirst: "Platformu ilk kez mi kullanıyorsun?", guideFirstLink: "Kullanım rehberine göz at",
     guideOpen: "Kullanım rehberini aç",
     campusButton: "Kampüsü gör",
@@ -427,13 +428,14 @@ const T = {
     landingSub: "Campus Twin Platform",
     landingLede: "Here you solve cases about AI that you may come across in everyday life and at work. With every answer your digital twin gets to know you a little better and shows which of the seven areas you are strong in and which you find hard. The aim is to raise your own AI awareness and that of the whole campus.",
     signInHead: "Sign in",
+    toSignIn: "Sign in",
     newsHead: "Announcements",
     newsMore: "Read more", newsLess: "Show less",
     newsLink: "Open the link",
     newsWhere: "Where", newsWhen: "When",
     aboutLink: "How does the platform work?", guideLink: "How do I use it?",
-    // {ieee} is set in bold.
-    paperLine: "The ISAS 2026 paper introducing the platform is to appear in {ieee}.", paperLink: "About the paper",
+    // {event} is set in bold.
+    paperLine: "The paper introducing the platform was presented at {event}.", paperLink: "About the paper",
     guideFirst: "New to the platform?", guideFirstLink: "Have a look at the user guide",
     guideOpen: "Open the user guide",
     campusButton: "See the campus",
@@ -1676,15 +1678,6 @@ function NewsItem({ t, lang, item, read = false, onNews }) {
         </div>
       )}
     </article>
-  );
-}
-
-function News({ t, lang, list, style }) {
-  return (
-    <section style={{ ...S.news, ...style }} data-panel="news" aria-label={t.newsHead}>
-      <div style={S.newsHead}><Icon name="publish" size={15} /> {t.newsHead}</div>
-      {list.map((item) => <NewsItem key={item.id} t={t} lang={lang} item={item} />)}
-    </section>
   );
 }
 
@@ -3105,6 +3098,16 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
     return () => cancelAnimationFrame(id);
   }, [landed]);
 
+  /* The button at the top of a narrow page: the form comes into view, and its
+     field is ready to be typed in. */
+  const toCard = () => {
+    const box = document.querySelector('[data-panel="sign-in"]');
+    if (!box) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    box.querySelector("input")?.focus({ preventScroll: true });
+  };
+
   const send = async () => {
     const problem = addressProblem(email.trim().toLowerCase(), t);
     if (problem) { setError(problem); return; }
@@ -3248,8 +3251,13 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
           <div className="landing-intro">
             <h1 style={S.landingTitle}>{t.joinTitle}</h1>
             <p style={S.landingSub}>{t.landingSub}</p>
+            {/* On a narrow screen the form stands below all of this. */}
+            <button type="button" onClick={toCard} className="landing-jump" style={S.jump}
+              data-action="to-sign-in">
+              {t.toSignIn}<span aria-hidden="true" style={S.jumpArrow}>↓</span>
+            </button>
+            <DoorNews t={t} lang={lang} list={notices} />
             <p style={S.landingLede}>{t.landingLede}</p>
-            <Training t={t} />
             <p style={S.aboutLine}>
               <a href="#hakkinda" style={S.aboutLink} data-action="about">{t.aboutLink}</a>
               <a href="#hakkinda/rehber" style={S.aboutLink} data-action="guide">{t.guideLink}</a>
@@ -3269,7 +3277,6 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
                 <span style={S.demoHint}>{t.demoHint}</span>
               </p>
             )}
-            {notices.length > 0 && <News t={t} lang={lang} list={notices} />}
           </div>
           {card}
         </div>
@@ -3277,6 +3284,69 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
 
       {!embedded && <Colophon lang={lang} />}
     </div>
+  );
+}
+
+/* What the sign-in page announces, in one box under the platform's name: the
+   university's training first, then the centre's announcements. Each shows
+   its title, and its details open under it. */
+function DoorNews({ t, lang, list }) {
+  return (
+    <section style={S.doorNews} data-panel="news" aria-label={t.newsHead}>
+      <div style={S.newsHead}><Icon name="publish" size={15} /> {t.newsHead}</div>
+      <DoorNote id="door-training" action="training-open" panel="training"
+        head={<><span aria-hidden="true" style={S.campusIcon}>🎓</span>{t.trainingHead}</>}>
+        <p style={S.doorNoteText}>{t.trainingText}</p>
+        <a href={TRAINING_URL} target="_blank" rel="noopener noreferrer" style={S.trainingLink}
+          data-action="training">{t.trainingLink}<span aria-hidden="true"> ↗</span></a>
+      </DoorNote>
+      {list.map((item) => {
+        const words = newsIn(item, lang);
+        const link = typeof item.link === "string" && /^https:\/\//i.test(item.link) ? item.link : null;
+        return (
+          <DoorNote key={item.id} id={`door-news-${item.id}`} action="news-open"
+            announcement={item.id}
+            head={<span data-user-content lang={words.lang}>{words.title}</span>}>
+            <div style={S.newsDate}>{dateText(item.starts_at, lang)}</div>
+            {(item.place_name || item.event_at) && (
+              <div style={S.newsEvent} data-news-event>
+                {item.place_name && (
+                  <span><b>{t.newsWhere}:</b> {item.place_name[lang] ?? item.place_name.tr}</span>
+                )}
+                {item.event_at && <span><b>{t.newsWhen}:</b> {momentText(item.event_at, lang)}</span>}
+              </div>
+            )}
+            <p style={S.newsBody} data-user-content lang={words.lang}>{words.body}</p>
+            {link && (
+              <a href={link} target="_blank" rel="noopener noreferrer" style={S.newsLink}>
+                {t.newsLink}
+              </a>
+            )}
+          </DoorNote>
+        );
+      })}
+    </section>
+  );
+}
+
+/* One notice of the sign-in page: a title that opens its details in place. */
+function DoorNote({ id, action, panel, announcement, head, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <article style={S.doorNote} data-panel={panel} data-announcement={announcement}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        aria-controls={id} data-action={action} style={S.doorNoteHead}>
+        <span style={S.doorNoteTitle}>{head}</span>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+          className="tw-chevron" data-open={open ? "1" : "0"} style={S.doorNoteChevron}>
+          <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div className="tw-fold" id={id} data-open={open ? "1" : "0"}>
+        <div className="tw-fold-in"><div style={S.doorNoteBody}>{children}</div></div>
+      </div>
+    </article>
   );
 }
 
@@ -3294,15 +3364,15 @@ function Training({ t }) {
   );
 }
 
-/* The paper on the platform, in a line: where it appears, and a link to it on
-   the About page. */
+/* The paper on the platform, in a line: where it was presented, and a link to
+   it on the About page. */
 function PaperLine({ t }) {
-  const [before, after] = t.paperLine.split("{ieee}");
+  const [before, after] = t.paperLine.split("{event}");
   return (
     <p style={S.paperLine} data-panel="paper-line">
       <span aria-hidden="true" style={S.paperIcon}>📄</span>
       <span>
-        {before}<b style={S.paperIeee}>IEEE Xplore</b>{after}{" "}
+        {before}<b style={S.paperEvent}>ISAS 2026</b>{after}{" "}
         <a href={PAPER_HASH} style={S.paperLink} data-action="paper">{t.paperLink}</a>
       </span>
     </p>
@@ -6427,6 +6497,9 @@ const CSS = `${THEME_CSS}
              align-items: start; }
   .landing > .landing-card { position: sticky; top: 16px; }
 }
+.landing-jump { display: none !important; }
+@media (max-width: 899px) { .landing-jump { display: flex !important; } }
+.landing-card { scroll-margin-top: 12px; }
 .tw-first { display: grid; gap: 14px; padding-top: 14px; }
 .tw-first > [data-panel="cases"] { margin-top: 8px; }
 .phone-only { display: none !important; }
@@ -6902,7 +6975,7 @@ const S = {
   paperLine: { display: "flex", alignItems: "baseline", gap: 7, margin: "12px 0 0",
                fontSize: 13.5, lineHeight: 1.5, color: MUTED },
   paperIcon: { fontFamily: EMOJI_FONT, fontSize: 13, flexShrink: 0 },
-  paperIeee: { color: TEXT, fontWeight: 700 },
+  paperEvent: { color: TEXT, fontWeight: 700 },
   paperLink: { color: ACCENT, fontWeight: 600, textDecoration: "underline",
                textUnderlineOffset: 3, whiteSpace: "nowrap" },
   aboutLink: { color: ACCENT, fontWeight: 600, textDecoration: "underline",
@@ -6930,6 +7003,23 @@ const S = {
                 fontSize: 15, lineHeight: 1 },
   landingLede: { margin: "14px 0 0", fontSize: 15.5, lineHeight: 1.62, color: TEXT,
                  maxWidth: "54ch" },
+  jump: { alignItems: "center", justifyContent: "center", gap: 8, width: "100%", minHeight: 46,
+          marginTop: 16, padding: "0 18px", borderRadius: 11, border: "none", background: ACCENT,
+          color: "var(--on-accent)", fontFamily: DISPLAY, fontSize: 15.5, fontWeight: 700,
+          cursor: "pointer" },
+  jumpArrow: { fontSize: 17, lineHeight: 1 },
+  doorNews: { background: CARD, border: `1px solid ${LINE}`, borderRadius: 16,
+              padding: "12px 16px 2px", marginTop: 18, maxWidth: "62ch" },
+  doorNote: { borderTop: `1px solid ${LINE}`, marginTop: 8 },
+  doorNoteHead: { display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 46,
+                  padding: "8px 0", background: "none", border: "none", color: TEXT,
+                  fontFamily: DISPLAY, textAlign: "left", cursor: "pointer" },
+  doorNoteTitle: { flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 8,
+                   fontSize: 15.5, fontWeight: 700, letterSpacing: "-.012em", lineHeight: 1.3,
+                   overflowWrap: "anywhere" },
+  doorNoteChevron: { flexShrink: 0 },
+  doorNoteBody: { padding: "0 0 14px" },
+  doorNoteText: { margin: "0 0 10px", fontSize: 14.5, lineHeight: 1.58, color: TEXT },
   signInHead: { margin: "0 0 6px", fontSize: 19, fontWeight: 700, letterSpacing: "-.015em",
                 fontStretch: "106%" },
 

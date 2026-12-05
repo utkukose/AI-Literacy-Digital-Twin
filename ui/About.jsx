@@ -101,6 +101,7 @@ const T = {
     useOpen: "Görseli büyük aç",
     use: [
       ["giris", "Sisteme giriş", [
+        "Giriş sayfasının üstündeki duyurularda önce yalnızca başlıklar görünür, bir başlığa basınca ayrıntıları açılır. Üniversitenin yapay zekâ okuryazarlığı eğitimi de bu başlıklar arasındadır. Telefonda giriş alanı sayfanın altında kalır, sayfanın başındaki “Sisteme giriş” düğmesi seni oraya götürür.",
         "Üniversite e-posta adresini yaz ve “Kod gönder” düğmesine bas. E-postana gelen altı haneli kodu yazıp “Doğrula” düğmesine ya da Enter tuşuna bas. Parola gerekmez.",
         "Kod sayfasında kodun hangi talebe ait olduğunu gösteren talep numarası yazar, aynı numara e-postanın konusunda da bulunur. Yalnızca en son talebin kodu geçerlidir. İlk e-posta birkaç dakika gecikebilir, kod kullanılmazsa aynı kod bir kez daha gönderilir.",
         "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır. Sonraki girişlerde bilgilerin gösterilir. Değiştirmek istediğin bir şey yoksa üstteki “Kaydetmeden devam et” düğmesiyle doğrudan geçebilirsin."]],
@@ -137,8 +138,8 @@ const T = {
     ],
     paperCap: "Bilimsel bildiri",
     paperNote: "Bildiride platformun kişisel ve kampüs dijital ikizleri tanıtılmakta, sentetik bir kampüste rol ve disipline göre yapılan ön değerlendirmenin sonuçları sunulmaktadır.",
-    // {ieee} is set in bold.
-    paperIeee: "Bildiri {ieee}'da yayımlanacaktır.",
+    // {event} is set in bold.
+    paperEvent: "Bildiri {event}'da sunulmuştur.",
     title: "Platform nasıl çalışıyor?",
     lede: "Bu sayfada platformun nasıl kullanıldığı, cevaplardan yetkinliğin nasıl ölçüldüğü ve bu ölçmenin hangi bilimsel yaklaşımlara dayandığı anlatılmaktadır. Her bölümün başında konu kısaca tanıtılır. Formüller ve açıklamaları, bölümün altındaki “Formüller ve açıklamalar” başlığına tıklandığında açılır. Metinde köşeli parantez içinde verilen numaralar, sayfanın sonundaki kaynakçada yer alan kaynakları gösterir. Bir numaraya tıklandığında o kaynağa gidilir.",
     contents: "Bu sayfada",
@@ -417,6 +418,7 @@ const T = {
     useOpen: "Open the picture full size",
     use: [
       ["giris", "Signing in", [
+        "The announcements at the top of the sign-in page show only their titles at first, and pressing a title opens its details. The university's AI literacy training is among them. On a phone the sign-in form stands at the bottom of the page, and “Sign in” at the top of the page takes you there.",
         "Type your university e-mail address and press “Send code”. Type the six-digit code sent to your e-mail and press “Verify” or the Enter key. No password is needed.",
         "The code page shows the request number of your code, and the e-mail's subject carries the same number. Only the code of the latest request works. The first e-mail can take a few minutes, and an unused code is sent once more.",
         "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens. On later sign-ins your details are shown. If nothing needs changing, “Continue without saving” at the top takes you straight in."]],
@@ -453,8 +455,8 @@ const T = {
     ],
     paperCap: "Paper",
     paperNote: "The paper introduces the platform's personal and campus digital twins and presents the results of a preliminary evaluation by role and discipline in a synthetic campus.",
-    // {ieee} is set in bold.
-    paperIeee: "It is to appear in {ieee}.",
+    // {event} is set in bold.
+    paperEvent: "It was presented at {event}.",
     title: "How the platform works",
     lede: "This page explains how the platform is used, how answers are measured and the scientific approaches the measurement rests on. Each section opens with a short account of its subject. The formulas and their explanations appear when the “Formulas and notes” heading under a section is opened. The numbers in square brackets refer to the reference list at the end of the page, and clicking a number brings that reference into view.",
     contents: "On this page",
@@ -1007,7 +1009,7 @@ function Section({ id, title, children }) {
 
 /* The paper on the platform, under the page's opening words. */
 function Paper({ t, lang }) {
-  const [before, after] = t.paperIeee.split("{ieee}");
+  const [before, after] = t.paperEvent.split("{event}");
   return (
     <aside id="bildiri" style={S.paper} data-part="paper" aria-label={t.paperCap}>
       <div style={S.paperCap}>{t.paperCap} · ISAS 2026</div>
@@ -1017,7 +1019,7 @@ function Paper({ t, lang }) {
         <span lang="en">{PLATFORM_PAPER.venue}</span>, {PLATFORM_PAPER.place[lang] ?? PLATFORM_PAPER.place.tr}
       </p>
       <p style={S.paperNote}>
-        {t.paperNote} {before}<b style={S.paperIeee}>IEEE Xplore</b>{after}
+        {t.paperNote} {before}<b style={S.paperEvent}>ISAS 2026</b>{after}
       </p>
     </aside>
   );
@@ -1426,7 +1428,7 @@ const S = {
   paperTitle: { margin: "6px 0 6px", fontSize: 15.5, fontWeight: 700, lineHeight: 1.35, color: TEXT },
   paperMeta: { margin: "2px 0 0", fontSize: 13, lineHeight: 1.5, color: MUTED },
   paperNote: { margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.55, color: TEXT },
-  paperIeee: { fontWeight: 700 },
+  paperEvent: { fontWeight: 700 },
   head: { margin: "4px 0 18px" },
   h1: { fontSize: 30, lineHeight: 1.15, letterSpacing: "-.02em", fontStretch: "110%",
         fontWeight: 700, margin: "0 0 8px" },
