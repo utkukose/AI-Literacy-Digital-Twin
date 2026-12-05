@@ -145,10 +145,8 @@ function Colophon({ lang, compact }) {
 /* `needs` is which permission the screen wants; `hash` is the address that
    reaches it.
  *
- * The management screen is unlisted in the bar and reached by typing #yonetim,
- * which keeps it out of the way of people who do not need it.
- *
- * This is presentation only: every /admin endpoint checks the caller
+ * The management tab is in the bar only for those the server lets into the
+ * panel. That is presentation only: every /admin endpoint checks the caller
  * server-side and answers 403 regardless of what the interface shows. */
 const NAV = [
   // The person's own twin opens first; the cases are one tab along.
@@ -163,13 +161,14 @@ const NAV = [
   // Shown while a contest is open to the person, about to open or just over.
   { key: "contest", icon: "🏆", tr: "Yarışma", en: "Contest", needs: "contests",
     hash: "yarisma" },
+  // A phone's bar shows the short name.
   { key: "write", icon: "✍️", tr: "Vaka Yazımı", en: "Write", needs: "author",
-    hash: "vaka-yaz" },
+    hash: "vaka-yaz", short: { tr: "Yazım", en: "Write" } },
   // Open before signing in as well, from the sign-in page.
   { key: "about", icon: "🔬", tr: "Hakkında", en: "About", needs: null,
     hash: "hakkinda" },
   { key: "admin", icon: "🎛️", tr: "Yönetim", en: "Admin", needs: "admin",
-    hash: "yonetim", unlisted: true },
+    hash: "yonetim" },
   // Reached from the avatar at the right of the bar.
   { key: "profile", icon: "👤", tr: "Profilim", en: "Profile", needs: null,
     hash: "profil", unlisted: true },
@@ -185,6 +184,9 @@ function screenForHash() {
 }
 
 const FIRST = NAV[0].key;
+
+/* The tabs a crowded bar lets go of (see CSS). */
+const GIVE_WAY = { about: "nav-tab nav-about", profile: "nav-tab nav-profile" };
 
 const T = {
   tr: { signOut: "Çıkış yap", loading: "Yükleniyor…",
@@ -708,8 +710,9 @@ export default function App() {
   const current = allowed.some((n) => n.key === tab) ? tab : FIRST;
   /* An unlisted screen appears in the bar while it is open, so a person who
      typed its address can see where they are and find their way back. */
-  const visible = allowed.filter((n) => !n.unlisted || n.key === current
-    || (demo && n.key === "admin"));
+  const visible = allowed.filter((n) => !n.unlisted || n.key === current);
+  /* Seven tabs or more are a crowded bar, which lets some go (see CSS). */
+  const crowded = visible.length >= 7;
 
   return (
     <div style={S.root}>
@@ -731,14 +734,21 @@ export default function App() {
           width on a phone. */}
       <Brand lang={lang} />
 
-      <nav style={S.bar}>
+      <nav style={S.bar} data-crowded={crowded ? "1" : undefined}>
         <div style={S.barInner} className="bar-inner">
           <div style={S.tabs} className="nav-tabs">
             {visible.map((n) => (
-              <button key={n.key} onClick={() => go(n.key)} className="nav-tab"
+              <button key={n.key} onClick={() => go(n.key)} data-tab={n.key}
+                className={GIVE_WAY[n.key] ?? "nav-tab"}
+                aria-label={n.short ? n[lang] : undefined}
                 style={{ ...S.tab, ...(current === n.key ? S.tabOn : null) }}>
                 <span style={S.tabIcon}>{n.icon}</span>
-                <span style={S.tabLabel} className="nav-label">{n[lang]}</span>
+                <span style={S.tabLabel} className="nav-label">
+                  {n.short ? (
+                    <><span className="nav-long">{n[lang]}</span>
+                      <span className="nav-short">{n.short[lang]}</span></>
+                  ) : n[lang]}
+                </span>
               </button>
             ))}
           </div>
@@ -1056,6 +1066,7 @@ button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
    tab of its own, with the way back to the sign-in form and the switches in a
    row under the bar. */
 .nav-signin-tab, .visitor-tools { display: none !important; }
+.nav-short { display: none; }
 /* On a phone the bar carries a single short line, the tabs share the width
    with the label under the icon, and the language and signing out move to the
    profile screen, so every tab fits beside the avatar. */
@@ -1073,6 +1084,31 @@ button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
   .nav-lang, .nav-signout, .nav-theme, .nav-signin, .nav-help { display: none !important; }
   .nav-signin-tab { display: flex !important; }
   .visitor-tools { display: flex !important; }
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
+}
+/* Between a phone and a laptop each icon stands over its name, so that the
+   tabs fit beside the switches; a crowded bar needs this up to a laptop's
+   full width. */
+@media (min-width: 721px) and (max-width: 1040px) {
+  .nav-tab { flex-direction: column; gap: 3px !important; padding: 7px 9px 6px !important;
+             min-height: 54px !important; }
+  .nav-label { font-size: 12px; white-space: nowrap; }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  nav[data-crowded] .nav-tab { flex-direction: column; gap: 3px !important;
+                               padding: 7px 9px 6px !important; min-height: 54px !important; }
+  nav[data-crowded] .nav-label { font-size: 12px; white-space: nowrap; }
+}
+/* A crowded bar lets the profile's tab go, as the avatar beside it is the
+   profile's own button. Up to a laptop's width a long name gives way to its
+   short one and the About tab goes too, even while open: the question mark,
+   or on a phone the profile screen, leads there. */
+nav[data-crowded] .nav-profile { display: none !important; }
+@media (max-width: 1180px) {
+  nav[data-crowded] .nav-long { display: none; }
+  nav[data-crowded] .nav-short { display: inline; }
+  nav[data-crowded] .nav-about { display: none !important; }
 }
 `;
 
