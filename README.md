@@ -10,6 +10,7 @@ Developed for the Artificial Intelligence Application and Research Center (AIARC
 [![Developed for SDÜ AIARC / YAZEM](https://img.shields.io/badge/Developed%20for-SD%C3%9C%20AIARC%20%2F%20YAZEM-B5121B)](#acknowledgments)
 [![License: source-available, view only](https://img.shields.io/badge/License-Source--available%2C%20view%20only-555555)](LICENSE)
 [![Interface: Turkish and English](https://img.shields.io/badge/Interface-Turkish%20%C2%B7%20English-1F5F8B)](#overview)
+[![Paper: ISAS 2026](https://img.shields.io/badge/Paper-ISAS%202026-5C4B8A)](#paper)
 <br>
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
@@ -55,6 +56,14 @@ AI Literacy Digital Twin is a web platform that measures and develops the AI lit
 Users solve cases drawn from everyday and working life on campus, such as checking a reference list written by a chat model, deciding what may be shared with an AI tool or recognizing a cloned voice. Every answer updates the user's digital twin, a model that estimates the user's competence in seven areas of AI literacy together with the uncertainty of each estimate. Before each step, the twin predicts the chance of a correct answer and seals this prediction with a cryptographic hash, so that anyone can verify afterwards that the prediction was made before the answer. The twin then chooses the next case from what it has learned. The users' twins together form a campus twin, which shows on a live campus map where the campus stands in each area without exposing any individual.
 
 No generative AI runs inside the platform. Every outcome, score and recommendation is computed by explicit rules and formulas that can be traced step by step. This keeps every result explainable, which also matters for the right to object to decisions based solely on automated processing under Article 11 of the Turkish Personal Data Protection Law (KVKK).
+
+## Paper
+
+The paper below introduces the platform's personal and campus digital twins and presents the results of a preliminary evaluation by role and discipline in a synthetic campus. It was presented at ISAS 2026.
+
+> Utku Kose and Enes Senol. *Personal and Campus Digital Twins for AI Literacy: Role and Discipline-Based Preliminary Evaluation in a Synthetic Campus.* 10th International Symposium on Innovative Approaches in Smart Technologies (ISAS 2026), Ankara, Türkiye, December 2026.
+
+Its BibTeX entry is under [Citation](#citation), and the evaluation is summarized under [Evaluation before deployment](#evaluation-before-deployment).
 
 ## Screenshots
 
@@ -286,6 +295,14 @@ AI Literacy Digital Twin, bir üniversite kampüsünün yapay zekâ okuryazarlı
 Kullanıcılar, kampüsteki gündelik hayattan ve çalışma hayatından alınmış vakaları çözer. Bu vakalarda örneğin bir sohbet modelinin yazdığı kaynakçanın denetlenmesi, bir yapay zekâ aracıyla neyin paylaşılabileceğine karar verilmesi ya da taklit edilmiş bir sesin fark edilmesi gerekir. Her cevap kullanıcının dijital ikizini günceller. Dijital ikiz, kullanıcının yapay zekâ okuryazarlığının yedi alanındaki yetkinliğini tahmin eden ve bu tahminlerin ne kadar belirsiz olduğunu izleyen bir modeldir. İkiz her adımdan önce kullanıcının o adımı doğru çözme olasılığını tahmin eder ve bu tahmini kriptografik bir özetle mühürler. Böylece tahminin cevaptan önce yapıldığını herkes sonradan doğrulayabilir. Ardından ikiz, öğrendiklerine göre sıradaki vakayı seçer. Kullanıcıların ikizleri bir araya gelerek kampüs ikizini oluşturur. Kampüs ikizi, kampüsün her alandaki durumunu canlı bir kampüs haritasında, hiç kimseyi tek başına görünür kılmadan göstermektedir.
 
 Platformun içinde üretken yapay zekâ çalışmamaktadır. Bütün sonuçlar, puanlar ve öneriler adım adım izlenebilen açık kurallar ve formüllerle hesaplanır, bu sayede her sonuç açıklanabilir. Bu özellik, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 11. maddesinde tanınan, verilerin yalnızca otomatik sistemlerle analiz edilmesi sonucunda kişinin aleyhine ortaya çıkan bir sonuca itiraz etme hakkı bakımından da önem taşımaktadır.
+
+## Bildiri
+
+Aşağıdaki bildiride platformun kişisel ve kampüs dijital ikizleri tanıtılmakta, sentetik bir kampüste rol ve disipline göre yapılan ön değerlendirmenin sonuçları sunulmaktadır. Bildiri ISAS 2026'da sunulmuştur.
+
+> Utku Kose ve Enes Senol. *Personal and Campus Digital Twins for AI Literacy: Role and Discipline-Based Preliminary Evaluation in a Synthetic Campus.* 10th International Symposium on Innovative Approaches in Smart Technologies (ISAS 2026), Ankara, Türkiye, Aralık 2026.
+
+Bildirinin BibTeX kaydına İngilizce bölümdeki [Citation](#citation) başlığından ulaşılabilir. Değerlendirmenin özeti [Kullanıma açılmadan önce yapılan değerlendirme](#kullanıma-açılmadan-önce-yapılan-değerlendirme) başlığı altındadır.
 
 ## Ekran görüntüleri
 
