@@ -481,6 +481,30 @@ const L = {
                domain_closed: "alan adı kapatılmış" },
     signFailure: "posta sunucusu almadı: {why}",
     signAfter: "{m} dk {s} sn sonra",
+    // who solved which case
+    solveHead: "Vaka çözüm kaydı",
+    solveWhat: "Son {days} günde kimin hangi vakayı ne zaman bitirdiği ya da kaç adımını cevaplayıp yarıda bıraktığı. Yöneticilerin, editörlerin ve vaka yazarlarının test çözümleri ayrıca işaretlenir. Kayıtta puan, süre ve cevaplar yer almaz. Bu kaydı yalnızca tam yetkili yöneticiler görür.",
+    solveRose: "Kampüs gülünün yaprakları",
+    solveRoseLine: "Yedi yapraktan {open} tanesi açık. Bir alanın yaprağı, o alanda en az {n} kişi bir adımı cevapladığında açılır.",
+    solveRoseAll: "Yedi yaprağın hepsi açık. Her alanda en az {n} kişi bir adımı cevapladı.",
+    solvePetalOpen: "Açık, {who}",
+    solvePetalShut: "{who} cevapladı, {more} daha gerekiyor",
+    solvePetalCases: "Bu alanda adımı olan açık vaka: {n}",
+    solvePetalWaiting: "Yayın tarihini bekleyen: {n}",
+    solveDay: "Son 24 saat ve son 7 gün",
+    solveDayLine: "Son 24 saatte bitirilen vaka: {day} ({dp}). Son 7 günde: {week} ({wp}). Yarıda duran: {open}.",
+    solveTop: "Son 7 günde en çok bitirilen vakalar", solveTopCase: "Vaka", solveTopDone: "Bitiren",
+    solveSearch: "Ad, kullanıcı adı, e-posta adresi ya da vaka",
+    solveFilter: "Durum",
+    solveStatus: { finished: "Bitti", in_progress: "Yarıda", voided: "Geçersiz sayıldı",
+                   test: "Test çözümü" },
+    solveStarted: "başladı {t}", solveFinished: "bitti {t}", solveSteps: "{n} adım cevaplandı",
+    solveVoidedAt: "geçersiz sayıldı {t}", solveFlagged: "inceleme listesinde",
+    solveEmpty: "Bu ölçütlere uyan kayıt yok.",
+    solveNone: "Son {days} günde cevaplanan vaka yok.",
+    solveMore: "En yeni {n} kayıt gösteriliyor. Daha eskileri için aramayı ya da durumu daralt.",
+    solveNoName: "Adı girilmemiş",
+    solveRole: { student: "Öğrenci", academic: "Akademik personel", admin_staff: "İdari personel" },
     // the twin's loop
     loopHead: "İkizin önerileri",
     loopWhat: "Kampüs ikizinden çıkan öneriler. Her öneri en az {k} kişinin verisine dayanıyor.",
@@ -1045,6 +1069,29 @@ const L = {
                domain_closed: "domain closed" },
     signFailure: "the mail server did not take it: {why}",
     signAfter: "after {m} min {s} s",
+    solveHead: "Case solve log",
+    solveWhat: "Who finished which case and when over the last {days} days, or how many of its steps they answered before stopping. Test runs by administrators, editors and case authors are marked. Points, times taken and answers are not in the log. Only full administrators see it.",
+    solveRose: "The campus rose's petals",
+    solveRoseLine: "{open} of the seven petals are open. An area's petal opens once at least {n} people have answered a step in it.",
+    solveRoseAll: "All seven petals are open. At least {n} people have answered a step in every area.",
+    solvePetalOpen: "Open, {who}",
+    solvePetalShut: "{who} so far, {more} more needed",
+    solvePetalCases: "Open cases with a step here: {n}",
+    solvePetalWaiting: "Waiting for their publishing date: {n}",
+    solveDay: "The last 24 hours and 7 days",
+    solveDayLine: "Cases finished in the last 24 hours: {day} ({dp}). In the last 7 days: {week} ({wp}). Unfinished: {open}.",
+    solveTop: "Most finished cases in the last 7 days", solveTopCase: "Case", solveTopDone: "Finished",
+    solveSearch: "Name, username, e-mail address or case",
+    solveFilter: "Status",
+    solveStatus: { finished: "Finished", in_progress: "Unfinished", voided: "Set aside",
+                   test: "Test run" },
+    solveStarted: "started {t}", solveFinished: "finished {t}", solveSteps: "steps answered: {n}",
+    solveVoidedAt: "set aside {t}", solveFlagged: "on the review list",
+    solveEmpty: "No records match.",
+    solveNone: "No case was answered in the last {days} days.",
+    solveMore: "The newest {n} records are shown. Narrow the search or the status for older ones.",
+    solveNoName: "No name given",
+    solveRole: { student: "Student", academic: "Academic staff", admin_staff: "Administrative staff" },
     loopHead: "Suggestions from the twin",
     loopWhat: "Suggestions drawn from the campus twin. Each one rests on the data of at least {k} people.",
     loopNone: "No suggestions for now.",
@@ -1306,6 +1353,9 @@ const admin = {
   signIns: ({ status = "", q = "", limit = 100 } = {}) =>
     call(`/admin/sign-ins?${new URLSearchParams({ ...(status ? { status } : {}),
                                                  ...(q ? { q } : {}), limit })}`),
+  solves: ({ status = "", q = "", limit = 100 } = {}) =>
+    call(`/admin/solves?${new URLSearchParams({ ...(status ? { status } : {}),
+                                               ...(q ? { q } : {}), limit })}`),
   profileChanges: (state = "pending") => call(`/admin/profile-changes?state=${state}`),
   decideProfile: (id, action, reason) =>
     call(`/admin/profile-changes/${id}`, { method: "POST", body: { action, reason: reason || null } }),
@@ -1872,7 +1922,14 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
             <NumberSettingCard t={t} offline={offline} setting={FAST_LIMIT} />
           </div>
         )}
-        {current === "stats" && <Reports t={t} lang={lang} live={live} offline={offline} />}
+        {current === "stats" && (
+          <div style={S.stack}>
+            {(offline || live.who.can_see_solves) && (
+              <SolveLogCard t={t} lang={lang} offline={offline} />
+            )}
+            <Reports t={t} lang={lang} live={live} offline={offline} />
+          </div>
+        )}
       </main>
       </>)}
 
@@ -7886,6 +7943,271 @@ function SignInLogCard({ t, lang, offline }) {
   );
 }
 
+/* Who answered which case over the last thirty days, for the full
+   administrators, with how far the campus rose has opened above it. Points,
+   times taken and answers are not in it. */
+const SOLVE_STATUSES = ["finished", "in_progress", "voided", "test"];
+const SOLVE_LIMIT = 100;
+
+function solveTone(r) {
+  if (r.test) return MUTED;
+  if (r.status === "finished") return GOOD;
+  if (r.status === "in_progress") return WARN;
+  return ACCENT;
+}
+
+/* Without a server: a morning of made-up people and made-up cases. */
+function sampleSolves(q, status, lang) {
+  const at = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const pick = (x) => x[lang === "en" ? "en" : "tr"];
+  const UNIT = {
+    eng: { tr: "Mühendislik ve Doğa Bilimleri Fakültesi",
+           en: "Faculty of Engineering and Natural Sciences" },
+    med: { tr: "Tıp Fakültesi", en: "Faculty of Medicine" },
+    econ: { tr: "İktisadi ve İdari Bilimler Fakültesi",
+            en: "Faculty of Economics and Administrative Sciences" },
+    aiarc: { tr: "Yapay Zeka Uygulama ve Araştırma Merkezi",
+             en: "Artificial Intelligence Application and Research Center" },
+    law: { tr: "Hukuk Fakültesi", en: "Faculty of Law" },
+  };
+  const CASE = {
+    "ornek-toplanti-notlari": { tr: "Toplantı Notlarının Özeti", en: "Summary of the Meeting Notes" },
+    "ornek-sesli-mesaj": { tr: "Sesli Mesajdaki Talimat", en: "The Instruction in the Voice Message" },
+    "ornek-proje-raporu": { tr: "Proje Raporundaki Tablo", en: "The Table in the Project Report" },
+    "ornek-destek-sayfasi": { tr: "Sahte Destek Sayfası", en: "The Fake Support Page" },
+    "ornek-sinav-dosyasi": { tr: "Paylaşılan Sınav Dosyası", en: "The Shared Exam File" },
+  };
+  const rows = [
+    { id: 6, status: "finished", at: at(6), started_at: at(19), finished_at: at(6),
+      locale: "tr", case_key: "ornek-toplanti-notlari", test: false,
+      name: "Ece Demir", username: "ece.d", address: "ogrenci.bir@ogr.sdu.edu.tr",
+      unit: "eng", role: "student", steps: 3, flagged: false },
+    { id: 5, status: "in_progress", at: at(12), started_at: at(12), finished_at: null,
+      locale: "tr", case_key: "ornek-sesli-mesaj", test: false, name: "Deniz Yılmaz",
+      username: "deniz.y", address: "ornek.akademisyen@sdu.edu.tr", unit: "med",
+      role: "academic", steps: 2, flagged: false },
+    { id: 4, status: "finished", at: at(25), started_at: at(31), finished_at: at(25),
+      locale: "en", case_key: "ornek-proje-raporu", test: false, name: null,
+      username: "mert.k", address: "ogrenci.iki@ogr.sdu.edu.tr", unit: "econ",
+      role: "student", steps: 3, flagged: true },
+    { id: 3, status: "finished", at: at(40), started_at: at(52), finished_at: at(40),
+      locale: "tr", case_key: "ornek-destek-sayfasi", test: true, name: "Ayşe Arslan",
+      username: "ayse.a", address: "ornek.personel@sdu.edu.tr", unit: "aiarc",
+      role: "admin_staff", steps: 3, flagged: false },
+    { id: 2, status: "voided", at: at(95), started_at: at(97), finished_at: at(95),
+      voided_at: at(30), locale: "tr", case_key: "ornek-sinav-dosyasi", test: false,
+      name: "Can Öztürk", username: "can.o", address: "ogrenci.uc@ogr.sdu.edu.tr",
+      unit: "law", role: "student", steps: 0, flagged: false },
+  ].map((r) => ({ ...r, unit: pick(UNIT[r.unit]), title: pick(CASE[r.case_key]),
+                   title_lang: lang === "en" ? "en" : "tr" }));
+  const needle = (q ?? "").trim().toLocaleLowerCase("tr");
+  const shown = rows.filter((r) => (!status || (status === "test" ? r.test
+                                                 : !r.test && r.status === status))
+    && (!needle || [r.name, r.username, r.address, r.title, r.case_key]
+      .some((x) => (x ?? "").toLocaleLowerCase("tr").includes(needle))));
+  const area = (dimension, people, open, waiting) => ({
+    dimension, people, missing: Math.max(0, 10 - people), open_cases: open,
+    scheduled_cases: waiting });
+  const top = (key, finished) => ({ case_key: key, title: pick(CASE[key]),
+                                     title_lang: lang === "en" ? "en" : "tr", finished });
+  return {
+    rows: shown, days: 30,
+    summary: { day: 41, day_people: 23, week: 318, week_people: 96, in_progress: 17,
+               top: [top("ornek-toplanti-notlari", 64), top("ornek-proje-raporu", 51),
+                     top("ornek-destek-sayfasi", 38)] },
+    rose: { threshold: 10, open: 5,
+            areas: [area("prompt_design", 64, 4, 0), area("verification", 88, 6, 1),
+                    area("integrity", 41, 3, 0), area("privacy", 37, 3, 1),
+                    area("manipulation", 22, 2, 0), area("op_security", 6, 1, 1),
+                    area("boundaries", 3, 0, 2)] },
+  };
+}
+
+function SolveLogCard({ t, lang, offline }) {
+  const [data, setData] = useState(null);
+  const [flash, setFlash] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+
+  const load = React.useCallback(async (q = "", st = "") => {
+    if (offline) { setData(sampleSolves(q, st, lang)); return; }
+    setBusy(true);
+    try { setData(await admin.solves({ q, status: st, limit: SOLVE_LIMIT })); setFlash(null); }
+    catch (e) { setFlash(e.message); }
+    finally { setBusy(false); }
+  }, [offline, lang]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!data) {
+    return flash ? (
+      <section style={S.card} data-panel="solves">
+        <div style={S.cardHead}>{t.solveHead}</div>
+        <p style={S.hint}>{flash}</p>
+      </section>
+    ) : null;
+  }
+
+  const days = data.days ?? 30;
+  const num = (x) => Number(x ?? 0).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB");
+  const who = (n) => (lang === "tr" ? `${num(n)} kişi` : `${num(n)} ${n === 1 ? "person" : "people"}`);
+  const sum = data.summary ?? {};
+  const rose = data.rose ?? { threshold: 10, open: 0, areas: [] };
+  // Closed petals first, the one furthest from opening at the top.
+  const petals = [...(rose.areas ?? [])].sort((a, b) => b.missing - a.missing);
+  const rows = data.rows ?? [];
+  const searched = Boolean(query.trim() || status);
+
+  const details = (r) => {
+    const out = [];
+    if (r.started_at && r.status !== "finished") {
+      out.push(fillIn(t.solveStarted, { t: stamp(lang, r.started_at, true) }));
+    }
+    if (r.status === "in_progress") out.push(fillIn(t.solveSteps, { n: r.steps }));
+    if (r.voided_at) out.push(fillIn(t.solveVoidedAt, { t: stamp(lang, r.voided_at, true) }));
+    if (r.flagged) out.push(t.solveFlagged);
+    return out;
+  };
+
+  return (
+    <section style={S.card} data-panel="solves">
+      <div style={S.cardHead}>{t.solveHead}</div>
+      <p style={S.note}>{fillIn(t.solveWhat, { days })}</p>
+
+      <div data-solve-rose style={{ marginTop: 12 }}>
+        <div style={S.ruleCap}>{t.solveRose}</div>
+        <p style={S.hint}>
+          {rose.open >= petals.length && petals.length > 0
+            ? fillIn(t.solveRoseAll, { n: rose.threshold })
+            : fillIn(t.solveRoseLine, { open: rose.open, n: rose.threshold })}
+        </p>
+        <div style={S.list}>
+          {petals.map((a) => {
+            const open = a.missing === 0;
+            const share = Math.min(1, a.people / Math.max(1, rose.threshold));
+            return (
+              <div key={a.dimension} style={S.petalRow}
+                data-petal={a.dimension} data-petal-open={open ? "yes" : "no"}>
+                <span style={S.partName}>
+                  <span style={S.rowGlyph}><Icon name={a.dimension} size={16} /></span>
+                  {t.dims[a.dimension] ?? a.dimension}
+                </span>
+                <span style={S.barTrack}>
+                  <span style={{ ...S.barFill, width: `${Math.max(4, share * 100)}%`,
+                                 background: open ? GOOD : share >= 0.5 ? WARN : ACCENT }} />
+                </span>
+                <span style={S.petalWord} data-petal-line>
+                  {open ? fillIn(t.solvePetalOpen, { who: who(a.people) })
+                    : fillIn(t.solvePetalShut, { who: who(a.people), more: who(a.missing) })}
+                  {!open && (
+                    <span style={S.petalCases} data-petal-cases>
+                      {fillIn(t.solvePetalCases, { n: num(a.open_cases) })}
+                      {a.scheduled_cases > 0
+                        ? ` · ${fillIn(t.solvePetalWaiting, { n: num(a.scheduled_cases) })}` : ""}
+                    </span>
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div data-solve-summary style={{ marginTop: 14 }}>
+        <div style={S.ruleCap}>{t.solveDay}</div>
+        <p style={S.hint}>
+          {fillIn(t.solveDayLine, { day: num(sum.day), dp: who(sum.day_people ?? 0),
+                                    week: num(sum.week), wp: who(sum.week_people ?? 0),
+                                    open: num(sum.in_progress) })}
+        </p>
+        {sum.top?.length > 0 && (
+          <div style={{ overflowX: "auto" }}>
+            <table style={S.table}>
+              <thead>
+                <tr>
+                  <th style={{ ...S.th, textAlign: "left" }}>{t.solveTop}</th>
+                  <th style={S.th}>{t.solveTopDone}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sum.top.map((c) => (
+                  <tr key={c.case_key} data-solve-top={c.case_key}>
+                    <td style={S.td} lang={c.title_lang}>{c.title}</td>
+                    <td style={S.tdNum}>{num(c.finished)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <form style={S.ruleForm} data-form="solve-search"
+        onSubmit={(e) => { e.preventDefault(); load(query.trim(), status); }}>
+        <label style={{ ...S.limitField, flex: "2 1 260px" }}>
+          <span style={S.ruleCap}>{t.solveSearch}</span>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} data-field="solve-q"
+            autoComplete="off" spellCheck={false} style={S.input} />
+        </label>
+        <label style={S.limitField}>
+          <span style={S.ruleCap}>{t.solveFilter}</span>
+          <select value={status} data-field="solve-status" style={S.input}
+            onChange={(e) => { setStatus(e.target.value); load(query.trim(), e.target.value); }}>
+            <option value="">{t.signAll}</option>
+            {SOLVE_STATUSES.map((k) => <option key={k} value={k}>{t.solveStatus[k]}</option>)}
+          </select>
+        </label>
+        <div style={{ ...S.actions, marginTop: 0, alignSelf: "flex-end" }}>
+          <button type="submit" disabled={busy} data-action="solve-search"
+            style={{ ...S.primary, ...(busy ? S.disabled : null) }}>
+            {searched ? t.signFind : t.signRefresh}</button>
+        </div>
+      </form>
+
+      {rows.length === 0 ? (
+        <p style={{ ...S.hint, marginTop: 12 }} data-solve-empty>
+          {searched ? t.solveEmpty : fillIn(t.solveNone, { days })}
+        </p>
+      ) : (
+        <div style={{ ...S.list, marginTop: 12 }}>
+          {rows.map((r) => {
+            const tone = solveTone(r);
+            const more = details(r);
+            const kind = r.test ? "test" : r.status;
+            return (
+              <div key={r.id} style={S.staffRow} data-solve={r.id} data-solve-status={kind}>
+                <div style={S.staffTop}>
+                  <div style={S.staffWho}>
+                    <span style={S.reviewName} data-user-content data-solve-who>
+                      {r.name || (r.username ? `@${r.username}` : t.solveNoName)}
+                    </span>
+                    <span style={S.mono}> {stamp(lang, r.at, true)}</span>
+                    <div style={S.mono} data-user-content>
+                      {[r.name && r.username ? `@${r.username}` : null, r.unit,
+                        t.solveRole[r.role] ?? r.role].filter(Boolean).join(" · ")}
+                    </div>
+                    {r.address && <div style={S.email} data-user-content data-email>{r.address}</div>}
+                  </div>
+                  <div style={S.chips}>
+                    <span style={{ ...S.pill, color: inkOf(tone), borderColor: tone }}
+                      data-status={kind}>{t.solveStatus[kind] ?? kind}</span>
+                    <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}
+                      data-locale={r.locale}>{(r.locale ?? "").toUpperCase()}</span>
+                  </div>
+                </div>
+                <div style={S.solveCase} lang={r.title_lang} data-solve-case={r.case_key}>{r.title}</div>
+                {more.length > 0 && <div style={S.mono} data-solve-detail>{more.join(" · ")}</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {rows.length >= SOLVE_LIMIT && <p style={S.hint}>{fillIn(t.solveMore, { n: SOLVE_LIMIT })}</p>}
+      {flash && <p style={S.flash} role="status">{flash}</p>}
+    </section>
+  );
+}
+
 /* ----------------------------- the twin's loop ----------------------------- */
 
 function Interventions({ t, lang, offline }) {
@@ -8309,6 +8631,11 @@ const S = {
 
   partRow: { display: "grid", gridTemplateColumns: "minmax(140px,1.4fr) 2fr 46px 62px",
              alignItems: "center", gap: 10, padding: "5px 0" },
+  petalRow: { display: "grid", gap: "4px 12px", padding: "6px 0", alignItems: "center",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" },
+  petalWord: { fontSize: 13, color: TEXT, lineHeight: 1.4 },
+  petalCases: { display: "block", fontSize: 12, color: MUTED },
+  solveCase: { fontSize: 14, color: TEXT, marginTop: 6 },
   rowGlyph: { display: "inline-flex", verticalAlign: "-3px", marginRight: 7 },
   partName: { fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   partPct: { fontFamily: MONO, fontSize: 13, textAlign: "right" },

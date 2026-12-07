@@ -1080,7 +1080,8 @@ def admin_me(admin: Admin = Depends(current_admin),
             "can_manage_access": admin.admin_role in FULL_ROLES,
             "can_manage_people": admin.admin_role in FULL_ROLES,
             "can_send_mail": admin.admin_role in FULL_ROLES,
-            "can_see_sign_ins": admin.admin_role in FULL_ROLES}
+            "can_see_sign_ins": admin.admin_role in FULL_ROLES,
+            "can_see_solves": admin.admin_role in FULL_ROLES}
 
 
 def _profile_shown(conn: psycopg.Connection, values: dict | None,
@@ -2359,6 +2360,155 @@ def sign_in_log(status: str | None = None, q: str | None = None, limit: int = 10
             "resend_after": _api.CODE_RESEND_AFTER,
             "code_minutes": int(CODE_TTL.total_seconds() // 60),
             "demo": demo.active()}
+
+
+# ---------------------------------------------------------------------------
+# Who solved which case
+# ---------------------------------------------------------------------------
+#
+# The attempts of the last thirty days, newest first, for the full
+# administrators to follow how the cases are taken up: who answered which
+# case and in which language, when they finished it or how many of its steps
+# they have answered so far, and whether it was set aside or was a test run.
+# How it went, how long it took and what it earned stay out, as everywhere in
+# the panel. Beside it, how far the campus rose has opened: an area's petal
+# opens once the reporting threshold of people have answered a step in it.
+
+SOLVE_DAYS = 30
+SOLVE_STATUSES = ("finished", "in_progress", "voided", "test")
+_SOLVE_STATUS = ("CASE WHEN v.attempt_id IS NOT NULL THEN 'voided'"
+                 " WHEN a.finished_at IS NOT NULL THEN 'finished' ELSE 'in_progress' END")
+# A set-aside attempt keeps the moment it had ended, if it had.
+_SOLVE_AT = "coalesce(v.finished_at, a.finished_at, a.started_at)"
+
+
+def _solve_rows(conn: psycopg.Connection, admin: Admin, status: str | None, needle: str,
+                limit: int) -> list[dict]:
+    where = [f"{_SOLVE_AT} > now() - make_interval(days => %(days)s)",
+             # Opened but not one step answered is not yet an attempt.
+             "(v.attempt_id IS NOT NULL"
+             " OR EXISTS (SELECT 1 FROM app.step_result sr WHERE sr.attempt_id = a.id))"]
+    params: dict = {"days": SOLVE_DAYS, "take": limit}
+    if status == "test":
+        where.append("p.staff")
+    elif status:
+        where.append(f"NOT p.staff AND ({_SOLVE_STATUS}) = %(status)s")
+        params["status"] = status
+    if "@" in needle:
+        where.append("e.email_hash = %(hash)s")
+        params["hash"] = email_hash(needle)
+    elif needle:
+        params["q"] = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = "'%%' || " + _FOLD_SQL.format("%(q)s") + " || '%%'"
+        where.append("(" + " OR ".join(
+            [_FOLD_SQL.format("pp.username::text") + " LIKE " + _FOLD_SQL.format("%(q)s")
+             + " || '%%'",
+             _FOLD_SQL.format("pp.full_name") + " LIKE " + like,
+             _FOLD_SQL.format("cr.title_tr") + " LIKE " + like,
+             "cr.case_key LIKE " + like]) + ")")
+    rows = conn.execute(
+        f"SELECT a.id, {_SOLVE_STATUS}, {_SOLVE_AT}, a.started_at,"
+        f"       coalesce(v.finished_at, a.finished_at), v.voided_at, a.locale::text,"
+        f"       cr.case_key, cr.title_tr, p.staff, pp.full_name, pp.username::text,"
+        f"       e.email_enc, u.name_tr, a.role_snap::text,"
+        f"       (SELECT count(*) FROM app.step_result sr WHERE sr.attempt_id = a.id),"
+        f"       EXISTS (SELECT 1 FROM app.review_item ri"
+        f"                WHERE ri.attempt_id = a.id AND ri.state = 'open')"
+        f"  FROM app.attempt a"
+        f"  JOIN app.case_registry cr ON cr.id = a.case_id"
+        f"  JOIN app.person p ON p.id = a.person_id"
+        f"  LEFT JOIN identity.person_profile pp ON pp.person_id = p.id"
+        f"  LEFT JOIN identity.person_email e ON e.person_id = p.id"
+        f"  LEFT JOIN app.unit u ON u.id = coalesce(a.unit_id_snap, p.unit_id)"
+        f"  LEFT JOIN app.attempt_void v ON v.attempt_id = a.id"
+        f" WHERE {' AND '.join(where)}"
+        f" ORDER BY {_SOLVE_AT} DESC, a.id DESC LIMIT %(take)s", params).fetchall()
+    titles = _titles(conn, [r[7] for r in rows], admin.locale)
+    names = english_names(conn, admin.locale)
+    # A title stays Turkish where the case has no version in the panel's language.
+    return [{"id": r[0], "status": r[1], "at": r[2], "started_at": r[3], "finished_at": r[4],
+             "voided_at": r[5], "locale": r[6], "case_key": r[7],
+             "title": titles.get(r[7], r[8]),
+             "title_lang": admin.locale if r[7] in titles else cl.DEFAULT_LOCALE,
+             "test": r[9], "name": r[10], "username": r[11],
+             "address": _address(r[12]), "unit": names.get(r[13], r[13]) if r[13] else None,
+             "role": r[14], "steps": r[15], "flagged": r[16]}
+            for r in rows]
+
+
+def _solve_summary(conn: psycopg.Connection, admin: Admin) -> dict:
+    """The last day and the last week at a glance, without test runs."""
+    row = conn.execute(
+        "SELECT count(*) FILTER (WHERE a.finished_at > now() - interval '1 day'),"
+        "       count(DISTINCT a.person_id)"
+        "         FILTER (WHERE a.finished_at > now() - interval '1 day'),"
+        "       count(*) FILTER (WHERE a.finished_at > now() - interval '7 days'),"
+        "       count(DISTINCT a.person_id)"
+        "         FILTER (WHERE a.finished_at > now() - interval '7 days'),"
+        "       count(*) FILTER (WHERE a.finished_at IS NULL"
+        "         AND NOT EXISTS (SELECT 1 FROM app.attempt_void v WHERE v.attempt_id = a.id)"
+        "         AND EXISTS (SELECT 1 FROM app.step_result sr WHERE sr.attempt_id = a.id))"
+        "  FROM app.attempt a JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+        " WHERE coalesce(a.finished_at, a.started_at)"
+        "       > now() - make_interval(days => %s)", (SOLVE_DAYS,)).fetchone()
+    top = conn.execute(
+        "SELECT cr.case_key, cr.title_tr, count(*)"
+        "  FROM app.attempt a JOIN app.person p ON p.id = a.person_id AND NOT p.staff"
+        "  JOIN app.case_registry cr ON cr.id = a.case_id"
+        " WHERE a.finished_at > now() - interval '7 days'"
+        " GROUP BY cr.case_key, cr.title_tr ORDER BY count(*) DESC, cr.case_key LIMIT 5"
+    ).fetchall()
+    titles = _titles(conn, [r[0] for r in top], admin.locale)
+    return {"day": row[0], "day_people": row[1], "week": row[2], "week_people": row[3],
+            "in_progress": row[4],
+            "top": [{"case_key": r[0], "title": titles.get(r[0], r[1]),
+                     "title_lang": admin.locale if r[0] in titles else cl.DEFAULT_LOCALE,
+                     "finished": r[2]}
+                    for r in top]}
+
+
+def _rose_petals(conn: psycopg.Connection) -> dict:
+    """Each area's petal on the campus rose: how many people have answered a
+    step in it, how many more it needs to open, and the cases with a step in
+    it that are open now or wait for their date."""
+    floor_n = conn.execute("SELECT app.competence_threshold()").fetchone()[0]
+    people = dict(conn.execute(
+        "SELECT dimension::text, n_people FROM app.v_campus_competence").fetchall())
+    cases = {r[0]: (r[1], r[2]) for r in conn.execute(
+        "SELECT cs.dimension::text,"
+        "       count(DISTINCT cr.id)"
+        "         FILTER (WHERE cr.status <> 'scheduled' AND cr.publish_at <= now()),"
+        "       count(DISTINCT cr.id) FILTER (WHERE cr.status = 'scheduled')"
+        "  FROM app.case_registry cr JOIN app.case_step cs ON cs.case_id = cr.id"
+        " GROUP BY cs.dimension").fetchall()}
+    areas = []
+    for (dimension,) in conn.execute(
+            "SELECT unnest(enum_range(NULL::app.dimension))::text").fetchall():
+        n = int(people.get(dimension, 0))
+        live, waiting = cases.get(dimension, (0, 0))
+        areas.append({"dimension": dimension, "people": n, "missing": max(0, floor_n - n),
+                      "open_cases": live, "scheduled_cases": waiting})
+    return {"threshold": floor_n, "open": sum(1 for a in areas if a["missing"] == 0),
+            "areas": areas}
+
+
+@router.get("/solves")
+def solve_log(status: str | None = None, q: str | None = None, limit: int = 100,
+              admin: Admin = Depends(current_admin),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    if admin.admin_role not in FULL_ROLES:
+        raise HTTPException(403, say(admin.locale,
+                                     "Vaka çözüm kaydını yalnızca tam yetkili yöneticiler görür.",
+                                     "Only full administrators see the case solve log."))
+    if status is not None and status not in SOLVE_STATUSES:
+        raise HTTPException(400, "unknown status")
+    needle = " ".join((q or "").split())[:120]
+    # A username as the log writes it, with its @ in front.
+    if needle.startswith("@") and "@" not in needle[1:]:
+        needle = needle[1:]
+    return {"rows": _solve_rows(conn, admin, status, needle, max(1, min(limit, 500))),
+            "summary": _solve_summary(conn, admin), "rose": _rose_petals(conn),
+            "days": SOLVE_DAYS}
 
 
 # ---------------------------------------------------------------------------

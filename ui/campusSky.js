@@ -195,6 +195,81 @@ export function mixSkin(day, night, t) {
   return out;
 }
 
+/* The campus map's skins. Daylight is the site plan; after dark the ground
+   goes quiet and the lit buildings show who is still on campus.
+
+   The page turns in two halves: on the light side the day skin dims and warms
+   towards `dusk`, the page crosses over in a moment, and on the dark side
+   `twilight`, a lifted blue, deepens into the night. The same happens
+   backwards at sunrise. Every colour that is read against another stays at
+   least as legible as it is by day or by night: writing darkens ahead of its
+   ground on the light side and lightens behind it on the dark side, so no
+   contrast dips between the ends. */
+export const SKIN = {
+  day: {
+    paper: "#F4F4F2", card: "#FFFFFF", line: "#DEDEDA", text: "#2B2B2B", muted: "#77787A",
+    land: "#DCE6D0", land2: "#E9EFDF", paved: "#F1EEE3", road: "#EBD9A6", road2: "#DFBE80",
+    water: "#C3D9E3", water2: "#D8E7EE", context: "#CFD0C7", contextEdge: "#A9A99E",
+    outline: "#7C7A6F", quiet: "#CFCFC4", label: "#96A08C", tint: "#FAFBF7",
+    ramp: ["#EBCDB4", "#DDA07E", "#C56C63", "#C00000"],
+    wallMix: 0.42, walker: "#6E7A72", walkerGlow: 0,
+    // Words and figures in colour: red, amber, green and grey.
+    ink: "#C00000", inkWarn: "#9A6416", inkGood: "#4E7C59", inkQuiet: "#77787A",
+  },
+  // The day skin in the low sun, an eighth of the way to the horizon's glow.
+  dusk: {
+    paper: "#EEE8E3", card: "#F8F2EE", line: "#D1D1CD", text: "#212121", muted: "#6E6F71",
+    land: "#D9DCC5", land2: "#E5E4D2", paved: "#ECE3D6", road: "#E6D1A1", road2: "#DCB97F",
+    water: "#C4D1D6", water2: "#D6DDDF", context: "#CEC9BD", contextEdge: "#A2A298",
+    outline: "#747268", quiet: "#CEC8BB", label: "#8C9683", tint: "#F3EEE7",
+    ramp: ["#E6C6AD", "#DA9F7E", "#C57266", "#C11410"],
+    wallMix: 0.42, walker: "#67726B", walkerGlow: 0,
+    ink: "#B00000", inkWarn: "#8E5C14", inkGood: "#487252", inkQuiet: "#6E6F71",
+  },
+  // The night skin a fifth of the way to the twilight's blue.
+  twilight: {
+    paper: "#151F2E", card: "#1A2738", line: "#2F3B4B", text: "#FDFEFE", muted: "#92A2AE",
+    land: "#1B2D30", land2: "#1F3235", paved: "#1E2A3C", road: "#2C3341", road2: "#373E4C",
+    water: "#183346", water2: "#1C3A4F", context: "#212E40", contextEdge: "#36414F",
+    outline: "#465361", quiet: "#2F3E51", label: "#677B8C", tint: "#182534",
+    ramp: ["#79655E", "#AB7E64", "#BE6A64", "#D6667D"],
+    wallMix: 0.62, walker: "#FFEBCC", walkerGlow: 1,
+    ink: "#F2797E", inkWarn: "#E6B878", inkGood: "#92BE9D", inkQuiet: "#B2B7BE",
+  },
+  night: {
+    paper: "#0D131B", card: "#141D27", line: "#243141", text: "#E8EEF3", muted: "#8496A4",
+    land: "#15241E", land2: "#1A2B24", paved: "#18212C", road: "#2A2C33", road2: "#383A40",
+    water: "#112C39", water2: "#163544", context: "#1C2531", contextEdge: "#2B3746",
+    outline: "#3C4A59", quiet: "#2E3A47", label: "#5C7183", tint: "#111A23",
+    ramp: ["#8A6A57", "#C98A5E", "#E0705F", "#FF6B7E"],
+    wallMix: 0.62, walker: "#FFD9A0", walkerGlow: 1,
+    ink: "#F0646A", inkWarn: "#E0A85A", inkGood: "#7FB38C", inkQuiet: "#A4AAB2",
+  },
+};
+
+/* The colours that are read against a ground: writing, figures in colour,
+   lines and the edges of things. */
+export const SKIN_INKS = ["text", "muted", "ink", "inkWarn", "inkGood", "inkQuiet", "line",
+                          "label", "outline", "contextEdge", "walker"];
+
+function blendSkin(a, b, u, inkU) {
+  if (u <= 0) return a;
+  if (u >= 1) return b;
+  const out = mixSkin(a, b, u);
+  for (const k of SKIN_INKS) out[k] = mixHex(a[k], b[k], inkU);
+  return out;
+}
+
+/* The page's palette by t from 0 (day) to 1 (night). */
+export function skinAt(t) {
+  if (t < 0.5) {
+    const u = t * 2;
+    return blendSkin(SKIN.day, SKIN.dusk, u, 1 - (1 - u) * (1 - u));
+  }
+  const u = (t - 0.5) * 2;
+  return blendSkin(SKIN.twilight, SKIN.night, u, u * u);
+}
+
 /* The sky's colours at the zenith and at the horizon for a sun this high,
    dimmed towards grey under cloud. */
 export function skyColours(altitude, cloud = 0) {

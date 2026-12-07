@@ -2,8 +2,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { CAMPUS } from "./campusGeometry";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
 import { newsIn } from "./newsText.js";
-import { autumnTurn, darkness, mixHex, mixSkin, moonPhase, moonPosition, moonWord, pineCandles,
-         roseStage, seasonOf, skyColours, sunPosition, sunTimes } from "./campusSky.js";
+import { autumnTurn, darkness, mixHex, moonPhase, moonPosition, moonWord, pineCandles,
+         roseStage, seasonOf, skinAt, skyColours, sunPosition, sunTimes } from "./campusSky.js";
 import { sha256Hex } from "./sha256.js";
 import { CREDITS } from "./credits.js";
 
@@ -240,8 +240,6 @@ const L = {
    deepens as the single quantity grows. */
 const ACCENT = "#C00000";
 
-/* Two skins for one map. Daylight is the site plan; after dark the ground goes
-   quiet and the lit buildings show who is still on campus. */
 const APP_TITLE = {
   tr: "SDÜ Yapay Zeka Okuryazarlığı - Kampüs İkizi Platformu",
   en: "SDÜ AI Literacy - Campus Twin Platform",
@@ -252,27 +250,6 @@ const APP_SUB = {
   en: "Artificial Intelligence Application and Research Center",
 };
 
-const SKIN = {
-  day: {
-    paper: "#F4F4F2", card: "#FFFFFF", line: "#DEDEDA", text: "#2B2B2B", muted: "#77787A",
-    land: "#DCE6D0", land2: "#E9EFDF", paved: "#F1EEE3", road: "#EBD9A6", road2: "#DFBE80",
-    water: "#C3D9E3", water2: "#D8E7EE", context: "#CFD0C7", contextEdge: "#A9A99E",
-    outline: "#7C7A6F", quiet: "#CFCFC4", label: "#96A08C", tint: "#FAFBF7",
-    ramp: ["#EBCDB4", "#DDA07E", "#C56C63", "#C00000"],
-    wallMix: 0.42, walker: "#6E7A72", walkerGlow: 0,
-    // Words and figures in colour: red, amber, green and grey.
-    ink: "#C00000", inkWarn: "#9A6416", inkGood: "#4E7C59", inkQuiet: "#77787A",
-  },
-  night: {
-    paper: "#0D131B", card: "#141D27", line: "#243141", text: "#E8EEF3", muted: "#8496A4",
-    land: "#15241E", land2: "#1A2B24", paved: "#18212C", road: "#2A2C33", road2: "#383A40",
-    water: "#112C39", water2: "#163544", context: "#1C2531", contextEdge: "#2B3746",
-    outline: "#3C4A59", quiet: "#2E3A47", label: "#5C7183", tint: "#111A23",
-    ramp: ["#8A6A57", "#C98A5E", "#E0705F", "#FF6B7E"],
-    wallMix: 0.62, walker: "#FFD9A0", walkerGlow: 1,
-    ink: "#F0646A", inkWarn: "#E0A85A", inkGood: "#7FB38C", inkQuiet: "#A4AAB2",
-  },
-};
 const tierOfAct = (a) => (a <= 0 ? 0 : a < 10 ? 1 : a < 30 ? 2 : a < 70 ? 3 : 4);
 const roofIn = (C, a) => (a <= 0 ? C.quiet : C.ramp[tierOfAct(a) - 1]);
 function shade(hex, amount) {
@@ -2400,10 +2377,22 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
     : skinPref === "night" ? 1 : 0;
   const isNight = dark > 0.5;
   /* The sky above changes through the whole twilight; the page itself turns
-     over in the quarter of an hour after sunset, so it is never long grey. */
+     in the quarter of an hour round sunset and sunrise, through skins that
+     stay legible all the way (skinAt), and crosses from its light side to
+     its dark side in a moment half way. */
   const turn = Math.min(1, Math.max(0, (dark - 0.3) / 0.4));
   const skinT = turn * turn * (3 - 2 * turn);
-  const C = useMemo(() => mixSkin(SKIN.day, SKIN.night, skinT), [skinT]);
+  const C = useMemo(() => skinAt(skinT), [skinT]);
+  const skinSide = skinT < 0.5 ? "light" : "dark";
+  const [crossing, setCrossing] = useState(false);
+  const skinSideRef = useRef(skinSide);
+  useEffect(() => {
+    if (skinSideRef.current === skinSide) return undefined;
+    skinSideRef.current = skinSide;
+    setCrossing(true);
+    const id = setTimeout(() => setCrossing(false), 900);
+    return () => clearTimeout(id);
+  }, [skinSide]);
   const roofOf = (a) => roofIn(C, a);
   /* The paths fill and empty with the hour of the day, as scenery. */
   const ambientCount = Math.round(4 + 34 * DENSITY(hour));
@@ -2621,7 +2610,9 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
   });
 
   return (
-    <div lang={lang} style={{ ...S.root, background: C.paper, color: C.text,
+    <div lang={lang} data-skin={skinSide} data-skin-turn={skinT.toFixed(2)}
+      data-crossing={crossing ? "" : undefined}
+      style={{ ...S.root, background: C.paper, color: C.text,
         "--paper": C.paper, "--card": C.card, "--line": C.line,
         "--text": C.text, "--muted": C.muted, "--label": C.label, "--tintBg": C.tint,
         "--ink": C.ink, "--ink-warn": C.inkWarn, "--ink-good": C.inkGood,
@@ -3650,7 +3641,14 @@ button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
 [data-pin]:focus { outline: none; }
 [data-pin]:focus-visible path { stroke-width: 2.6; }
 
+/* The page crosses from its light side to its dark side, or back, in a moment. */
+[data-crossing], [data-crossing] * {
+  transition: background-color .8s ease, color .8s ease, border-color .8s ease,
+              fill .8s ease, stroke .8s ease !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-crossing], [data-crossing] * { transition: none !important; }
   .twinkle, .sky-cloud, .cloud-shadow, .drop, .flake, .fog, .light-ring { animation: none !important; }
   .halo, .flow, .beacon, .tick, .unit.in, .trace, .ping, .rose-petal { animation: none; }
   .ticker-run { animation: none; }
