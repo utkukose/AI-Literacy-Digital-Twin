@@ -176,11 +176,14 @@ def case_locales_of(stored: list[str] | None, locale: str) -> list[str]:
 
     Until they say, a Turkish interface offers Turkish cases and an English one
     offers both, since the English cases are few and a case in Turkish is
-    better than none.
+    better than none. The demo is shown to visitors from abroad as well, so
+    there an English interface offers the cases written in English.
     """
     if stored:
         return [loc for loc in cl.SUPPORTED_LOCALES if loc in stored]
-    return ["tr"] if locale == "tr" else list(cl.SUPPORTED_LOCALES)
+    if locale == "tr":
+        return ["tr"]
+    return ["en"] if demo.active() else list(cl.SUPPORTED_LOCALES)
 
 
 def english_names(conn: psycopg.Connection, locale: str, table: str = "unit") -> dict[str, str]:
@@ -815,6 +818,7 @@ def get_me(user: Principal = Depends(current_user),
         # or it follows the interface.
         "case_locales": case_locales_of(user.case_locales, user.locale),
         "case_locales_set": user.case_locales is not None,
+        "demo": demo.active(),
         "limits": _limits(conn, user),
         "unit": {"id": user.unit_id,
                  "name": (unit[1] if user.locale == "en" and unit[1] else unit[0])
@@ -963,12 +967,16 @@ def set_locale(body: LocalePreference, user: Principal = Depends(current_user),
                conn: psycopg.Connection = Depends(db)) -> dict:
     if body.locale not in cl.SUPPORTED_LOCALES:
         raise HTTPException(400, "unsupported locale")
+    # The demo's made-up people are shared by its visitors, so there a pick
+    # stays in the visitor's own browser and every visitor reads the demo in
+    # the language of theirs.
+    chosen = body.chosen and not demo.active()
     row = conn.execute(
         "UPDATE app.person SET locale = CASE WHEN %(chosen)s OR NOT locale_chosen"
         "                                   THEN %(locale)s::app.locale ELSE locale END,"
         "                      locale_chosen = locale_chosen OR %(chosen)s"
         " WHERE id = %(id)s RETURNING locale::text, locale_chosen",
-        {"locale": body.locale, "chosen": body.chosen, "id": user.person_id}).fetchone()
+        {"locale": body.locale, "chosen": chosen, "id": user.person_id}).fetchone()
     conn.commit()
     return {"locale": row[0], "chosen": row[1]}
 
@@ -3207,6 +3215,11 @@ def demo_enter(body: DemoEntry, request: Request, response: Response) -> dict:
                          " WHERE person_id = %s AND lifted_at IS NULL", (person_id,))
             conn.execute("UPDATE app.person SET status = 'active'"
                          " WHERE id = %s AND status::text <> 'active'", (person_id,))
+            # Nor does a language an earlier visitor chose for this person, for
+            # the screen or for the cases, follow the next one.
+            conn.execute("UPDATE app.person SET locale_chosen = false, case_locales = NULL"
+                         " WHERE id = %s AND (locale_chosen OR case_locales IS NOT NULL)",
+                         (person_id,))
             conn.commit()
     if person_id is None:
         raise HTTPException(503, "demo_not_ready")

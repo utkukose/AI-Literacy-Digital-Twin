@@ -379,6 +379,7 @@ const T = {
     caseLangLede: "Hangi dildeki vakaların sana gösterileceğini seç. İki dilde sürümü olan bir vakayı açarken dilini de seçebilirsin. Yarım bıraktığın bir vaka başladığın dilde devam eder, bitirdiğin bir vaka ise ekranın dilinde gösterilir.",
     caseLangBoth: "İkisi de",
     caseLangAuto: "Bir seçim yapmadığın sürece arayüz Türkçeyken Türkçe vakalar, İngilizceyken iki dildeki vakalar gösterilir.",
+    caseLangAutoDemo: "Bir seçim yapmadığın sürece demoda arayüz Türkçeyken Türkçe vakalar, İngilizceyken İngilizce vakalar gösterilir.",
     caseLangSaved: "Kaydedildi.", caseLangFailed: "Kaydedilemedi. Yeniden dene.",
     profileFailed: "Profilin yüklenemedi. Sayfayı yenilemeyi dene.",
     fieldNames: { given_name: "ad", family_name: "soyad", title: "unvan", username: "kullanıcı adı",
@@ -729,6 +730,7 @@ const T = {
     caseLangLede: "Choose which languages your cases are offered in. When a case comes in both languages, you can also choose the language as you open it. A case you leave half done continues in the language you started it in, and a finished one is shown in the language on screen.",
     caseLangBoth: "Both",
     caseLangAuto: "Until you choose, a Turkish interface offers Turkish cases and an English one offers cases in both languages.",
+    caseLangAutoDemo: "Until you choose, the demo offers Turkish cases with a Turkish interface and English cases with an English one.",
     caseLangSaved: "Saved.", caseLangFailed: "Could not be saved. Try again.",
     profileFailed: "Your profile could not be loaded. Try reloading the page.",
     fieldNames: { given_name: "first name", family_name: "surname", title: "title",
@@ -4137,7 +4139,8 @@ function CaseLanguages({ t, lang }) {
   useEffect(() => {
     let off = false;
     me.get().then((m) => {
-      if (!off) setState({ locales: m.case_locales ?? ["tr"], set: !!m.case_locales_set });
+      if (!off) setState({ locales: m.case_locales ?? ["tr"], set: !!m.case_locales_set,
+                           demo: !!m.demo });
     }).catch(() => { if (!off) setState(null); });
     return () => { off = true; };
   }, [lang]);
@@ -4147,7 +4150,7 @@ function CaseLanguages({ t, lang }) {
     setBusy(true); setNote(null);
     try {
       const r = await me.setCaseLocales(value === "both" ? ["tr", "en"] : [value]);
-      setState({ locales: r.case_locales, set: r.case_locales_set });
+      setState((was) => ({ ...was, locales: r.case_locales, set: r.case_locales_set }));
       setNote({ ok: true, text: t.caseLangSaved });
     } catch {
       setNote({ ok: false, text: t.caseLangFailed });
@@ -4170,7 +4173,11 @@ function CaseLanguages({ t, lang }) {
           </button>
         ))}
       </div>
-      {!state.set && <p style={{ ...S.help, marginBottom: 0 }}>{t.caseLangAuto}</p>}
+      {!state.set && (
+        <p style={{ ...S.help, marginBottom: 0 }} data-case-locales-auto>
+          {state.demo ? t.caseLangAutoDemo : t.caseLangAuto}
+        </p>
+      )}
       {note && (
         <p role="status" style={{ ...S.help, marginBottom: 0, color: note.ok ? GOOD : ACCENT }}>
           {note.text}
