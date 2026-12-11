@@ -11,6 +11,7 @@ import { Avatar } from "./avatarArt.jsx";
 import { AwardImage, awardSrc } from "./badgeArt.jsx";
 import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, timeLeft } from "./contestArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
+import { visitOnce } from "./apiClient.js";
 import { arrivalNews, markNews, markPopped } from "./newsMarks.js";
 import { newsIn } from "./newsText.js";
 import { THEME_CSS, ThemeSwitch, THEME_PREFS } from "./theme.jsx";
@@ -445,6 +446,10 @@ export default function App() {
   showLang(lang);
 
   useEffect(() => { document.title = TITLE[lang] ?? TITLE.tr; }, [lang]);
+
+  // Each opening of the platform is one visit, sent with the page opened; the
+  // sign-in page shows the count that comes back.
+  useEffect(() => { visitOnce(); }, []);
 
   /* A language picked with the switch is the person's: this browser keeps it,
      and so does the account. */

@@ -54,6 +54,7 @@ import sign_ins
 import success_map
 import unit_levels
 import staff
+import visits
 import suspensions
 import tips
 import validate_case
@@ -3133,6 +3134,50 @@ def landing(response: Response) -> dict:
     # Kept briefly, so a switch turned in the panel shows here soon after.
     response.headers["Cache-Control"] = "public, max-age=30"
     return {"announcements": shown, "demo": demo.enabled(), "visitors": visitors}
+
+
+# ---------------------------------------------------------------------------
+# Visits
+# ---------------------------------------------------------------------------
+#
+# Every opening of a page is written down for the visit record and counted for
+# the line under the sign-in panel (visits.py). The record is the
+# platform's own, so a page opened in the demo goes to it too, under the
+# demo's name. Nothing here asks who is signed in.
+
+class VisitIn(BaseModel):
+    page: str = Field(default="", max_length=120)
+
+
+_visit_rows = _HourlyCount()
+# The numbers last read, for an address past its hourly share.
+_visit_counts = {"today": None, "total": None}
+
+
+@app.post("/visit")
+def visit(body: VisitIn, request: Request, response: Response) -> dict:
+    """A page opened. Answers with the number of visitors today and in all."""
+    response.headers["Cache-Control"] = "no-store"
+    ip = visits.address(request.client.host if request.client else None)
+    if ip is None:
+        return {"today": None, "total": None}
+    # Looked at before it is added to, so a flood does not grow the count.
+    if _visit_rows(ip) >= visits.COUNTED_PER_HOUR:
+        return dict(_visit_counts)
+    write = _visit_rows(ip, add=True) <= visits.WRITTEN_PER_HOUR
+    try:
+        with psycopg.connect(DATABASE_URL, connect_timeout=5) as conn:
+            visits.record(conn, ip, visits.page_name(body.page, demo.active()),
+                          visits.agent(request.headers.get("user-agent")), write)
+            visits.tidy(conn)
+            conn.commit()
+            shown = visits.counts(conn)
+            _visit_counts.update(shown)
+            return shown
+    except psycopg.Error as exc:
+        # The page opens all the same; the line under the panel is left out.
+        log.warning("visit not recorded: %s", type(exc).__name__)
+        return {"today": None, "total": None}
 
 
 # ---------------------------------------------------------------------------

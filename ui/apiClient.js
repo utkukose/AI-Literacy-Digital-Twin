@@ -267,6 +267,28 @@ export const map = {
   activity: () => call("/map/activity"),
 };
 
+/* Each opening of the platform is one visit (server/visits.py): written to the
+   visit record with the page opened, and counted for the line under the
+   sign-in panel. The shell sends it; the sign-in page shows what comes back, the visitors of today and of all days. A visitor is counted once a day
+   on the server, from the address and the browser together, so nothing is
+   kept in the browser for it. */
+let visitSent = null;
+
+/* The page as the record names it: the route after "#", or the home page. */
+export function pageOf(loc = window.location) {
+  const route = (loc.hash || "").replace(/^#\/?/, "").split(/[?&]/)[0];
+  return route.toLowerCase().replace(/[^a-z0-9/_-]+/g, "-").replace(/^[^a-z0-9]+/, "")
+    .slice(0, 40) || "ana-sayfa";
+}
+
+export function visitOnce(page = pageOf()) {
+  if (!visitSent) {
+    visitSent = (MOCK ? Promise.resolve(null)
+      : call("/visit", { method: "POST", body: { page } })).catch(() => null);
+  }
+  return visitSent;
+}
+
 export const i18n = {
   catalog: (locale) => call(`/i18n/${locale}`),
 };

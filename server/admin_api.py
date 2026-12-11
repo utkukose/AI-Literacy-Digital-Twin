@@ -44,6 +44,7 @@ import public_campus
 import scoring
 import service
 import sign_ins
+import visits
 import staff
 import storage
 import suspensions
@@ -1081,6 +1082,7 @@ def admin_me(admin: Admin = Depends(current_admin),
             "can_manage_people": admin.admin_role in FULL_ROLES,
             "can_send_mail": admin.admin_role in FULL_ROLES,
             "can_see_sign_ins": admin.admin_role in FULL_ROLES,
+            "can_see_visits": admin.admin_role in FULL_ROLES,
             "can_see_solves": admin.admin_role in FULL_ROLES}
 
 
@@ -2360,6 +2362,32 @@ def sign_in_log(status: str | None = None, q: str | None = None, limit: int = 10
             "resend_after": _api.CODE_RESEND_AFTER,
             "code_minutes": int(CODE_TTL.total_seconds() // 60),
             "demo": demo.active()}
+
+
+# ---------------------------------------------------------------------------
+# Pages opened
+# ---------------------------------------------------------------------------
+#
+# Every opening of a page over the last year (migration 034), for the full
+# administrators to look into misuse: when, from which address and country,
+# the page and the browser. Nothing in it names a person. The demo has no
+# record to show: the record is the platform's own, and its addresses are
+# real people's.
+
+@router.get("/visits")
+def visit_log(q: str | None = None, limit: int = 100,
+              admin: Admin = Depends(current_admin),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    if admin.admin_role not in FULL_ROLES:
+        raise HTTPException(403, say(admin.locale,
+                                     "Ziyaret kaydını yalnızca tam yetkili yöneticiler görür.",
+                                     "Only full administrators see the visit record."))
+    if demo.active():
+        return {"rows": [], "summary": None, "keep_days": visits.KEEP_DAYS, "geo": None,
+                "credit": visits.GEO_CREDIT, "demo": True}
+    return {"rows": visits.listing(conn, (q or "")[:60], max(1, min(limit, 500))),
+            "summary": visits.summary(conn), "keep_days": visits.keep_days(conn),
+            "geo": visits.geo_built(), "credit": visits.GEO_CREDIT, "demo": False}
 
 
 # ---------------------------------------------------------------------------

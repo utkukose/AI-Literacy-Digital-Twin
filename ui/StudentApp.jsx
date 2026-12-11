@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, createContext, useContext } from "react";
 import { auth, me, cases, files, reports, news, awardList, contests, ApiError, useMock, isMock,
-         mockScore, mockElo, mockDelay } from "./apiClient";
+         mockScore, mockElo, mockDelay, visitOnce } from "./apiClient";
 import { ArtImage, AwardImage, awardSrc } from "./badgeArt.jsx";
 import { Avatar, avatarList, avatarName, avatarSrc, avatarTone, initialsOf } from "./avatarArt.jsx";
 import { openingLang, pickLang, pickedThisVisit, showLang } from "./language.js";
@@ -73,6 +73,7 @@ const T = {
     landingSub: "Kampüs İkizi Platformu",
     landingLede: "Bu platformda gündelik hayatta ve çalışma hayatında yapay zekâ ile ilgili karşılaşabileceğin vakaları çözebilirsin. Verdiğin her cevap sayesinde dijital ikizin seni biraz daha iyi tanır ve yedi alandan hangisinde güçlü olduğunu, hangisinde zorlandığını gösterir. Süreç senin ve bütün kampüsün yapay zekâ farkındalığını geliştirme odaklıdır.",
     signInHead: "Sisteme giriş",
+    visitsLine: "Bugün {today}, toplam {total} ziyaret",
     toSignIn: "Sisteme giriş",
     newsHead: "Duyurular",
     newsMore: "Devamını oku", newsLess: "Kısalt",
@@ -429,6 +430,7 @@ const T = {
     landingSub: "Campus Twin Platform",
     landingLede: "Here you solve cases about AI that you may come across in everyday life and at work. With every answer your digital twin gets to know you a little better and shows which of the seven areas you are strong in and which you find hard. The aim is to raise your own AI awareness and that of the whole campus.",
     signInHead: "Sign in",
+    visitsLine: "{today} visits today, {total} in all",
     toSignIn: "Sign in",
     newsHead: "Announcements",
     newsMore: "Read more", newsLess: "Show less",
@@ -3064,6 +3066,14 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
   const [campusOpen, setCampusOpen] = useState(false);
   // Whether the landing page has all it shows above the form.
   const [landed, setLanded] = useState(false);
+  // The visitors of today and of all days, for the line under the panel.
+  const [visitCount, setVisitCount] = useState(null);
+  const countText = (n) => Number(n).toLocaleString(lang === "en" ? "en-GB" : "tr-TR");
+  useEffect(() => {
+    let off = false;
+    visitOnce().then((v) => { if (!off && v) setVisitCount(v); });
+    return () => { off = true; };
+  }, []);
   useEffect(() => {
     let off = false;
     news.landing().then((r) => {
@@ -3280,7 +3290,15 @@ function Join({ t, lang, setLang, embedded, onDone, suspended: suspendedAtStart,
               </p>
             )}
           </div>
-          {card}
+          <div className="landing-side">
+            {card}
+            {visitCount?.today != null && visitCount?.total != null && (
+              <p style={S.visitsLine} data-visits={visitCount.total}>
+                {t.visitsLine.replace("{today}", countText(visitCount.today))
+                  .replace("{total}", countText(visitCount.total))}
+              </p>
+            )}
+          </div>
         </div>
       ) : card}
 
@@ -6502,10 +6520,11 @@ const CSS = `${THEME_CSS}
 @media (min-width: 900px) {
   .landing { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 28px 40px;
              align-items: start; }
-  .landing > .landing-card { position: sticky; top: 16px; }
+  .landing > .landing-side { position: sticky; top: 16px; }
 }
 .landing-jump { display: none !important; }
 @media (max-width: 899px) { .landing-jump { display: flex !important; } }
+.landing-side { min-width: 0; }
 .landing-card { scroll-margin-top: 12px; }
 .tw-first { display: grid; gap: 14px; padding-top: 14px; }
 .tw-first > [data-panel="cases"] { margin-top: 8px; }
@@ -7194,6 +7213,8 @@ const S = {
   markWide: { height: 22, width: "auto" },
   markSeal: { height: 22, width: "auto" },
   colophonName: { fontSize: 11, color: MUTED, lineHeight: 1.45, maxWidth: "52ch" },
+  visitsLine: { margin: "8px 0 0", fontSize: 12, color: MUTED, textAlign: "center",
+                fontVariantNumeric: "tabular-nums" },
   colophonSep: { color: LINE },
   credits: { display: "grid", gap: 1, marginTop: 2 },
   creditsCap: { fontSize: 11, fontWeight: 600, color: MUTED, marginBottom: 2 },

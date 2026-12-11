@@ -481,6 +481,25 @@ const L = {
                domain_closed: "alan adı kapatılmış" },
     signFailure: "posta sunucusu almadı: {why}",
     signAfter: "{m} dk {s} sn sonra",
+    // the record of pages opened
+    visitHead: "Ziyaret kaydı",
+    visitWhat: "Platformun bir sayfası her açıldığında IP adresi, zaman, IP adresinden bulunan ülke, açılan sayfa ve tarayıcının kendini tanıttığı ad kaydedilir. Kayıtlar {days} gün tutulur, sonra kendiliğinden silinir. Hiçbir kayıt bir hesaba bağlanmaz ve bu kaydı yalnızca tam yetkili yöneticiler görür.",
+    visitToday: "Bugün",
+    visitTodayLine: "{today} ziyaretçi, {opens} sayfa açılışı ve {addresses} farklı IP adresi.",
+    visitSince: "Sayaç {date} tarihinde başladı, o günden bu yana toplam {total} ziyaret.",
+    visitCounted: "Giriş sayfasında, sisteme giriş panelinin altındaki satır bu sayıları gösterir. Bir IP adresi ile bir tarayıcı bir günde bir kez sayılır.",
+    visitDays: "Son 14 gün", visitDay: "Gün", visitVisitors: "Ziyaretçi", visitOpens: "Sayfa açılışı",
+    visitCountries: "Son 7 günde ülkelere göre IP adresi sayısı",
+    visitNoCountry: "Ülkesi bilinmeyen",
+    visitSearch: "IP adresi, IP adresinin başı, ülke kodu (TR gibi) ya da sayfa",
+    visitFind: "Ara", visitRefresh: "Yenile",
+    visitEmpty: "Bu aramaya uyan kayıt yok.",
+    visitNone: "Henüz kayıt yok.",
+    visitMore: "En yeni {n} kayıt görünür. Daha eskileri için aramayı daralt.",
+    visitDemo: "Ziyaret kaydı platformun kendisine aittir ve gerçek kişilerin IP adreslerini içerir, bu yüzden tanıtımda gösterilmez.",
+    visitGeo: "Ülke, sunucudaki bir veritabanından bulunur ve IP adresi bunun için başka bir yere gönderilmez. Veritabanının tarihi: {date}.",
+    visitGeoNone: "Ülke veritabanı sunucuda bulunamadı, bu yüzden kayıtlarda ülke yer almaz.",
+    visitCols: { at: "Zaman", ip: "IP adresi", country: "Ülke", page: "Sayfa", agent: "Tarayıcı" },
     // who solved which case
     solveHead: "Vaka çözüm kaydı",
     solveWhat: "Son {days} günde kimin hangi vakayı ne zaman bitirdiği ya da kaç adımını cevaplayıp yarıda bıraktığı. Yöneticilerin, editörlerin ve vaka yazarlarının test çözümleri ayrıca işaretlenir. Kayıtta puan, süre ve cevaplar yer almaz. Bu kaydı yalnızca tam yetkili yöneticiler görür.",
@@ -1069,6 +1088,25 @@ const L = {
                domain_closed: "domain closed" },
     signFailure: "the mail server did not take it: {why}",
     signAfter: "after {m} min {s} s",
+    // the record of pages opened
+    visitHead: "Visit record",
+    visitWhat: "Each time a page of the platform is opened, the IP address, the time, the country found from the IP address, the page opened and the name the browser gives itself are recorded. The records are kept for {days} days and then deleted automatically. No record is tied to an account, and only full administrators see this record.",
+    visitToday: "Today",
+    visitTodayLine: "{today} visitors, {opens} page openings and {addresses} different IP addresses.",
+    visitSince: "The count began on {date}, with {total} visits in all since then.",
+    visitCounted: "The line under the sign-in panel shows these numbers. An IP address and a browser are counted once a day.",
+    visitDays: "Last 14 days", visitDay: "Day", visitVisitors: "Visitors", visitOpens: "Page openings",
+    visitCountries: "IP addresses by country over the last 7 days",
+    visitNoCountry: "Country unknown",
+    visitSearch: "IP address, the start of an IP address, a country code (such as TR) or a page",
+    visitFind: "Search", visitRefresh: "Refresh",
+    visitEmpty: "No record matches this search.",
+    visitNone: "No records yet.",
+    visitMore: "The newest {n} records are shown. Narrow the search for older ones.",
+    visitDemo: "The visit record belongs to the platform itself and holds real people's IP addresses, so the demo does not show it.",
+    visitGeo: "The country is found from a database on the server, and the IP address is sent nowhere else for it. Date of the database: {date}.",
+    visitGeoNone: "The country database was not found on the server, so the records carry no country.",
+    visitCols: { at: "Time", ip: "IP address", country: "Country", page: "Page", agent: "Browser" },
     solveHead: "Case solve log",
     solveWhat: "Who finished which case and when over the last {days} days, or how many of its steps they answered before stopping. Test runs by administrators, editors and case authors are marked. Points, times taken and answers are not in the log. Only full administrators see it.",
     solveRose: "The campus rose's petals",
@@ -1353,6 +1391,8 @@ const admin = {
   signIns: ({ status = "", q = "", limit = 100 } = {}) =>
     call(`/admin/sign-ins?${new URLSearchParams({ ...(status ? { status } : {}),
                                                  ...(q ? { q } : {}), limit })}`),
+  visits: ({ q = "", limit = 100 } = {}) =>
+    call(`/admin/visits?${new URLSearchParams({ ...(q ? { q } : {}), limit })}`),
   solves: ({ status = "", q = "", limit = 100 } = {}) =>
     call(`/admin/solves?${new URLSearchParams({ ...(status ? { status } : {}),
                                                ...(q ? { q } : {}), limit })}`),
@@ -1918,6 +1958,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
             <CodeLimitCard t={t} offline={offline} />
             {(offline || live.who.can_see_sign_ins) && (
               <SignInLogCard t={t} lang={lang} offline={offline} />
+            )}
+            {(offline || live.who.can_see_visits) && (
+              <VisitLogCard t={t} lang={lang} offline={offline} />
             )}
             <NumberSettingCard t={t} offline={offline} setting={FAST_LIMIT} />
           </div>
@@ -5256,7 +5299,7 @@ function Answers({ t, narrow, offline }) {
   const ordered = [...data.cases].sort((a, b) =>
     (a.open - b.open) || ((b.finished / Math.max(1, needed(b))) - (a.finished / Math.max(1, needed(a)))));
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <section style={S.card}>
         <div style={S.cardHead}>{t.ruleHead}</div>
         <p style={S.note}>{t.ruleWhat}</p>
@@ -6787,7 +6830,7 @@ function Reports({ t, lang, live, offline }) {
   const worst = dims.length ? Math.min(...dims.map((d) => d.theta)) : 0;
   const best = dims.length ? Math.max(...dims.map((d) => d.theta)) : 1;
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <section style={S.card}>
         <div style={S.cardHead}>{t.participation} · {t.byUnit}</div>
         <div style={S.list}>
@@ -7943,6 +7986,212 @@ function SignInLogCard({ t, lang, offline }) {
   );
 }
 
+/* Every opening of a page over the last year, for the full administrators to
+   look into misuse: when, the address and its country, the page and the
+   browser. Nothing in it names a person. The country is found on the server,
+   from DB-IP's database, whose licence asks for the credit at the foot. */
+const VISIT_LIMIT = 100;
+
+/* The browser and the system from the name a browser gives itself, in two
+   words; the whole name stays in the cell's tooltip. */
+function agentShort(ua) {
+  if (!ua) return "—";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera"
+    : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome"
+      : /Safari\//.test(ua) ? "Safari" : /bot|crawl|spider/i.test(ua) ? "Bot" : null;
+  const system = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android"
+    : /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS"
+      : /Linux/.test(ua) ? "Linux" : null;
+  return [browser, system].filter(Boolean).join(" · ") || ua.slice(0, 40);
+}
+
+function countryName(code, lang) {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames([lang === "tr" ? "tr-TR" : "en-GB"], { type: "region" }).of(code);
+  } catch { return code; }
+}
+
+/* Without a server: a morning of made-up visits, from the address blocks kept
+   for examples. */
+function sampleVisits(q) {
+  const at = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+    + " Chrome/131.0.0.0 Safari/537.36";
+  const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15"
+    + " (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+  const all = [
+    { at: at(2), ip: "192.0.2.41", country: "TR", page: "ana-sayfa", agent: CHROME },
+    { at: at(5), ip: "198.51.100.7", country: "TR", page: "kampus", agent: PHONE },
+    { at: at(9), ip: "203.0.113.200", country: "DE", page: "ana-sayfa", agent: CHROME },
+    { at: at(14), ip: "192.0.2.41", country: "TR", page: "hakkinda", agent: CHROME },
+    { at: at(31), ip: "2001:db8::51", country: "NL", page: "demo", agent: PHONE },
+  ];
+  const needle = (q || "").trim().toLowerCase();
+  const rows = all.filter((r) => !needle || (needle.length === 2 && /^[a-z]{2}$/.test(needle)
+    ? r.country?.toLowerCase() === needle
+    : r.ip.startsWith(needle) || r.page.startsWith(needle)));
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  return {
+    rows, keep_days: 365, geo: "2026-06-01", demo: false,
+    credit: { text: "IP Geolocation by DB-IP", href: "https://db-ip.com" },
+    summary: { today: 4, total: 1286, visits_today: 5, addresses_today: 4, first_day: day(40),
+               days: [{ day: day(0), visitors: 4, visits: 5 }, { day: day(1), visitors: 38, visits: 61 },
+                      { day: day(2), visitors: 41, visits: 70 }],
+               countries: [{ country: "TR", addresses: 52 }, { country: "DE", addresses: 2 },
+                           { country: "NL", addresses: 1 }, { country: null, addresses: 1 }] },
+  };
+}
+
+function VisitLogCard({ t, lang, offline }) {
+  const [data, setData] = useState(null);
+  const [flash, setFlash] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const load = React.useCallback(async (q = "") => {
+    if (offline) { setData(sampleVisits(q)); return; }
+    setBusy(true);
+    try { setData(await admin.visits({ q, limit: VISIT_LIMIT })); setFlash(null); }
+    catch (e) { setFlash(e.message); }
+    finally { setBusy(false); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!data) {
+    return flash ? (
+      <section style={S.card} data-panel="visits">
+        <div style={S.cardHead}>{t.visitHead}</div>
+        <p style={S.hint}>{flash}</p>
+      </section>
+    ) : null;
+  }
+
+  const num = (x) => Number(x ?? 0).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB");
+  const days = data.keep_days ?? 365;
+  const sum = data.summary;
+  const rows = data.rows ?? [];
+  const searched = Boolean(query.trim());
+  const dayOf = (iso, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString(
+    lang === "tr" ? "tr-TR" : "en-GB",
+    long ? { day: "numeric", month: "long", year: "numeric" }
+      : { day: "numeric", month: "short", weekday: "short" });
+
+  return (
+    <section style={S.card} data-panel="visits">
+      <div style={S.cardHead}>{t.visitHead}</div>
+      <p style={S.note}>{fillIn(t.visitWhat, { days })}</p>
+      {data.demo && <p style={S.hint} data-visit-demo>{t.visitDemo}</p>}
+
+      {sum && (
+        <div data-visit-summary style={{ marginTop: 12 }}>
+          <div style={S.ruleCap}>{t.visitToday}</div>
+          <p style={S.hint} data-visit-today>
+            {fillIn(t.visitTodayLine, { today: num(sum.today), opens: num(sum.visits_today),
+                                        addresses: num(sum.addresses_today) })}
+            {sum.first_day && <> {fillIn(t.visitSince, { date: dayOf(sum.first_day, true),
+                                                         total: num(sum.total) })}</>}
+          </p>
+          <p style={S.hint}>{t.visitCounted}</p>
+          {sum.countries?.length > 0 && (
+            <>
+              <div style={{ ...S.ruleCap, marginTop: 10 }}>{t.visitCountries}</div>
+              <div style={S.chips} data-visit-countries>
+                {sum.countries.map((c) => (
+                  <span key={c.country ?? "none"}
+                    style={{ ...S.pill, fontFamily: "inherit", fontSize: 12, color: TEXT, borderColor: LINE }}
+                    data-country={c.country ?? ""}>
+                    {(countryName(c.country, lang) ?? t.visitNoCountry)} · {num(c.addresses)}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+          {sum.days?.length > 0 && (
+            <div style={{ overflowX: "auto", marginTop: 10 }}>
+              <div style={S.ruleCap}>{t.visitDays}</div>
+              <table style={{ ...S.table, maxWidth: 460 }}>
+                <thead>
+                  <tr>
+                    <th style={{ ...S.th, textAlign: "left" }}>{t.visitDay}</th>
+                    <th style={{ ...S.th, textAlign: "right" }}>{t.visitVisitors}</th>
+                    <th style={{ ...S.th, textAlign: "right" }}>{t.visitOpens}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sum.days.map((d) => (
+                    <tr key={d.day} data-visit-day={d.day}>
+                      <td style={S.td}>{dayOf(d.day)}</td>
+                      <td style={S.tdNum}>{num(d.visitors)}</td>
+                      <td style={S.tdNum}>{num(d.visits)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      <form style={S.ruleForm} data-form="visit-search"
+        onSubmit={(e) => { e.preventDefault(); load(query.trim()); }}>
+        <label style={{ ...S.limitField, flex: "2 1 260px" }}>
+          <span style={S.ruleCap}>{t.visitSearch}</span>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} data-field="visit-q"
+            autoComplete="off" spellCheck={false} style={{ ...S.input, fontFamily: MONO }} />
+        </label>
+        <div style={{ ...S.actions, marginTop: 0, alignSelf: "flex-end" }}>
+          <button type="submit" disabled={busy} data-action="visit-search"
+            style={{ ...S.primary, ...(busy ? S.disabled : null) }}>
+            {searched ? t.visitFind : t.visitRefresh}</button>
+        </div>
+      </form>
+
+      {rows.length === 0 ? (
+        <p style={{ ...S.hint, marginTop: 12 }} data-visit-empty>
+          {searched ? t.visitEmpty : t.visitNone}
+        </p>
+      ) : (
+        <div style={{ overflowX: "auto", marginTop: 12 }}>
+          <table style={S.table} data-visit-rows>
+            <thead>
+              <tr>
+                {["at", "ip", "country", "page", "agent"].map((k) => (
+                  <th key={k} style={{ ...S.th, textAlign: "left" }}>{t.visitCols[k]}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={`${r.at}-${r.ip}-${i}`} data-visit={r.ip}>
+                  <td style={{ ...S.td, whiteSpace: "nowrap" }}>{stamp(lang, r.at, true)}</td>
+                  <td style={{ ...S.td, fontFamily: MONO, fontSize: 12.5 }} data-user-content>{r.ip}</td>
+                  <td style={{ ...S.td, whiteSpace: "nowrap" }} data-visit-country={r.country ?? ""}>
+                    {r.country ? `${countryName(r.country, lang)} (${r.country})` : "—"}
+                  </td>
+                  <td style={{ ...S.td, fontFamily: MONO, fontSize: 12.5 }}>{r.page}</td>
+                  <td style={S.td} title={r.agent}>{agentShort(r.agent)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length >= VISIT_LIMIT && <p style={S.hint}>{fillIn(t.visitMore, { n: VISIT_LIMIT })}</p>}
+      {!data.demo && (
+        <p style={{ ...S.hint, marginTop: 10 }} data-visit-geo>
+          {data.geo ? fillIn(t.visitGeo, { date: stamp(lang, data.geo) }) : t.visitGeoNone}{" "}
+          {data.credit && (
+            <a href={data.credit.href} target="_blank" rel="noopener noreferrer"
+              data-visit-credit>{data.credit.text}</a>
+          )}
+        </p>
+      )}
+      {flash && <p style={S.flash} role="status">{flash}</p>}
+    </section>
+  );
+}
+
 /* Who answered which case over the last thirty days, for the full
    administrators, with how far the campus rose has opened above it. Points,
    times taken and answers are not in it. */
@@ -8669,7 +8918,9 @@ const S = {
              margin: "0 0 12px" },
   demo: { fontSize: 11.5, color: MUTED, textAlign: "center", marginTop: 18 },
 
-  stack: { display: "grid", gap: 12 },
+  // One column that a wide table cannot push past the screen: the table scrolls
+  // inside its card instead of the page scrolling sideways on a phone.
+  stack: { display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" },
 
   picRow: { display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" },
   picFrame: { width: 210, maxWidth: "100%", aspectRatio: "3 / 2", borderRadius: 9,
