@@ -68,8 +68,11 @@ const L = {
     twinLedeAlone: "Her yaprak, kampüste o alanda orta zorlukta bir adımın doğru çözülme olasılığını gösteriyor.",
     twinLedePast: "Her yaprak, seçilen günün sonunda kampüste o alanda orta zorlukta bir adımın doğru çözülme olasılığını gösteriyor. Kesik çizgi bugünkü durum.",
     budNote: "Bir alan, en az {n} kişi cevap verince ölçülmeye başlar.",
+    colGroup: "Kampüs ikizine göre",
+    colArea: "Alan", colLevel: "Kampüsün düzeyi", colConf: "Güven-isabet düzeyi",
+    levelKey: "{col} sütunu, yaprağın gösterdiği olasılığı sözcükle ifade eder. {words} düzeylerini ayıran sınırlar {cuts} olarak belirlenmiştir.",
     confOver: "fazla emin", confUnder: "az emin", confFine: "dengeli",
-    confNote: "Sağdaki sözcük, o alanda verilen güvenin isabetle ne kadar uyuştuğunu gösteriyor.",
+    confNote: "{col} sütunu, kampüsün o alanda cevaplarla birlikte bildirdiği ortalama güveni doğru çözülen adımların oranıyla karşılaştırır. Güven, isabeti {g} puandan fazla aşarsa “{over}”, isabetin {g} puandan fazla altında kalırsa “{under}”, aradaki fark {g} puanı geçmezse “{fine}” yazılır.",
     twinAcc: "Kampüsteki ikizler {n} adımın sonucunu önceden tahmin etti. Bu tahminlerin Brier puanı {b}. Sıfır kusursuz tahmin demek, 0,25 ise her adım için %50 demekle aynı.",
     // the sky and the weather
     skyRise: "Gün doğumu", skySet: "Gün batımı", skyMoon: "Ay",
@@ -178,8 +181,11 @@ const L = {
     twinLedeAlone: "Each petal is the campus's chance of solving a step of average difficulty in that area.",
     twinLedePast: "Each petal is the campus's chance, at the end of the chosen day, of solving a step of average difficulty in that area. The dashed line is today.",
     budNote: "An area answered by fewer than {n} people is not measured yet.",
+    colGroup: "According to the campus twin",
+    colArea: "Area", colLevel: "Campus level", colConf: "Confidence and accuracy",
+    levelKey: "The {col} column puts the chance a petal shows into words. {words} are separated at {cuts}.",
     confOver: "overconfident", confUnder: "underconfident", confFine: "balanced",
-    confNote: "The word on the right shows how well the confidence given in that area matches the accuracy.",
+    confNote: "The {col} column compares the average confidence the campus states with its answers in that area with the share of steps it solves correctly. Confidence more than {g} points above accuracy reads “{over}”, more than {g} points below it reads “{under}”, and anything in between reads “{fine}”.",
     twinAcc: "The twins on campus predicted the outcome of {n} steps in advance, with a Brier score of {b}. Zero is a perfect forecast, and 0.25 is the same as saying 50% for every step.",
     skyRise: "Sunrise", skySet: "Sunset", skyMoon: "Moon",
     roseWord: { bare: "Rose bushes bare", pruned: "Pruning time in the rose gardens",
@@ -809,12 +815,15 @@ const BAND_TONE = { above: "var(--ink-good)", around: "var(--ink-quiet)", below:
                     unknown: "var(--muted)" };
 
 /* A level is a θ mean, shown as one of five plain words covering the range
-   the twin produces. */
+   the twin produces. The cuts are θ values; the campus twin's key gives them
+   as the chance of solving a step of average difficulty, as the petals do. */
+const LEVEL_CUTS = [-0.5, 0.2, 0.9, 1.6];
+const LEVEL_WORDS = {
+  tr: ["çok zayıf", "zayıf", "orta", "iyi", "çok iyi"],
+  en: ["very weak", "weak", "fair", "good", "very good"],
+};
 function levelWord(level, lang) {
-  const tr = ["çok zayıf", "zayıf", "orta", "iyi", "çok iyi"];
-  const en = ["very weak", "weak", "fair", "good", "very good"];
-  const i = level < -0.5 ? 0 : level < 0.2 ? 1 : level < 0.9 ? 2 : level < 1.6 ? 3 : 4;
-  return (lang === "tr" ? tr : en)[i];
+  return LEVEL_WORDS[lang === "tr" ? "tr" : "en"][LEVEL_CUTS.filter((c) => level >= c).length];
 }
 
 /* `from` as for useActivity; null asks nothing, for a part that is closed to
@@ -849,7 +858,11 @@ function useTwinAccuracy(from = "") {
   return data;
 }
 
-const confWord = (gap) => (gap == null ? null : gap > 0.08 ? "confOver" : gap < -0.08 ? "confUnder" : "confFine");
+/* Confidence further than this from accuracy, either way, gives an area its
+   verdict; the campus twin's key says it in points. */
+const CONF_GAP = 0.08;
+const confWord = (gap) => (gap == null ? null
+  : gap > CONF_GAP ? "confOver" : gap < -CONF_GAP ? "confUnder" : "confFine");
 const CONF_TONE = { confOver: "var(--ink)", confUnder: "var(--ink-warn)", confFine: "var(--ink-quiet)" };
 
 function useUnitAwareness(unitId, from = "") {
@@ -984,6 +997,22 @@ function CampusRose({ areas, mine, lang, people, C, today }) {
   );
 }
 
+/* The campus twin's list is one grid, so the column heads stand over their
+   words in every row, under one head that says whose words they are; the
+   confidence column is left out until it has any. */
+const AW_COLS = { conf: "18px minmax(110px, 1fr) auto auto", plain: "18px minmax(110px, 1fr) auto" };
+
+/* A line of the key under the list, the column it explains set in bold where
+   {col} stands. */
+function KeyLine({ text, col, ...rest }) {
+  const [before, after = ""] = text.split("{col}");
+  return (
+    <p style={S.awSmall} {...rest}>
+      {before}<strong style={S.awKeyCol}>{col}</strong>{after}
+    </p>
+  );
+}
+
 function CampusAwareness({ data, accuracy, lang, t, mine, C, asOf, today }) {
   if (!data?.areas?.length) return null;
   const sure = Object.fromEntries((accuracy?.areas ?? []).map((a) => [a.dimension, a]));
@@ -997,6 +1026,15 @@ function CampusAwareness({ data, accuracy, lang, t, mine, C, asOf, today }) {
   const worst = measured[0];
   const people = Number(data.people ?? 0);
   const count = people.toLocaleString(lang === "tr" ? "tr-TR" : "en-GB");
+  // The second column is there once any area has a verdict on its confidence.
+  const hasConf = data.areas.some((a) => confWord(sure[a.dimension]?.gap));
+  const listOf = (xs) => `${xs.slice(0, -1).join(", ")}${lang === "tr" ? " ve " : " and "}${xs[xs.length - 1]}`;
+  const words = listOf(LEVEL_WORDS[lang === "tr" ? "tr" : "en"]);
+  const levelKey = t.levelKey
+    .replace("{words}", words.charAt(0).toLocaleUpperCase(lang === "tr" ? "tr-TR" : "en-GB") + words.slice(1))
+    .replace("{cuts}", listOf(LEVEL_CUTS.map((c) => pctText(Math.round(sig(c) * 100), lang))));
+  const confKey = t.confNote.split("{g}").join(String(Math.round(CONF_GAP * 100)))
+    .replace("{over}", t.confOver).replace("{under}", t.confUnder).replace("{fine}", t.confFine);
   return (
     <section style={S.awCard} data-panel="campus-twin" data-as-of={asOf ? "past" : "now"}>
       <div style={S.awHead}>{t.awareness}</div>
@@ -1025,28 +1063,44 @@ function CampusAwareness({ data, accuracy, lang, t, mine, C, asOf, today }) {
         </div>
         <div>
           <p style={S.awSmall}>{now ? t.twinLedePast : mine ? t.twinLede : t.twinLedeAlone}</p>
-          <div style={S.awList}>
+          <div style={{ ...S.awList, gridTemplateColumns: hasConf ? AW_COLS.conf : AW_COLS.plain }}
+            role="table" aria-label={t.campusTwin} data-twin-table>
+            <div style={S.awRow} role="row" data-twin-group>
+              <span style={{ gridColumn: "span 2" }} role="columnheader" />
+              <span style={{ ...S.awTh, ...S.awGroup, gridColumn: hasConf ? "span 2" : "span 1" }}
+                role="columnheader" aria-colspan={hasConf ? 2 : 1}>{t.colGroup}</span>
+            </div>
+            <div style={S.awRow} role="row" data-twin-head>
+              <span style={{ ...S.awTh, gridColumn: "span 2" }} role="columnheader">{t.colArea}</span>
+              <span style={{ ...S.awTh, textAlign: "right" }} role="columnheader">{t.colLevel}</span>
+              {hasConf && (
+                <span style={{ ...S.awTh, ...S.awThConf }} role="columnheader">{t.colConf}</span>
+              )}
+            </div>
+            <span style={S.awRule} aria-hidden="true" />
             {data.areas.map((a) => {
               const tone = a.level == null ? C.muted
                 : a.level < 0 ? "var(--ink)" : a.level < 0.8 ? "var(--ink-warn)" : "var(--ink-good)";
+              const word = confWord(sure[a.dimension]?.gap);
               return (
-                <div key={a.dimension} style={S.awRow}>
-                  <span style={S.awIcon}>{AREA_ICON[a.dimension]}</span>
-                  <span style={S.awName}>{AREA[lang][a.dimension] ?? a.dimension}</span>
-                  <span style={{ ...S.awWord, color: tone }}>
+                <div key={a.dimension} style={S.awRow} role="row" data-area={a.dimension}>
+                  <span style={S.awIcon} aria-hidden="true">{AREA_ICON[a.dimension]}</span>
+                  <span style={S.awName} role="rowheader">{AREA[lang][a.dimension] ?? a.dimension}</span>
+                  <span style={{ ...S.awWord, color: tone }} role="cell">
                     {a.level == null ? "—" : levelWord(a.level, lang)}
                   </span>
-                  {confWord(sure[a.dimension]?.gap) && (
-                    <span style={{ ...S.awConf, color: CONF_TONE[confWord(sure[a.dimension].gap)] }}
-                      data-conf={confWord(sure[a.dimension].gap)}>
-                      {t[confWord(sure[a.dimension].gap)]}
+                  {hasConf && (
+                    <span style={{ ...S.awConf, color: word ? CONF_TONE[word] : C.muted }} role="cell"
+                      data-conf={word ?? undefined}>
+                      {word ? t[word] : "—"}
                     </span>
                   )}
                 </div>
               );
             })}
           </div>
-          {Object.values(sure).some((a) => a.gap != null) && <p style={S.awSmall}>{t.confNote}</p>}
+          <KeyLine text={levelKey} col={t.colLevel} data-key="level" />
+          {hasConf && <KeyLine text={confKey} col={t.colConf} data-key="conf" />}
           {twinAcc && (
             <p style={S.awSmall} data-panel="twin-accuracy">
               {t.twinAcc.replace("{n}", twinAcc.n.toLocaleString(lang === "tr" ? "tr-TR" : "en-GB"))
@@ -3732,17 +3786,21 @@ const S = {
   keySwatch: { width: 14, height: 10, borderRadius: 3 },
   keyLine: { width: 16, height: 0, borderTop: `2.2px solid ${V("--text")}`, borderRadius: 2 },
   keyDash: { width: 16, height: 0, borderTop: `2px dashed ${V("--text")}`, opacity: 0.8 },
-  awList: { display: "grid", gap: 8, marginBottom: 14 },
-  awRow: { display: "grid", gridTemplateColumns: "18px minmax(110px, 1fr) auto auto",
-           alignItems: "center", gap: 9 },
+  awList: { display: "grid", columnGap: 9, rowGap: 8, alignItems: "center", marginBottom: 14 },
+  awRow: { display: "contents" },
+  awTh: { fontSize: 11, fontWeight: 600, lineHeight: 1.3, color: V("--muted"), alignSelf: "end" },
+  awThConf: { textAlign: "right", justifySelf: "end", maxWidth: 104 },
+  awGroup: { textAlign: "center", paddingBottom: 3, borderBottom: `1px solid ${V("--line")}` },
+  awRule: { gridColumn: "1 / -1", height: 1, background: V("--line") },
+  awKeyCol: { fontWeight: 600, color: V("--text") },
   awIcon: { fontFamily: EMOJI_FONT, fontSize: 14, lineHeight: 1 },
-  awName: { fontSize: 12.5, whiteSpace: "nowrap", overflow: "hidden",
-            textOverflow: "ellipsis" },
+  /* A long area name wraps on a narrow screen rather than losing its end. */
+  awName: { fontSize: 12.5, lineHeight: 1.3 },
   awBarWrap: { height: 7, borderRadius: 99, background: V("--line"),
                overflow: "hidden" },
   awBar: { display: "block", height: "100%", borderRadius: 99 },
-  awWord: { fontSize: 12.5, fontWeight: 600, textAlign: "right" },
-  awConf: { fontSize: 11.5, fontWeight: 600, textAlign: "right", minWidth: 74 },
+  awWord: { fontSize: 12.5, fontWeight: 600, textAlign: "right", whiteSpace: "nowrap" },
+  awConf: { fontSize: 11.5, fontWeight: 600, textAlign: "right", minWidth: 74, whiteSpace: "nowrap" },
   barsHidden: { fontSize: 11.5, lineHeight: 1.45, color: V("--muted"), margin: "0 0 14px" },
   awNote: { fontSize: 11, color: V("--muted"), lineHeight: 1.45, margin: "12px 0 0" },
 
