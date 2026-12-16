@@ -24,10 +24,11 @@ const L = {
     west: "Batı Yerleşkesi", east: "Doğu Yerleşkesi", districts: "İlçe Birimleri",
     all: "Tümü", busy: "Hareketli", quiet: "Sessiz",
     sizeReg: "Kayıtlı kişi sayısına göre", sizeAct: "Katılıma göre",
-    campusTotal: "Yerleşke toplamı", nothing: "Bu hafta katılım yok",
+    campusTotal: "Yerleşke toplamı", nothing: "Son 7 günde katılım yok",
+    unplacedNote: "Üstteki şerit, haritada yeri olmayan birimlerdeki kişileri de saydığı için daha büyük bir sayı gösterebilir.",
     note: "Harita, katılımı ve alanlara göre farkındalığı gösterir. Birimler puanla sıralanmaz.",
     awareness: "Farkındalık",
-    awLede: "Kampüsün en zayıf olduğu alan: {area}. Bu bilgi {people} kişinin cevaplarına dayanıyor.",
+    awLede: "Kampüsün yedi alan arasında en zayıf olduğu alan: {area}. Bu bilgi {people} kişinin cevaplarına dayanmaktadır.",
     awLedeNone: "Henüz hiçbir alan ölçülecek kadar cevap almadı.",
     awSoFar: "Şimdiye kadar {people} kişi cevap verdi.",
     strongestArea: "En güçlü", weakestArea: "En zayıf",
@@ -44,8 +45,8 @@ const L = {
     tickerTag: "Kampüste şimdi",
     pulseHour: "Son bir saatte {n} cevap",
     pulseToday: "Bugün {p} kişiden {n} cevap",
-    pulseWeek: "Bu hafta {n} kişi en az bir vaka bitirdi",
-    pulseCase: "{title}: Son 24 saatte {d}, bu hafta {w} kişi bitirdi",
+    pulseWeek: "Son 7 günde {n} kişi en az bir vaka bitirdi",
+    pulseCase: "{title}: Son 24 saatte {d}, son 7 günde {w} kişi bitirdi",
     pulseQuiet: "Bugün henüz cevap yok. İlk cevabı sen verebilirsin.",
     hourAnswers: "son bir saatte {n} cevap",
     liveBuild: "Son bir saatte en az iki kişinin cevap verdiği bina",
@@ -71,9 +72,10 @@ const L = {
     colGroup: "Kampüs ikizine göre",
     colArea: "Alan", colLevel: "Kampüsün düzeyi", colConf: "Güven-isabet düzeyi",
     levelKey: "{col} sütunu, yaprağın gösterdiği olasılığı sözcükle ifade eder. {words} düzeylerini ayıran sınırlar {cuts} olarak belirlenmiştir.",
+    levelLink: "Bu sözcükler kampüsün ortalamasını anlatır, kimsenin kazandığı bir seviye değildir. Kişinin rozetindeki Temel alan seviyesi için o alanda en az {p} olasılık ve en az {n} adım gerekir. Bu olasılık tablodaki “{word}” aralığına düşer.",
     confOver: "fazla emin", confUnder: "az emin", confFine: "dengeli",
     confNote: "{col} sütunu, kampüsün o alanda cevaplarla birlikte bildirdiği ortalama güveni doğru çözülen adımların oranıyla karşılaştırır. Güven, isabeti {g} puandan fazla aşarsa “{over}”, isabetin {g} puandan fazla altında kalırsa “{under}”, aradaki fark {g} puanı geçmezse “{fine}” yazılır.",
-    twinAcc: "Kampüsteki ikizler {n} adımın sonucunu önceden tahmin etti. Bu tahminlerin Brier puanı {b}. Sıfır kusursuz tahmin demek, 0,25 ise her adım için %50 demekle aynı.",
+    twinAcc: "Kampüsteki ikizler {n} adımın sonucunu önceden tahmin etti. Bu tahminlerin Brier puanı {b}. Sıfır kusursuz tahmin demek, 0,25 ise her adım için %50 demekle aynı. Bu puan ikizlerin tahminlerini ölçer ve kişinin kendini tanıma puanından ayrıdır.",
     // the sky and the weather
     skyRise: "Gün doğumu", skySet: "Gün batımı", skyMoon: "Ay",
     roseWord: { bare: "Gül dalları çıplak", pruned: "Gül bahçelerinde budama zamanı",
@@ -134,10 +136,11 @@ const L = {
     west: "West Campus", east: "East Campus", districts: "District Units",
     all: "All", busy: "Busy", quiet: "Quiet",
     sizeReg: "By people registered", sizeAct: "By activity",
-    campusTotal: "Campus total", nothing: "No activity this week",
+    campusTotal: "Campus total", nothing: "No activity in the last 7 days",
+    unplacedNote: "The strip above also counts people in units with no place on the map, so its number can be higher.",
     note: "The map shows participation and awareness by area; units are not ranked by score.",
     awareness: "Awareness",
-    awLede: "The campus is weakest at {area}. Based on {people} people.",
+    awLede: "Of the seven areas, the campus is weakest at {area}. Based on {people} people.",
     awLedeNone: "No area has had enough answers to be measured yet.",
     awSoFar: "So far {people} people have answered.", awSoFarOne: "So far one person has answered.",
     strongestArea: "Strongest", weakestArea: "Weakest",
@@ -155,9 +158,9 @@ const L = {
     pulseHour: "{n} answers in the last hour", pulseHourOne: "{n} answer in the last hour",
     pulseToday: "{n} answers from {p} people today",
     pulseTodayOne: "{n} answer from {p} person today",
-    pulseWeek: "{n} people finished a case this week",
-    pulseWeekOne: "{n} person finished a case this week",
-    pulseCase: "{title}: {d} finished in the last 24 hours, {w} this week",
+    pulseWeek: "{n} people finished a case in the last 7 days",
+    pulseWeekOne: "{n} person finished a case in the last 7 days",
+    pulseCase: "{title}: {d} finished in the last 24 hours, {w} in the last 7 days",
     pulseQuiet: "No answers yet today. The first case of the day could be yours.",
     hourAnswers: "{n} answers in the last hour", hourAnswersOne: "{n} answer in the last hour",
     liveBuild: "Buildings where at least two people answered in the last hour",
@@ -184,9 +187,10 @@ const L = {
     colGroup: "According to the campus twin",
     colArea: "Area", colLevel: "Campus level", colConf: "Confidence and accuracy",
     levelKey: "The {col} column puts the chance a petal shows into words. {words} are separated at {cuts}.",
+    levelLink: "These words describe the campus average, not a level anyone earns. The Basic area level on a person's badge needs at least {p} in that area and at least {n} steps answered there. That chance falls in the table's “{word}” range.",
     confOver: "overconfident", confUnder: "underconfident", confFine: "balanced",
     confNote: "The {col} column compares the average confidence the campus states with its answers in that area with the share of steps it solves correctly. Confidence more than {g} points above accuracy reads “{over}”, more than {g} points below it reads “{under}”, and anything in between reads “{fine}”.",
-    twinAcc: "The twins on campus predicted the outcome of {n} steps in advance, with a Brier score of {b}. Zero is a perfect forecast, and 0.25 is the same as saying 50% for every step.",
+    twinAcc: "The twins on campus predicted the outcome of {n} steps in advance, with a Brier score of {b}. Zero is a perfect forecast, and 0.25 is the same as saying 50% for every step. This score measures the twins' forecasts and is separate from a person's self-knowledge score.",
     skyRise: "Sunrise", skySet: "Sunset", skyMoon: "Moon",
     roseWord: { bare: "Rose bushes bare", pruned: "Pruning time in the rose gardens",
                 leafing: "Roses coming into leaf", buds: "Roses in bud",
@@ -818,6 +822,9 @@ const BAND_TONE = { above: "var(--ink-good)", around: "var(--ink-quiet)", below:
    the twin produces. The cuts are θ values; the campus twin's key gives them
    as the chance of solving a step of average difficulty, as the petals do. */
 const LEVEL_CUTS = [-0.5, 0.2, 0.9, 1.6];
+/* The first area level on a person's badge, as app.area_tier_rule holds it,
+   so the key can say where it falls among the campus's words. */
+const BASIC_TIER = { theta: 1.2, steps: 10 };
 const LEVEL_WORDS = {
   tr: ["çok zayıf", "zayıf", "orta", "iyi", "çok iyi"],
   en: ["very weak", "weak", "fair", "good", "very good"],
@@ -1032,7 +1039,9 @@ function CampusAwareness({ data, accuracy, lang, t, mine, C, asOf, today }) {
   const words = listOf(LEVEL_WORDS[lang === "tr" ? "tr" : "en"]);
   const levelKey = t.levelKey
     .replace("{words}", words.charAt(0).toLocaleUpperCase(lang === "tr" ? "tr-TR" : "en-GB") + words.slice(1))
-    .replace("{cuts}", listOf(LEVEL_CUTS.map((c) => pctText(Math.round(sig(c) * 100), lang))));
+    .replace("{cuts}", listOf(LEVEL_CUTS.map((c) => pctText(Math.round(sig(c) * 100), lang))))
+    + " " + t.levelLink.replace("{p}", pctText(Math.round(sig(BASIC_TIER.theta) * 100), lang))
+      .replace("{n}", BASIC_TIER.steps).replace("{word}", levelWord(BASIC_TIER.theta, lang));
   const confKey = t.confNote.split("{g}").join(String(Math.round(CONF_GAP * 100)))
     .replace("{over}", t.confOver).replace("{under}", t.confUnder).replace("{fine}", t.confFine);
   return (
@@ -3509,6 +3518,10 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
                   ))}
               </div>
               </div>
+              {/* The strip counts everyone; the map only units with a place on it. */}
+              {pastDay == null && pulse?.people_week > grandAct && (
+                <p style={S.hint} data-note="unplaced">{t.unplacedNote}</p>
+              )}
               <p style={S.hint}>{t.hint}</p>
             </>
           )}

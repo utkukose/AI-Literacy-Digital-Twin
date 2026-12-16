@@ -35,9 +35,10 @@ SPOT_NAMES = {
 # ---------------------------------------------------------------------------
 
 def place_names(conn: psycopg.Connection) -> dict[str, tuple[str, str]]:
-    """Every place on the map with its Turkish and English name."""
+    """Every place on the map with its Turkish and English name. The district
+    schools have no number and are not places a case or an event is set in."""
     names = {str(no): (tr, en or tr) for no, tr, en in conn.execute(
-        "SELECT map_no, name_tr, name_en FROM app.location").fetchall()}
+        "SELECT map_no, name_tr, name_en FROM app.location WHERE map_no IS NOT NULL").fetchall()}
     names.update(SPOT_NAMES)
     return names
 
@@ -45,7 +46,8 @@ def place_names(conn: psycopg.Connection) -> dict[str, tuple[str, str]]:
 def places(conn: psycopg.Connection, locale: str) -> list[dict]:
     """The places a case or an event can be set in, buildings first by number."""
     rows = conn.execute(
-        "SELECT map_no, name_tr, name_en, campus::text FROM app.location ORDER BY map_no"
+        "SELECT map_no, name_tr, name_en, campus::text FROM app.location"
+        " WHERE map_no IS NOT NULL ORDER BY map_no"
     ).fetchall()
     out = [{"place": str(no), "name": en if locale == "en" and en else tr, "campus": campus}
            for no, tr, en, campus in rows]
@@ -364,7 +366,8 @@ def light_of(conn: psycopg.Connection, person_id: int, tz: str) -> dict:
     cases = conn.execute(
         f"SELECT count(*) FROM app.attempt WHERE person_id = %(p)s AND finished_at >= {midnight}",
         {"p": person_id, "tz": tz}).fetchone()[0]
-    return {"place": str(place[0]) if place else None,
+    # A district school has no numbered building to light.
+    return {"place": str(place[0]) if place and place[0] is not None else None,
             "steps_today": steps, "cases_today": cases}
 
 

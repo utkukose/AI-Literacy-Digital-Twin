@@ -1352,7 +1352,7 @@ def _board_cells(conn: psycopg.Connection) -> dict[str, dict]:
     conn.commit()
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT role, people, participants, hidden, cases_finished, levels,"
-                    "       areas, even_hand FROM app.board_cells()")
+                    "       areas, even_hand, awards FROM app.board_cells()")
         cells = {r["role"]: r for r in cur.fetchall()}
     with _board_totals_lock:
         held.update(at=time.monotonic(), cells=cells)
@@ -1361,12 +1361,13 @@ def _board_cells(conn: psycopg.Connection) -> dict[str, dict]:
 
 def _add_cells(cells: list[dict]) -> dict:
     total = {"people": 0, "participants": 0, "hidden": 0, "cases_finished": 0,
-             "levels": {}, "areas": {}, "even_hand": 0}
+             "levels": {}, "areas": {}, "even_hand": 0, "awards": {}}
     for c in cells:
         for k in ("people", "participants", "hidden", "cases_finished", "even_hand"):
             total[k] += c[k]
-        for k in ("levels", "areas"):
-            for key, n in c[k].items():
+        # How many hold each mark and medal, by its code.
+        for k in ("levels", "areas", "awards"):
+            for key, n in (c.get(k) or {}).items():
                 total[k][key] = total[k].get(key, 0) + n
     return total
 
@@ -1490,7 +1491,7 @@ def _public_board(conn: psycopg.Connection, role: str, unit_id: int | None,
     who = BOARD_ROLES[role]
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT role, people, participants, hidden, cases_finished, levels,"
-                    "       areas, even_hand FROM app.board_cells(true)")
+                    "       areas, even_hand, awards FROM app.board_cells(true)")
         cells = {r["role"]: r for r in cur.fetchall()}
     rows = conn.execute(
         "SELECT b.person_id, b.username, b.avatar, b.role, b.faculty, b.department, b.bio,"
@@ -2466,7 +2467,7 @@ def _pulse(conn: psycopg.Connection, locale: str) -> dict:
         " JOIN app.location l ON l.id = ul.location_id"
         " JOIN app.v_location_activity la ON la.location_id = l.id"
         " WHERE sr.answered_at > now() - interval '1 hour'"
-        "   AND la.registered >= app.competence_threshold()"
+        "   AND la.registered >= app.competence_threshold() AND l.map_no IS NOT NULL"
         " GROUP BY l.map_no HAVING count(DISTINCT a.person_id) >= 2").fetchall()
 
     def title(key, title_tr, locales):

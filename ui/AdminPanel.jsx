@@ -255,7 +255,10 @@ const L = {
     awAdded: "Eklendi.", awUpdated: "Değişiklik kaydedildi.", awDeleted: "Silindi.",
     awChecking: "Koşulu şimdiden karşılayanlara birkaç dakika içinde verilecek.",
     awPic: "Görsel", awPicHint: "PNG, JPEG ya da WebP, en çok 5 MB. Görsel kare olarak kırpılır, en çok 512 × 512 piksele küçültülür ve içindeki konum gibi bilgiler silinir. Görsel yüklemezsen grubun görseli kullanılır.",
-    awPicAfter: "Görseli, ekledikten sonra düzenlerken yükleyebilirsin.",
+    awPicChoose: "Görsel seç", awPicChange: "Başka görsel seç", awPicDrop: "Seçilen görseli kaldır",
+    awPicWith: "Seçtiğin görsel, işaret ya da madalya eklenince yüklenir.",
+    awPicFailed: "Eklendi, ancak görsel yüklenemedi: {e} Görseli aşağıdan yeniden yükleyebilirsin.",
+    awGroupEmpty: "Bu grupta henüz madalya yok.", awAddIn: "{group} ekle",
     awPicTooSmall: "Görsel en az 96 × 96 piksel olmalı.",
     awPicUpload: "Görsel yükle", awPicReplace: "Görseli değiştir", awPicRemove: "Görseli kaldır",
     awPicDone: "Görsel yüklendi.", awPicRemoved: "Görsel kaldırıldı.",
@@ -649,6 +652,7 @@ const L = {
     changeStates: { pending: "Bekliyor", approved: "Onaylandı", rejected: "Reddedildi",
                     replaced: "Yerine yenisi geldi", withdrawn: "Geri çekildi" },
     demo: "Şu an örnek veri görüyorsun. Burada yaptığın hiçbir şey kaydedilmez.",
+    loading: "Yükleniyor…",
     offline: "Sunucuya ulaşılamadı. Panelde gezinebilirsin ama veriler örnek, değişiklikler de kaydedilmiyor.",
   },
   en: {
@@ -881,7 +885,10 @@ const L = {
     awAdded: "Added.", awUpdated: "Change saved.", awDeleted: "Removed.",
     awChecking: "Those who already meet the condition will get it within a few minutes.",
     awPic: "Picture", awPicHint: "PNG, JPEG or WebP, at most 5 MB. The picture is cropped square, made at most 512 × 512 pixels, and anything written alongside it, such as a location, is removed. Without a picture the group's own is used.",
-    awPicAfter: "You can upload a picture once it is added, while editing it.",
+    awPicChoose: "Choose a picture", awPicChange: "Choose another", awPicDrop: "Remove the chosen picture",
+    awPicWith: "The picture you choose is uploaded when the mark or medal is added.",
+    awPicFailed: "Added, but the picture could not be uploaded: {e} You can upload it again below.",
+    awGroupEmpty: "No medals in this group yet.", awAddIn: "Add {group}",
     awPicTooSmall: "A picture must be at least 96 × 96 pixels.",
     awPicUpload: "Upload a picture", awPicReplace: "Change the picture", awPicRemove: "Remove the picture",
     awPicDone: "Picture uploaded.", awPicRemoved: "Picture removed.",
@@ -1271,6 +1278,7 @@ const L = {
     changeStates: { pending: "Waiting", approved: "Approved", rejected: "Rejected",
                     replaced: "Replaced by a newer one", withdrawn: "Withdrawn" },
     demo: "You are looking at sample data; nothing you do here is saved.",
+    loading: "Loading…",
     offline: "No connection. You can look around, but the data is sample and nothing is saved.",
   },
 };
@@ -1857,25 +1865,28 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
   const profileCount = waitingProfiles
     ?? (offline ? SAMPLE_PEOPLE.queue.waiting : data?.people?.waiting ?? 0);
 
-  // Live where the server answered, sample where it did not. One place decides,
-  // so no screen can be half-real without the banner saying so.
+  // Live where the server answered; sample only when there is no server at
+  // all. While the first answer is on its way nothing is shown, so no sample
+  // figure (a count on a tab, say) flashes before the real one.
+  const loading = !data && !offline;
+  const or = (real, sample, empty) => real ?? (offline ? sample : empty);
   const live = {
-    cases: data?.cases?.registered ?? CASES,
-    unregistered: data?.cases?.unregistered ?? UNREGISTERED,
+    cases: or(data?.cases?.registered, CASES, []),
+    unregistered: or(data?.cases?.unregistered, UNREGISTERED, []),
     // The same files with their titles and audiences; an older server sends
     // only the keys.
     unregisteredCases: data?.cases?.unregistered_cases
-      ?? (data?.cases ? null : UNREGISTERED_CASES),
+      ?? (offline ? UNREGISTERED_CASES : null),
     // Not every administrator may read these lists; null means "not shown".
     drafts: offline ? SAMPLE_DRAFTS : data?.drafts ?? null,
-    review: data?.review ?? REVIEW,
-    units: data?.units ?? UNITS,
-    domains: data?.domains ?? DOMAINS,
+    review: or(data?.review, REVIEW, []),
+    units: or(data?.units, UNITS, []),
+    domains: or(data?.domains, DOMAINS, []),
     // The picture each case is shown with, by key.
     images: data?.cases?.images ?? {},
-    participation: data?.part?.units ?? PARTICIPATION,
-    below: data?.part?.below_threshold ?? BELOW_THRESHOLD,
-    dimensions: data?.dims ?? DIMENSIONS,
+    participation: or(data?.part?.units, PARTICIPATION, []),
+    below: or(data?.part?.below_threshold, BELOW_THRESHOLD, 0),
+    dimensions: or(data?.dims, DIMENSIONS, []),
     // What this administrator may do; a server too old to say is read as no.
     who: offline ? { can_write: true, can_suspend: true, can_manage_access: true,
                      can_manage_people: true, can_send_mail: true, can_see_sign_ins: true,
@@ -1951,6 +1962,8 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
       {error && <div style={S.errline}>{error}</div>}
 
       <main style={S.main}>
+        {loading && !error && <p style={S.hint} data-loading="panel">{t.loading}</p>}
+        {!loading && (<>
         {current === "publish" && (
           <div style={S.stack}>
             <Publish t={t} lang={lang} narrow={narrow} live={live}
@@ -2012,6 +2025,7 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
             <Reports t={t} lang={lang} live={live} offline={offline} />
           </div>
         )}
+        </>)}
       </main>
       </>)}
 
@@ -4837,6 +4851,14 @@ async function prepareMedal(file, t) {
   return blob;
 }
 
+/* A picture prepared in the browser, as an address an <img> can show. */
+const asDataUrl = (blob) => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result);
+  reader.onerror = () => fail(reader.error);
+  reader.readAsDataURL(blob);
+});
+
 /* What the award looks like to the people who earn it, in the panel's list. */
 const asShown = (a, lang) => ({ ...a, name: (lang === "en" && a.name_en) || a.name_tr });
 
@@ -4848,7 +4870,24 @@ function Awards({ t, lang, narrow, live, offline }) {
   const [error, setError] = useState(null);
   const [asking, setAsking] = useState(null);
   const [opened, setOpened] = useState(null);         // the award whose holders are shown
+  // The picture chosen for one not added yet: uploaded right after it is.
+  const [pic, setPic] = useState(null);               // { blob, url }
+  const [picNote, setPicNote] = useState(null);
+  const formTop = React.useRef(null);
   const cases = live.cases ?? [];
+  const dropPic = () => { setPic(null); setPicNote(null); };
+  const choosePic = async (file) => {
+    if (!file) return;
+    setPicNote({ ok: true, text: t.picWorking });
+    try {
+      const blob = await prepareMedal(file, t);
+      // Shown as a data address, which the page's own rules allow for pictures.
+      setPic({ blob, url: await asDataUrl(blob) });
+      setPicNote(null);
+    } catch (e) {
+      setPicNote({ ok: false, text: e.message });
+    }
+  };
 
   const load = React.useCallback(async () => {
     if (offline) { setData(SAMPLE_AWARDS); return; }
@@ -4874,7 +4913,17 @@ function Awards({ t, lang, narrow, live, offline }) {
     try {
       const out = id ? await admin.editAward(id, body) : await admin.addAward(body);
       const said = id ? t.awUpdated : t.awAdded;
-      setFlash({ ok: true, text: out.checking ? `${said} ${t.awChecking}` : said });
+      let failed = null;
+      if (!id && pic) {
+        try {
+          await admin.setAwardImage(out.id, pic.blob,
+                                    `${out.code}.${pic.blob.type === "image/webp" ? "webp" : "png"}`);
+        } catch (e) { failed = e.message; }
+        dropPic();
+      }
+      setFlash(failed
+        ? { ok: false, text: fillIn(t.awPicFailed, { e: failed }) }
+        : { ok: true, text: out.checking ? `${said} ${t.awChecking}` : said });
       // A new one stays open for its picture.
       setForm(id ? EMPTY_AWARD : { ...EMPTY_AWARD, ...pick(out) });
       load();
@@ -4886,7 +4935,13 @@ function Awards({ t, lang, narrow, live, offline }) {
   const pick = (a) => ({ id: a.id, category: a.category, name_tr: a.name_tr,
                          name_en: a.name_en ?? "", what_tr: a.what_tr, what_en: a.what_en ?? "",
                          rule: a.rule, active: a.active, position: a.position });
-  const edit = (a) => { setForm(pick(a)); setFlash(null); setError(null); window.scrollTo(0, 0); };
+  const edit = (a) => { setForm(pick(a)); dropPic(); setFlash(null); setError(null); window.scrollTo(0, 0); };
+  // A new one in a chosen group, from that group's place in the list.
+  const startIn = (category) => {
+    setForm({ ...EMPTY_AWARD, category }); dropPic(); setFlash(null); setError(null);
+    formTop.current?.scrollIntoView({ block: "start" });
+    formTop.current?.querySelector('[data-field="award-name"]')?.focus({ preventScroll: true });
+  };
 
   const remove = async (id) => {
     if (offline) { setFlash({ ok: false, text: t.notSaved }); setAsking(null); return; }
@@ -4902,9 +4957,9 @@ function Awards({ t, lang, narrow, live, offline }) {
   };
 
   const current = form.id ? data?.awards?.find((a) => a.id === form.id) : null;
+  // Every group, the empty ones too, so that adding a medal has a place to start.
   const groups = AWARD_GROUP_CODES.map((code) => ({
-    code, awards: (data?.awards ?? []).filter((a) => a.category === code) }))
-    .filter((g) => g.awards.length > 0);
+    code, awards: (data?.awards ?? []).filter((a) => a.category === code) }));
   const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || lo)));
 
   return (
@@ -4914,7 +4969,7 @@ function Awards({ t, lang, narrow, live, offline }) {
       </section>
       <div style={{ ...S.split, gridTemplateColumns: narrow ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)" }}>
         {canWrite ? (
-          <section style={S.card} data-panel="award-form">
+          <section style={S.card} data-panel="award-form" ref={formTop}>
             <div style={S.cardHead}>{form.id ? t.awEdit : t.awNew}</div>
             <label style={S.newsField}>
               <span style={S.fieldCap}>{t.awGroup}</span>
@@ -4975,7 +5030,8 @@ function Awards({ t, lang, narrow, live, offline }) {
             {current ? (
               <AwardPicture t={t} award={current} offline={offline} reload={load} />
             ) : (
-              <p style={S.hint}>{t.awPicAfter}</p>
+              <NewAwardPicture t={t} category={form.category} pic={pic} note={picNote}
+                busy={busy} onPick={choosePic} onDrop={dropPic} />
             )}
 
             {error && <div style={{ ...S.errline, margin: "12px 0 0" }} role="alert">{error}</div>}
@@ -4985,7 +5041,7 @@ function Awards({ t, lang, narrow, live, offline }) {
                 {busy ? "…" : form.id ? t.awSave : t.awAdd}
               </button>
               {form.id && (
-                <button onClick={() => { setForm(EMPTY_AWARD); setError(null); setFlash(null); }}
+                <button onClick={() => { setForm(EMPTY_AWARD); dropPic(); setError(null); setFlash(null); }}
                   style={S.ghost}>{t.awCancel}</button>
               )}
               {flash && (
@@ -5004,9 +5060,20 @@ function Awards({ t, lang, narrow, live, offline }) {
         <section style={S.card} data-panel="award-list">
           <div style={S.cardHead}>{t.awList}</div>
           {data === null && <p style={S.hint}>…</p>}
-          {groups.map((g) => (
+          {data !== null && groups.map((g) => (
             <div key={g.code} data-award-group={g.code}>
               <div style={S.blockLabel}>{t.awGroupsMany[g.code]}</div>
+              {g.awards.length === 0 && (
+                <div style={S.awEmpty} data-empty-group={g.code}>
+                  <span style={S.awEmptyText}>{t.awGroupEmpty}</span>
+                  {canWrite && (
+                    <button onClick={() => startIn(g.code)} style={S.smallGhost}
+                      data-action="award-add-in">
+                      {fillIn(t.awAddIn, { group: t.awGroups[g.code] })}
+                    </button>
+                  )}
+                </div>
+              )}
               <div style={S.list}>
                 {g.awards.map((a) => (
                   <div key={a.id} style={S.newsRow} data-award={a.code}
@@ -5182,6 +5249,43 @@ function AwardPicture({ t, award, offline, reload }) {
             )}
           </div>
           <p style={S.hint}>{t.awPicHint}</p>
+          {note && (
+            <p style={{ ...S.hint, color: note.ok ? GOOD : ACCENT }} role="status">{note.text}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* The picture of a mark or medal not added yet: chosen and redrawn here,
+   uploaded once it is added. Without one, its group's picture stands in. */
+function NewAwardPicture({ t, category, pic, note, busy, onPick, onDrop }) {
+  const input = React.useRef(null);
+  return (
+    <div data-panel="award-picture-new" style={{ marginTop: 12 }}>
+      <div style={S.blockLabel}>{t.awPic}</div>
+      <div style={S.picRow}>
+        <div style={{ ...S.picFrame, width: 112, height: 112, aspectRatio: "auto" }}>
+          {pic
+            ? <img src={pic.url} width={96} height={96} alt="" data-chosen-picture
+                style={{ display: "block", width: 96, height: 96, objectFit: "contain" }} />
+            : <AwardImage award={{ code: "new", category }} size={96} alt="" />}
+        </div>
+        <div style={S.picSide}>
+          <div style={S.picActions}>
+            <label style={{ ...S.fileLabel, ...(busy ? S.disabled : null) }} data-file>
+              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => { onPick(e.target.files?.[0]); e.target.value = ""; }}
+                style={S.fileInput} disabled={busy} data-field="award-picture-new" />
+              {pic ? t.awPicChange : t.awPicChoose}
+            </label>
+            {pic && (
+              <button onClick={onDrop} disabled={busy} style={S.smallGhost}
+                data-action="award-picture-drop">{t.awPicDrop}</button>
+            )}
+          </div>
+          <p style={S.hint}>{t.awPicHint} {t.awPicWith}</p>
           {note && (
             <p style={{ ...S.hint, color: note.ok ? GOOD : ACCENT }} role="status">{note.text}</p>
           )}
@@ -9134,6 +9238,10 @@ const S = {
   stack: { display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" },
 
   picRow: { display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" },
+  awEmpty: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+             flexWrap: "wrap", border: `1px dashed ${LINE}`, borderRadius: 10,
+             padding: "10px 12px", margin: "0 0 12px" },
+  awEmptyText: { fontSize: 13, color: MUTED },
   picFrame: { width: 210, maxWidth: "100%", aspectRatio: "3 / 2", borderRadius: 9,
               overflow: "hidden", background: "var(--fill)", border: `1px solid ${LINE}`,
               display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },

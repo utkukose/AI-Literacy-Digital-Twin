@@ -54,8 +54,12 @@ const STRINGS = {
     join: "Sıralamada görün", leave: "Sıralamadan çık", editProfile: "Profilini düzenle",
     summary: "Seçili grubun özeti",
     people: "kişi", participants: "vaka bitiren", finished: "bitirilen vaka",
-    levels: "Seviyeler", areas: "Alan seviyesi en az Temel olanlar", evenHand: "Denge işareti",
-    evenHandN: "{n} kişide",
+    levels: "Genel seviye",
+    levelsNote: "Rozetin ortasındaki seviyedir ve beş basamaklıdır. Herkes Başlangıç seviyesinden başlar. Sonraki seviyeler, kaç alanda belirli bir olasılığa ulaşıldığına, bitirilen vaka sayısına ve kendini tanıma puanına bakar.",
+    areas: "Alan seviyeleri",
+    areasNote: "Genel seviyeden ayrıdır ve her alanda ayrı kazanılır: Temel, Sağlam ve Usta. Sayılar, o alanda en az Temel seviyesine ulaşan kişileri gösterir. Temel için o alanda en az %{p} olasılık ve en az {n} adım gerekir.",
+    marksHead: "Nadir işaretler", medalsHead: "Madalyalar",
+    awardsNote: "Sayılar, her işareti ya da madalyayı kazanan kişileri gösterir. Nasıl kazanıldıkları Hakkında sayfasında yazar.",
     tooFew: "Özet, bu grupta en az {n} kişi vaka bitirince gösterilir. Böylece kimsenin sonucu tek başına okunamaz.",
     noUnit: "Birim seçiliyken özet gösterilmez. Küçük bir grubun toplamlarından kişilerin tek tek sonuçları çıkarılabilir.",
     withheld: "Özet şu an gösterilmiyor. Gösterilseydi sıralamada görünmek istemeyen birkaç kişinin sonuçları toplamlardan çıkarılabilirdi.",
@@ -92,8 +96,12 @@ const STRINGS = {
     join: "Show me on the ranking", leave: "Leave the ranking", editProfile: "Edit your profile",
     summary: "This selection as a whole",
     people: "people", participants: "finished a case", finished: "cases finished",
-    levels: "Levels", areas: "Area level at least Basic", evenHand: "Even Hand mark",
-    evenHandN: "{n} people", evenHandNOne: "{n} person",
+    levels: "Overall level",
+    levelsNote: "The level at the center of the badge, in five steps. Everyone starts at Newcomer. The next levels look at how many areas reach a set chance, how many cases were finished and the self-knowledge score.",
+    areas: "Area levels",
+    areasNote: "Separate from the overall level and earned in each area on its own: Basic, Solid and Expert. The numbers count the people who reached at least Basic in that area. Basic needs at least {p}% in the area and at least {n} steps answered there.",
+    marksHead: "Rare marks", medalsHead: "Medals",
+    awardsNote: "The numbers count the people who earned each mark or medal. How each one is earned is described on the About page.",
     tooFew: "The summary appears once at least {n} people in this selection have finished a case, so no one's result can be read on its own.",
     noUnit: "No summary is shown while a unit is selected. In a small group the totals could give away individual results.",
     withheld: "The summary is not shown right now. If it were, the results of a few people who chose not to appear could be worked out from the totals.",
@@ -142,7 +150,9 @@ const SAMPLE = (() => {
                levels: { 1: 301, 2: 188, 3: 92, 4: 26, 5: 5 },
                areas: { verification: 141, privacy: 120, prompt_design: 98, integrity: 133,
                         manipulation: 77, op_security: 64, boundaries: 59 },
-               even_hand: 4 },
+               even_hand: 4,
+               awards: { blind_spot: 9, even_hand: 4, honest_doubt: 63, first_sight: 41,
+                         unshaken: 12, held_line: 2 } },
     units: [
       { id: 2, name: "Mühendislik ve Doğa Bilimleri Fakültesi", selectable: false,
         children: [{ id: 30, name: "Bilgisayar Mühendisliği" },
@@ -314,7 +324,7 @@ export default function Board({ lang: hostLang, onLang, embedded, visitor = fals
         {!data && !failed && <p style={S.quiet}>{t.loading}</p>}
         {data && (
           <div className="bd-grid">
-            <Summary t={t} summary={data.summary} />
+            <Summary t={t} summary={data.summary} book={book} visitor={visitor} />
             <section style={S.card} className="bd-card" aria-label={t.listHead}>
               <div style={S.cardHead}>
                 <h2 style={S.h2}>{t.listHead}</h2>
@@ -374,7 +384,12 @@ function Standing({ t, you, busy, onToggle, publicOpen }) {
   );
 }
 
-function Summary({ t, summary }) {
+/* The first area level, as app.area_tier_rule holds it: the chance of solving
+   a step of average difficulty in the area, and the steps answered there. */
+const BASIC = { theta: 1.2, steps: 10 };
+const percentOf = (theta) => Math.round(100 / (1 + Math.exp(-theta)));
+
+function Summary({ t, summary, book, visitor }) {
   if (!summary?.enough) {
     const why = summary?.reason === "unit" ? t.noUnit
       : summary?.reason === "small" ? t.withheld
@@ -388,6 +403,25 @@ function Summary({ t, summary }) {
   }
   const levels = [1, 2, 3, 4, 5].map((l) => summary.levels?.[l] ?? 0);
   const top = Math.max(1, ...levels);
+  // Every mark and medal there is to earn, with how many hold it. Before the
+  // list arrives, the platform's own marks stand in.
+  const held = summary.awards ?? {};
+  const known = book?.awards?.length ? book.awards
+    : PLATFORM_MARKS.map((m) => platformMark(m, t.lang));
+  const awards = known.filter((a) => a.active || held[a.code] > 0);
+  const marks = awards.filter((a) => a.category === "marks");
+  const medals = awards.filter((a) => a.category !== "marks");
+  const grid = (list, panel) => (
+    <div style={S.areaGrid} data-panel={panel}>
+      {list.map((a) => (
+        <div key={a.code} style={S.areaCell} data-award={a.code} title={a.what ?? a.name}>
+          <AwardImage award={a} size={40} alt="" locked={!(held[a.code] > 0)} visitor={visitor} />
+          <span style={S.awardName}>{a.name}</span>
+          <span style={S.areaN}>{(held[a.code] ?? 0).toLocaleString(t.numberLocale)}</span>
+        </div>
+      ))}
+    </div>
+  );
   return (
     <section style={S.card} data-summary="shown">
       <h2 style={S.h2}>{t.summary}</h2>
@@ -402,6 +436,7 @@ function Summary({ t, summary }) {
       </div>
 
       <h3 style={S.h3}>{t.levels}</h3>
+      <p style={S.note} data-note="levels">{t.levelsNote}</p>
       <div style={S.levelRows}>
         {levels.map((n, i) => (
           <div key={i} style={S.levelRow} data-level={i + 1}>
@@ -415,20 +450,32 @@ function Summary({ t, summary }) {
         ))}
       </div>
 
-      <h3 style={S.h3}>{t.areas}</h3>
-      <div style={S.areaGrid}>
-        {AREAS.map((a) => (
-          <div key={a} style={S.areaCell} data-area={a}>
-            <ArtImage kind="dim" k={a} size={40} alt="" locked={!(summary.areas?.[a] > 0)} />
-            <span style={S.areaName}>{t.areaNames[a]}</span>
-            <span style={S.areaN}>{(summary.areas?.[a] ?? 0).toLocaleString(t.numberLocale)}</span>
-          </div>
-        ))}
+      <div style={S.block}>
+        <h3 style={S.h3}>{t.areas}</h3>
+        <p style={S.note} data-note="areas">
+          {t.areasNote.replace("{p}", percentOf(BASIC.theta)).replace("{n}", BASIC.steps)}
+        </p>
+        <div style={S.areaGrid}>
+          {AREAS.map((a) => (
+            <div key={a} style={S.areaCell} data-area={a}>
+              <ArtImage kind="dim" k={a} size={40} alt="" locked={!(summary.areas?.[a] > 0)} />
+              <span style={S.areaName}>{t.areaNames[a]}</span>
+              <span style={S.areaN}>{(summary.areas?.[a] ?? 0).toLocaleString(t.numberLocale)}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div style={S.markLine}>
-        <ArtImage kind="mark" k="even_hand" size={28} alt="" locked={!summary.even_hand} />
-        <span>{t.evenHand}: {plural(t, "evenHandN", summary.even_hand ?? 0).replace("{n}", summary.even_hand ?? 0)}</span>
+      <div style={S.block}>
+        <h3 style={S.h3}>{t.marksHead}</h3>
+        {grid(marks, "summary-marks")}
+        {medals.length > 0 && (
+          <>
+            <h3 style={S.h3}>{t.medalsHead}</h3>
+            {grid(medals, "summary-medals")}
+          </>
+        )}
+        <p style={{ ...S.note, margin: "12px 0 0" }} data-note="awards">{t.awardsNote}</p>
       </div>
     </section>
   );
@@ -571,8 +618,10 @@ const S = {
               textAlign: "center", minWidth: 0 },
   areaName: { fontSize: 11, fontWeight: 600, fontStretch: "90%", whiteSpace: "nowrap" },
   areaN: { fontSize: 12, color: MUTED },
-  markLine: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginTop: 14,
-              paddingTop: 12, borderTop: `1px solid ${LINE}` },
+  awardName: { fontSize: 11, fontWeight: 600, fontStretch: "90%", lineHeight: 1.25,
+               overflowWrap: "anywhere" },
+  note: { fontSize: 12, lineHeight: 1.5, color: MUTED, margin: "0 0 10px" },
+  block: { marginTop: 16, borderTop: `1px solid ${LINE}` },
 
   list: { listStyle: "none", margin: "4px 0 0", padding: 0, display: "grid", gap: 8 },
   row: { display: "grid", gridTemplateColumns: "26px 42px minmax(0, 1fr) auto", gap: 10,
