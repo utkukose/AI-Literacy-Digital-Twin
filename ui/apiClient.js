@@ -135,10 +135,11 @@ export const me = {
   /* Whether the e-mails the administrators send reach this person. Sign-in
      codes come either way. */
   setMail: (receive) => call("/me/mail", { method: "PUT", body: { receive } }),
-  /* The units named beside the main one: units a member of staff is also
-     assigned to, or a student's second programme. The list replaces the one
-     kept, at once; nothing is counted by it. */
-  setExtraUnits: (unit_ids) => call("/me/units/extra", { method: "PUT", body: { unit_ids } }),
+  /* What was earned and not shown yet, and saying it has been shown. */
+  celebrations: () => call("/me/celebrations"),
+  celebrationsSeen: (codes) => call("/me/celebrations/seen", { method: "POST", body: { codes } }),
+  // The accounts and tags a share card's text names.
+  social: () => call("/me/social"),
   /* Every graded step, oldest first: the twin's evidence. */
   history: () => call("/me/twin/history"),
   /* Whether a new case may begin now, and what is left of the session and week. */

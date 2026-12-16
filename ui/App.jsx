@@ -162,6 +162,9 @@ const NAV = [
   // Shown while a contest is open to the person, about to open or just over.
   { key: "contest", icon: "🏆", tr: "Yarışma", en: "Contest", needs: "contests",
     hash: "yarisma" },
+  // What a person earned, to share; staff earn nothing, so they do not see it.
+  { key: "social", icon: "📤", tr: "Sosyal medya", en: "Social media", needs: "shares",
+    hash: "sosyal-medya", short: { tr: "Sosyal", en: "Social" } },
   // A phone's bar shows the short name.
   { key: "write", icon: "✍️", tr: "Vaka Yazımı", en: "Write", needs: "author",
     hash: "vaka-yaz", short: { tr: "Yazım", en: "Write" } },
@@ -517,6 +520,7 @@ export default function App() {
         const shown = openingLang(me);
         setLang(shown);
         if (!me.locale_chosen && me.account_locale !== shown) tellLocale(shown, false);
+        roles.shares = !me.staff;
         setWho({ ...me, ...roles });
       } catch (err) {
         if (stop) return;
@@ -716,8 +720,10 @@ export default function App() {
   /* An unlisted screen appears in the bar while it is open, so a person who
      typed its address can see where they are and find their way back. */
   const visible = allowed.filter((n) => !n.unlisted || n.key === current);
-  /* Seven tabs or more are a crowded bar, which lets some go (see CSS). */
-  const crowded = visible.length >= 7;
+  /* Seven tabs or more are a crowded bar, which lets some go (see CSS); so
+     are six when one of them is Social media, the longest name of all. */
+  const crowded = visible.length >= 7
+    || (visible.length >= 6 && visible.some((n) => n.key === "social"));
 
   return (
     <div style={S.root}>
@@ -788,13 +794,19 @@ export default function App() {
         {current === "cases" && (
           <StudentApp lang={lang} onLang={chooseLang} embedded section="cases" />
         )}
+        {current === "social" && (
+          <StudentApp lang={lang} onLang={chooseLang} embedded section="social" />
+        )}
         {/* The map and the board name places and units in the language on
             screen, so they are read again when it changes. */}
         {current === "map" && (
           <CampusPlan key={lang} lang={lang} onLang={chooseLang} embedded themePref={themePref} />
         )}
         {current === "board" && <Board key={lang} lang={lang} onLang={chooseLang} embedded />}
-        {current === "contest" && <ContestScreen key={lang} lang={lang} />}
+        {current === "contest" && (
+          <ContestScreen key={lang} lang={lang}
+            name={[who.profile?.given_name, who.profile?.family_name].filter(Boolean).join(" ") || null} />
+        )}
         {current === "profile" && (
           <ProfileScreen lang={lang} onLang={chooseLang} onChanged={refreshMe} onSignOut={signOut}
             themePref={themePref} onTheme={setThemePref} />

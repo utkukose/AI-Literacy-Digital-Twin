@@ -37,7 +37,7 @@ const L = {
     mapOffline: "Sunucuya ulaşılamadı. Gördüğün sayılar örnektir.",
     hint: "Bir birim seç", overpass: "Üst geçit",
     highway: "Isparta-Afyon yolu", of: "birim",
-    buildings: "binada", blocks: "blok", shared: "Aynı binada", andMore: "ve {n} birim daha", day: "Gündüz", night: "Gece", auto: "Otomatik",
+    buildings: "binada", blocks: "blok", shared: "Aynı binada", sharedDistrict: "Aynı yerde", andMore: "ve {n} birim daha", day: "Gündüz", night: "Gece", auto: "Otomatik",
     zoomIn: "Yakınlaştır", zoomOut: "Uzaklaştır", reset: "Haritanın tamamını göster",
     zoomOff: "Haritada gez", zoomOn: "Gezmeyi bitir",
     wheelHint: "Fare tekerleğiyle yakınlaştırmak için önce “Haritada gez” düğmesine bas. + ve − düğmeleri her zaman çalışır.",
@@ -149,7 +149,7 @@ const L = {
     mapOffline: "No connection; the numbers are sample.",
     hint: "Tap a unit", overpass: "Overpass",
     highway: "Isparta – Afyon road", of: "units",
-    buildings: "buildings", blocks: "blocks", shared: "Shares a building with", andMore: "and {n} more", day: "Day", night: "Night", auto: "Auto",
+    buildings: "buildings", blocks: "blocks", shared: "Also in this building", sharedDistrict: "Also here", andMore: "and {n} more", day: "Day", night: "Night", auto: "Auto",
     zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Show the whole map",
     zoomOff: "Explore the map", zoomOn: "Done exploring",
     wheelHint: "To zoom with the mouse wheel, press Explore the map first. The + and − buttons always work.",
@@ -711,7 +711,9 @@ function useActivity(sample, from = "") {
           const key = loc.map_no ?? DISTRICT_KEY[loc.district];
           if (key == null) continue;
           byNo[key] = { reg: loc.registered, act: loc.active_7d,
-                        weeks: loc.weeks ?? null, days: loc.days ?? null };
+                        weeks: loc.weeks ?? null, days: loc.days ?? null,
+                        // The other units counted here, as the panel places them.
+                        units: loc.units ?? [] };
           if (loc.unit_id != null && loc.map_no != null) units[loc.map_no] = loc.unit_id;
         }
         setLive(byNo);
@@ -735,6 +737,30 @@ function useActivity(sample, from = "") {
   }, [live, sample]);
 
   return { data, offline, isLive: live !== null, units };
+}
+
+
+/* Who else stands in a building, or in a district's place: the first few, and
+   the rest on request. The building's own name is not repeated. */
+function Neighbours({ t, title, names, district }) {
+  const [all, setAll] = useState(false);
+  const list = [...new Set(names)].filter((n) => n && n !== title);
+  useEffect(() => { setAll(false); }, [title]);
+  if (!list.length) return null;
+  const shown = all || list.length <= 4 ? list : list.slice(0, 3);
+  const rest = list.length - shown.length;
+  return (
+    <div style={S.shared} data-shared={list.length}>
+      {`${district ? t.sharedDistrict : t.shared}: ${shown.join(", ")}`}
+      {rest > 0 && (
+        <>
+          {" "}
+          <button type="button" style={S.sharedMore} data-action="shared-more"
+            onClick={() => setAll(true)}>{t.andMore.replace("{n}", rest)}</button>
+        </>
+      )}
+    </div>
+  );
 }
 
 
@@ -3428,18 +3454,15 @@ export default function CampusPlan({ lang: hostLang, onLang, embedded, themePref
               {!sel.key && sel.blocks > 1 && (
                 <div style={S.multi}>{sel.blocks} {t.blocks}</div>
               )}
-              {!sel.key && COTENANTS[sel.no]?.length > 0 && (
-                <div style={S.shared}>
-                  {(() => {
-                    const names = COTENANTS[sel.no]
-                      .map((n) => PLACES.find((q) => q.no === n))
-                      .filter(Boolean).map((q) => nameOf(q));
-                    const head = names.slice(0, 3).join(", ");
-                    const rest = names.length - 3;
-                    return `${t.shared}: ${head}${rest > 0 ? ` ${t.andMore.replace("{n}", rest)}` : ""}`;
-                  })()}
-                </div>
-              )}
+              <Neighbours t={t} title={detail.title} district={Boolean(sel.key)}
+                names={[
+                  // Buildings the printed sheet draws as one with this one,
+                  ...(!sel.key ? (COTENANTS[sel.no] ?? [])
+                    .map((n) => PLACES.find((q) => q.no === n)).filter(Boolean).map((q) => nameOf(q)) : []),
+                  // and the units the panel counts here.
+                  ...(sel.key ? [sel.key] : sel.halfOf != null ? [sel.halfOf] : sel.members)
+                    .flatMap((k) => DATA[k]?.units ?? []),
+                ]} />
               {!sel.key && (
                 <HereList t={t} lang={lang} visitor={Boolean(visitor)}
                   {...hereOf(placesOfUnit(sel))} />
@@ -3949,6 +3972,8 @@ const S = {
   shared: { fontSize: 12, lineHeight: 1.45, color: V("--muted"),
             background: V("--tintBg"), border: `1px solid ${V("--line")}`,
             borderRadius: 8, padding: "8px 10px", margin: "0 0 14px" },
+  sharedMore: { background: "none", border: "none", padding: 0, font: "inherit",
+                color: V("--ink"), textDecoration: "underline", cursor: "pointer" },
   multi: { fontSize: 12, color: V("--muted"), margin: "-8px 0 14px" },
   pTitle: { margin: "10px 0 16px", fontSize: 19, fontWeight: 600, lineHeight: 1.25,
             letterSpacing: "-.015em" },

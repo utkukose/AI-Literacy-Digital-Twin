@@ -44,6 +44,7 @@ import public_campus
 import scoring
 import service
 import sign_ins
+import social
 import visits
 import staff
 import storage
@@ -1097,10 +1098,14 @@ def _profile_shown(conn: psycopg.Connection, values: dict | None,
         row = conn.execute("SELECT label_tr, label_en FROM app.academic_title WHERE code = %s",
                            (title,)).fetchone()
         title = (row[1] if locale == "en" else row[0]) if row else title
+    extra = values.get("extra_units")
     return {"given_name": values.get("given_name"), "family_name": values.get("family_name"),
             "title": title, "username": values.get("username"),
             "faculty": names["faculty"], "department": names["department"],
-            "role": values.get("role"), "bio": values.get("bio")}
+            "role": values.get("role"), "bio": values.get("bio"),
+            # None for a change sent before the extra units were part of it.
+            "extra_units": (None if extra is None else
+                            profiles.described_units(conn, extra, locale))}
 
 
 @router.get("/profile-changes")
@@ -1123,7 +1128,7 @@ def profile_changes(state: str = "pending", admin: Admin = Depends(current_admin
         "       p.status::text, p.created_at,"
         "       (SELECT count(*) FROM identity.profile_change r"
         "         WHERE r.person_id = c.person_id AND r.state = 'rejected'),"
-        "       dpp.full_name, e.email_enc"
+        "       dpp.full_name, e.email_enc, c.extra_units"
         " FROM identity.profile_change c"
         " JOIN app.person p ON p.id = c.person_id"
         " LEFT JOIN identity.person_email e ON e.person_id = c.person_id"
@@ -1134,7 +1139,8 @@ def profile_changes(state: str = "pending", admin: Admin = Depends(current_admin
     items = []
     addresses = admin.admin_role in FULL_ROLES
     for r in rows:
-        after = dict(zip(profiles.FIELDS, r[9:16]))
+        after = dict(zip(profiles.COLUMNS, r[9:16]))
+        after["extra_units"] = sorted(r[21]) if r[21] is not None else None
         before = None
         if r[6] == "pending" and not r[2]:
             before = profiles.current(conn, r[1])["values"]
@@ -1506,6 +1512,7 @@ def profile_options(admin: Admin = Depends(current_admin),
                     "active": t[3]} for t in titles],
         "units": renamed_choices(conn.execute("SELECT app.unit_choices()").fetchone()[0], names),
         "bio_max": profile_check.BIO_MAX,
+        "extra_max": profiles.EXTRA_MAX,
     }
 
 
@@ -1518,6 +1525,8 @@ class Correction(BaseModel):
     # A code from app.academic_title. A student has none.
     title: str | None = Field(default=None, max_length=40)
     bio: str | None = Field(default=None, max_length=400)
+    # The units named beside the main one; left out, they stay as they are.
+    extra_unit_ids: list[int] | None = Field(default=None, max_length=10)
     # Shown to the person on their profile screen.
     reason: str = Field(max_length=500)
 
@@ -1606,8 +1615,28 @@ def correct_profile(person_id: int, body: Correction, admin: Admin = Depends(cur
             raise HTTPException(400, say(admin.locale, "Bu birim seçilemiyor.",
                                          "This unit cannot be chosen."))
 
+    if body.extra_unit_ids is None:
+        extra = was["extra_units"]
+    else:
+        extra = list(dict.fromkeys(body.extra_unit_ids))
+        if len(extra) > profiles.EXTRA_MAX:
+            raise HTTPException(400, say(admin.locale,
+                                         f"En çok {profiles.EXTRA_MAX} ek birim eklenebilir.",
+                                         f"At most {profiles.EXTRA_MAX} extra units can be added."))
+        if body.unit_id in extra:
+            raise HTTPException(400, say(admin.locale,
+                                         "Birincil birim ek birim olarak eklenmez.",
+                                         "The main unit is not added as an extra unit."))
+        open_ = {r[0] for r in conn.execute(
+            "SELECT id FROM app.unit WHERE id = ANY(%s::bigint[]) AND is_selectable"
+            " AND valid_to IS NULL", (extra,)).fetchall()}
+        if any(u not in open_ and u not in was["extra_units"] for u in extra):
+            raise HTTPException(400, say(admin.locale, "Bu birim seçilemiyor.",
+                                         "This unit cannot be chosen."))
+
     values = {"given_name": given, "family_name": family, "title": title,
-              "username": username, "unit_id": body.unit_id, "role": role, "bio": bio}
+              "username": username, "unit_id": body.unit_id, "role": role, "bio": bio,
+              "extra_units": sorted(extra)}
     changed = profiles.differs(was, values)
     if not changed:
         raise HTTPException(400, say(admin.locale, "Değişen bir bilgi yok.",
@@ -2035,6 +2064,47 @@ def hint_experiment(admin: Admin = Depends(current_admin),
             "threshold": float(_setting_value(conn, "hint_threshold", 0.45)),
             "arms": out, "pairs": len(pairs), "difference": difference,
             "min_people": EXPERIMENT_MIN_PEOPLE}
+
+
+# ---------------------------------------------------------------------------
+# Social media accounts
+# ---------------------------------------------------------------------------
+
+@router.get("/social")
+def get_social(admin: Admin = Depends(current_admin),
+               conn: psycopg.Connection = Depends(db)) -> dict:
+    """The university's and the centre's accounts, and the tags under a
+    shared post, as the share cards name them."""
+    return social.read(conn)
+
+
+class SocialIn(BaseModel):
+    # {"sdu": {"linkedin": "@...", "x": "@...", ...}, "yazem": {...}}
+    accounts: dict[str, dict[str, str | None]] = Field(default_factory=dict, max_length=4)
+    # {"tr": "#... #...", "en": "#... #..."}
+    hashtags: dict[str, str | None] = Field(default_factory=dict, max_length=4)
+
+
+@router.put("/social")
+def put_social(body: SocialIn, admin: Admin = Depends(current_admin),
+               conn: psycopg.Connection = Depends(db)) -> dict:
+    """Set the accounts and the tags. A share card made after this names them."""
+    require_write(admin)
+    sent = body.model_dump()
+    if any(len(v or "") > 400 for acc in sent["accounts"].values() for v in acc.values()) or any(
+            len(v or "") > 400 for v in sent["hashtags"].values()):
+        raise HTTPException(400, "too long")
+    try:
+        value = social.clean(sent)
+    except social.Refused as exc:
+        raise HTTPException(400, {"code": "social_refused", "field": exc.field,
+                                  "message": exc.text(admin.locale)})
+    before = social.read(conn)
+    social.write(conn, value)
+    log(conn, admin, "social_accounts", "app.platform_setting", social.KEY,
+        {"accounts": before["accounts"], "hashtags": before["hashtags"]}, value)
+    conn.commit()
+    return social.read(conn)
 
 
 def _setting_value(conn: psycopg.Connection, key: str, default):

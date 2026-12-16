@@ -18,6 +18,10 @@ A full administrator can also correct a profile directly, for instance a title
 or a role declared wrongly. The correction is in use at once, counts as
 approved and closes a change the person was waiting on. The person reads its
 reason on their profile screen.
+
+The extra units a person names beside their main one are part of the profile
+in all of this: a change to them waits for approval and a correction can set
+them. Nothing is counted by them.
 """
 
 from __future__ import annotations
@@ -25,7 +29,10 @@ from __future__ import annotations
 import psycopg
 from psycopg.types.json import Json
 
-FIELDS = ("given_name", "family_name", "title", "username", "unit_id", "role", "bio")
+FIELDS = ("given_name", "family_name", "title", "username", "unit_id", "role", "bio",
+          "extra_units")
+# The fields kept in columns of their own; the extra units are a list.
+COLUMNS = FIELDS[:7]
 STAFF_ROLES = ("academic", "admin_staff")
 
 # More than this many changes sent in a day is not someone correcting a typo.
@@ -52,6 +59,24 @@ def lock(conn: psycopg.Connection, person_id: int) -> None:
     conn.execute("SELECT 1 FROM app.person WHERE id = %s FOR UPDATE", (person_id,))
 
 
+def held_extra(conn: psycopg.Connection, person_id: int) -> list[int]:
+    """The extra units the person holds now, in order of their ids."""
+    return sorted(r[0] for r in conn.execute(
+        "SELECT unit_id FROM app.person_extra_unit WHERE person_id = %s",
+        (person_id,)).fetchall())
+
+
+def set_extra(conn: psycopg.Connection, person_id: int, unit_ids: list[int],
+              primary: int | None) -> None:
+    """Hold exactly these extra units, never the main one."""
+    wanted = [u for u in dict.fromkeys(unit_ids) if u != primary]
+    conn.execute("DELETE FROM app.person_extra_unit WHERE person_id = %s"
+                 " AND NOT (unit_id = ANY(%s::bigint[]))", (person_id, wanted))
+    for unit_id in wanted:
+        conn.execute("INSERT INTO app.person_extra_unit (person_id, unit_id) VALUES (%s, %s)"
+                     " ON CONFLICT DO NOTHING", (person_id, unit_id))
+
+
 def current(conn: psycopg.Connection, person_id: int) -> dict:
     """The profile in use: approved, or the person's own while it never was."""
     row = conn.execute(
@@ -62,20 +87,24 @@ def current(conn: psycopg.Connection, person_id: int) -> dict:
         " WHERE p.id = %s",
         (person_id,),
     ).fetchone()
-    return {"values": dict(zip(FIELDS, row[:7])), "approved": row[7] is not None,
-            "unit_changed_at": row[8]}
+    values = dict(zip(COLUMNS, row[:7]))
+    values["extra_units"] = held_extra(conn, person_id)
+    return {"values": values, "approved": row[7] is not None, "unit_changed_at": row[8]}
 
 
 def waiting(conn: psycopg.Connection, person_id: int) -> dict | None:
     row = conn.execute(
         "SELECT id, first, given_name, family_name, title, username::text, unit_id,"
-        "       role::text, bio"
+        "       role::text, bio, extra_units"
         " FROM identity.profile_change WHERE person_id = %s AND state = 'pending'",
         (person_id,),
     ).fetchone()
     if row is None:
         return None
-    return {"id": row[0], "first": row[1], "values": dict(zip(FIELDS, row[2:]))}
+    values = dict(zip(COLUMNS, row[2:9]))
+    # A change sent before the extra units were part of the profile left them.
+    values["extra_units"] = sorted(row[9]) if row[9] is not None else held_extra(conn, person_id)
+    return {"id": row[0], "first": row[1], "values": values}
 
 
 def _last_decision(conn: psycopg.Connection, person_id: int) -> str | None:
@@ -105,15 +134,19 @@ def differs(a: dict, b: dict) -> list[str]:
         x, y = a.get(f), b.get(f)
         if f == "username":
             x, y = (x or "").lower(), (y or "").lower()
+        if f == "extra_units":
+            x, y = sorted(x or []), sorted(y or [])
         if x != y:
             out.append(f)
     return out
 
 
 def sent_today(conn: psycopg.Connection, person_id: int) -> int:
+    """Changes the person sent over the last day. An administrator's
+    correction is not one of them."""
     return conn.execute(
         "SELECT count(*) FROM identity.profile_change"
-        " WHERE person_id = %s AND submitted_at > now() - interval '1 day'",
+        " WHERE person_id = %s AND NOT by_admin AND submitted_at > now() - interval '1 day'",
         (person_id,),
     ).fetchone()[0]
 
@@ -141,6 +174,8 @@ def write(conn: psycopg.Connection, person_id: int, values: dict) -> None:
         " WHERE id = %(id)s",
         {"unit_id": values["unit_id"], "role": values["role"], "id": person_id},
     )
+    if values.get("extra_units") is not None:
+        set_extra(conn, person_id, values["extra_units"], values["unit_id"])
 
 
 def _close(conn: psycopg.Connection, change_id: int, state: str) -> None:
@@ -158,12 +193,12 @@ def _queue(conn: psycopg.Connection, person_id: int, values: dict, first: bool,
     conn.execute(
         "INSERT INTO identity.profile_change"
         " (person_id, first, given_name, family_name, title, username, unit_id, role,"
-        "  bio, fields, warnings)"
+        "  bio, extra_units, fields, warnings)"
         " VALUES (%(id)s, %(first)s, %(given_name)s, %(family_name)s, %(title)s,"
         "         %(username)s, %(unit_id)s, %(role)s::app.person_role, %(bio)s,"
-        "         %(fields)s, %(warnings)s)",
+        "         %(extra_units)s::bigint[], %(fields)s, %(warnings)s)",
         {**values, "id": person_id, "first": first, "fields": fields,
-         "warnings": Json(warnings)},
+         "extra_units": values.get("extra_units"), "warnings": Json(warnings)},
     )
 
 
@@ -205,7 +240,7 @@ def submit(conn: psycopg.Connection, person_id: int, values: dict,
                 and _last_decision(conn, person_id) == "rejected"):
             return "unchanged"
         _queue(conn, person_id, values, True,
-               [f for f in FIELDS if values.get(f) not in (None, "")], warnings, wait)
+               [f for f in FIELDS if values.get(f) not in (None, "", [])], warnings, wait)
         return done
 
     changed = differs(now["values"], values)
@@ -241,14 +276,16 @@ def _admin_id(conn: psycopg.Connection, admin_person_id: int) -> int:
 def _change(conn: psycopg.Connection, change_id: int) -> dict:
     row = conn.execute(
         "SELECT person_id, state::text, first, given_name, family_name, title,"
-        "       username::text, unit_id, role::text, bio, decided_by"
+        "       username::text, unit_id, role::text, bio, decided_by, extra_units"
         " FROM identity.profile_change WHERE id = %s",
         (change_id,),
     ).fetchone()
     if row is None:
         raise ChangeError(404, "Böyle bir değişiklik yok.", "There is no such change.")
+    values = dict(zip(COLUMNS, row[3:10]))
+    values["extra_units"] = sorted(row[11]) if row[11] is not None else held_extra(conn, row[0])
     return {"person_id": row[0], "state": row[1], "first": row[2],
-            "values": dict(zip(FIELDS, row[3:10])), "decided_by": row[10]}
+            "values": values, "decided_by": row[10]}
 
 
 def _decidable(conn: psycopg.Connection, change: dict, admin_person_id: int) -> None:
@@ -345,11 +382,12 @@ def correct(conn: psycopg.Connection, person_id: int, values: dict, fields: list
     conn.execute(
         "INSERT INTO identity.profile_change"
         " (person_id, first, given_name, family_name, title, username, unit_id, role, bio,"
-        "  fields, state, decided_at, decided_by, reason, by_admin)"
+        "  extra_units, fields, state, decided_at, decided_by, reason, by_admin)"
         " VALUES (%(id)s, false, %(given_name)s, %(family_name)s, %(title)s, %(username)s,"
-        "         %(unit_id)s, %(role)s::app.person_role, %(bio)s, %(fields)s, 'approved',"
-        "         now(), %(admin)s, %(reason)s, true)",
-        {**values, "id": person_id, "fields": fields, "admin": admin_id, "reason": reason},
+        "         %(unit_id)s, %(role)s::app.person_role, %(bio)s, %(extra_units)s::bigint[],"
+        "         %(fields)s, 'approved', now(), %(admin)s, %(reason)s, true)",
+        {**values, "id": person_id, "fields": fields, "admin": admin_id, "reason": reason,
+         "extra_units": values.get("extra_units")},
     )
     return wait is not None
 
@@ -379,6 +417,27 @@ def extra_units(conn: psycopg.Connection, person_ids: list[int],
         out.setdefault(person_id, []).append(
             {"id": unit_id, "faculty": above if depth >= 3 else unit,
              "department": unit if depth >= 3 else None, "closed": closed})
+    return out
+
+
+def described_units(conn: psycopg.Connection, unit_ids: list[int] | None,
+                    locale: str = "tr") -> list[dict]:
+    """These units named as extra_units names them, in the order given."""
+    if not unit_ids:
+        return []
+    name = "coalesce({0}.name_en, {0}.name_tr)" if locale == "en" else "{0}.name_tr"
+    rows = {r[0]: r for r in conn.execute(
+        f"SELECT u.id, {name.format('u')}, {name.format('f')}, nlevel(u.path),"
+        "        u.valid_to IS NOT NULL"
+        " FROM app.unit u LEFT JOIN app.unit f ON f.id = u.parent_id"
+        " WHERE u.id = ANY(%s::bigint[])", (list(unit_ids),)).fetchall()}
+    out = []
+    for unit_id in unit_ids:
+        r = rows.get(unit_id)
+        if r is None:
+            continue
+        out.append({"id": unit_id, "faculty": r[2] if r[3] >= 3 else r[1],
+                    "department": r[1] if r[3] >= 3 else None, "closed": r[4]})
     return out
 
 

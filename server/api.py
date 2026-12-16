@@ -49,6 +49,7 @@ import profiles
 import public_campus
 import storage
 import scoring
+import social
 import service
 import sign_ins
 import success_map
@@ -1020,6 +1021,23 @@ class Declaration(BaseModel):
     # Staff say whether they are academic or administrative staff. Students
     # are students by their address.
     staff_role: Literal["academic", "admin_staff"] | None = None
+    # The units named beside the main one. Left out, they stay as they are
+    # sent last: the form at the door does not ask for them.
+    extra_unit_ids: list[int] | None = Field(default=None, max_length=10)
+
+
+def _my_profile(conn: psycopg.Connection, person_id: int, locale: str) -> dict:
+    """The profile view, with the extra units in use and those a change that is
+    waiting would put in their place."""
+    view = conn.execute("SELECT app.person_profile_view(%s)", (person_id,)).fetchone()[0]
+    view["extra_units"] = profiles.extra_units(conn, [person_id], locale).get(person_id, [])
+    view["extra_max"] = profiles.EXTRA_MAX
+    if view.get("pending"):
+        wait = profiles.waiting(conn, person_id)
+        if wait:
+            view["pending"]["extra_units"] = profiles.described_units(
+                conn, wait["values"]["extra_units"], locale)
+    return view
 
 
 @app.get("/me/profile")
@@ -1031,8 +1049,7 @@ def read_profile(user: Principal = Depends(current_user),
     The sign-in screen reads this on a return visit so the fields come back
     filled in.
     """
-    row = conn.execute("SELECT app.person_profile_view(%s)",
-                       (user.person_id,)).fetchone()[0]
+    row = _my_profile(conn, user.person_id, user.locale)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             "SELECT code, label_tr, label_en FROM app.academic_title"
@@ -1058,11 +1075,7 @@ def read_profile(user: Principal = Depends(current_user),
             # Whether the person's name shows beside the username there.
             "board_show_name": show_name,
             # Whether the person said no to e-mails from the administration.
-            "mail_opt_out": no_mail,
-            # The units named beside the one the person is counted in.
-            "extra_units": profiles.extra_units(conn, [user.person_id], user.locale)
-                                   .get(user.person_id, []),
-            "extra_max": profiles.EXTRA_MAX}
+            "mail_opt_out": no_mail}
 
 
 @app.put("/me/profile")
@@ -1131,6 +1144,32 @@ def declare_profile(body: Declaration, user: Principal = Depends(current_user),
                                   "message": say(user.locale, "Bu birim seçilemiyor.",
                                                  "This unit cannot be chosen.")})
 
+    held = set(profiles.held_extra(conn, user.person_id))
+    wait = profiles.waiting(conn, user.person_id)
+    if body.extra_unit_ids is None:
+        extra = wait["values"]["extra_units"] if wait else sorted(held)
+    else:
+        extra = list(dict.fromkeys(body.extra_unit_ids))
+        if len(extra) > profiles.EXTRA_MAX:
+            raise HTTPException(400, {"code": "extra_unit_many", "field": "extra_units",
+                                      "message": say(user.locale,
+                                                     f"En çok {profiles.EXTRA_MAX} ek birim eklenebilir.",
+                                                     f"At most {profiles.EXTRA_MAX} extra units can be added.")})
+        if body.unit_id in extra:
+            raise HTTPException(400, {"code": "extra_unit_primary", "field": "extra_units",
+                                      "message": say(user.locale,
+                                                     "Birincil birimin ek birim olarak eklenmez.",
+                                                     "Your main unit is not added as an extra unit.")})
+        # A unit held or sent before may stay even if it has been closed since.
+        known = held | set(wait["values"]["extra_units"] if wait else [])
+        open_ = {r[0] for r in conn.execute(
+            "SELECT id FROM app.unit WHERE id = ANY(%s::bigint[]) AND is_selectable"
+            " AND valid_to IS NULL", (extra,)).fetchall()}
+        if any(u not in open_ and u not in known for u in extra):
+            raise HTTPException(400, {"code": "unit_invalid", "field": "extra_units",
+                                      "message": say(user.locale, "Bu birim seçilemiyor.",
+                                                     "This unit cannot be chosen.")})
+
     if user.role == "student":
         role = "student"
     elif title == "idari":
@@ -1140,7 +1179,8 @@ def declare_profile(body: Declaration, user: Principal = Depends(current_user),
                                    else "academic")
 
     values = {"given_name": given, "family_name": family, "title": title,
-              "username": username, "unit_id": body.unit_id, "role": role, "bio": bio}
+              "username": username, "unit_id": body.unit_id, "role": role, "bio": bio,
+              "extra_units": sorted(extra)}
     notes = [w.as_dict() for w in warnings] + _profile_notes(conn, user.person_id, values)
     outcome = profiles.submit(conn, user.person_id, values, notes)
 
@@ -1152,9 +1192,7 @@ def declare_profile(body: Declaration, user: Principal = Depends(current_user),
                                (domain[0],)).fetchone() is None:
         _flag(conn, user.person_id, "unknown_domain", domain[0])
     conn.commit()
-    view = conn.execute("SELECT app.person_profile_view(%s)",
-                        (user.person_id,)).fetchone()[0]
-    return {**view, "outcome": outcome}
+    return {**_my_profile(conn, user.person_id, user.locale), "outcome": outcome}
 
 
 class _HourlyCount:
@@ -1224,8 +1262,7 @@ def withdraw_profile_change(user: Principal = Depends(current_user),
         raise HTTPException(409, say(user.locale, "Geri çekilecek bir değişiklik yok.",
                                      "There is no change to withdraw."))
     conn.commit()
-    return conn.execute("SELECT app.person_profile_view(%s)",
-                        (user.person_id,)).fetchone()[0]
+    return _my_profile(conn, user.person_id, user.locale)
 
 
 class SeenDecision(BaseModel):
@@ -1289,55 +1326,6 @@ class BoardChoice(BaseModel):
     # and to visitors too when they see the person. Left out, it stays as it
     # was; leaving the ranking ends it either way.
     name: bool | None = None
-
-
-class ExtraUnits(BaseModel):
-    unit_ids: list[int] = Field(default_factory=list, max_length=10)
-
-
-@app.put("/me/units/extra")
-def set_extra_units(body: ExtraUnits, user: Principal = Depends(current_user),
-                    conn: psycopg.Connection = Depends(db)) -> dict:
-    """The units a person names beside the one they are counted in: a unit a
-    member of staff is also assigned to, or a student's second programme. The
-    list sent replaces the one kept and is used at once, since nothing is
-    counted by it."""
-    loc = user.locale
-    primary = conn.execute("SELECT unit_id FROM app.person WHERE id = %s",
-                           (user.person_id,)).fetchone()[0]
-    if primary is None:
-        raise HTTPException(400, {"code": "extra_unit_first", "message": say(
-            loc, "Önce birincil birimini seçip profilini kaydetmelisin.",
-            "First choose your main unit and save your profile.")})
-    wanted = list(dict.fromkeys(body.unit_ids))
-    if len(wanted) > profiles.EXTRA_MAX:
-        raise HTTPException(400, {"code": "extra_unit_many", "message": say(
-            loc, f"En çok {profiles.EXTRA_MAX} ek birim eklenebilir.",
-            f"At most {profiles.EXTRA_MAX} extra units can be added.")})
-    if primary in wanted:
-        raise HTTPException(400, {"code": "extra_unit_primary", "message": say(
-            loc, "Birincil birimin ek birim olarak eklenmez.",
-            "Your main unit is not added as an extra unit.")})
-    held = {r[0] for r in conn.execute(
-        "SELECT unit_id FROM app.person_extra_unit WHERE person_id = %s",
-        (user.person_id,)).fetchall()}
-    # A unit kept from before may stay even if it has since been closed.
-    open_ = {r[0] for r in conn.execute(
-        "SELECT id FROM app.unit WHERE id = ANY(%s) AND is_selectable AND valid_to IS NULL",
-        (wanted,)).fetchall()}
-    if any(u not in open_ and u not in held for u in wanted):
-        raise HTTPException(400, {"code": "unit_invalid", "message": say(
-            loc, "Bu birim seçilemiyor.", "This unit cannot be chosen.")})
-    conn.execute("DELETE FROM app.person_extra_unit WHERE person_id = %s"
-                 " AND NOT (unit_id = ANY(%s))", (user.person_id, wanted))
-    for unit_id in wanted:
-        if unit_id not in held:
-            conn.execute("INSERT INTO app.person_extra_unit (person_id, unit_id)"
-                         " VALUES (%s, %s) ON CONFLICT DO NOTHING", (user.person_id, unit_id))
-    conn.commit()
-    return {"extra_units": profiles.extra_units(conn, [user.person_id], loc)
-                                   .get(user.person_id, []),
-            "extra_max": profiles.EXTRA_MAX}
 
 
 @app.put("/me/board")
@@ -2256,6 +2244,52 @@ def _earned_at_finish(conn: psycopg.Connection, user: Principal) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
+# Celebrations
+# ---------------------------------------------------------------------------
+
+@app.get("/me/celebrations")
+def my_celebrations(user: Principal = Depends(current_user),
+                    conn: psycopg.Connection = Depends(db)) -> dict:
+    """What the person has earned and not been shown yet: a rare mark, a medal
+    or a contest's badge given while they were away, by an administrator or at
+    a contest's end, or earned at a finish they left before its last screen.
+    The screen celebrates each once and says so."""
+    rows = conn.execute(
+        "SELECT a.code, pa.earned_at FROM app.person_award pa"
+        " JOIN app.award a ON a.id = pa.award_id"
+        " WHERE pa.person_id = %s AND pa.shown_at IS NULL"
+        " ORDER BY pa.earned_at, a.id LIMIT 20", (user.person_id,)).fetchall()
+    shown = {a["code"]: a for a in awards.described(conn, [r[0] for r in rows], user.locale)}
+    return {"awards": [{**shown[code], "earned_at": at, "contest": code.startswith("contest-")}
+                       for code, at in rows if code in shown]}
+
+
+class Celebrated(BaseModel):
+    codes: list[str] = Field(default_factory=list, max_length=50)
+
+
+@app.post("/me/celebrations/seen")
+def celebrations_seen(body: Celebrated, user: Principal = Depends(current_user),
+                      conn: psycopg.Connection = Depends(db)) -> dict:
+    """The person has been shown these; they are not celebrated again."""
+    done = conn.execute(
+        "UPDATE app.person_award pa SET shown_at = now() FROM app.award a"
+        " WHERE a.id = pa.award_id AND pa.person_id = %s AND pa.shown_at IS NULL"
+        "   AND a.code = ANY(%s::text[])", (user.person_id, body.codes)).rowcount
+    conn.commit()
+    return {"seen": done}
+
+
+@app.get("/me/social")
+def my_social(user: Principal = Depends(current_user),
+              conn: psycopg.Connection = Depends(db)) -> dict:
+    """The university's and the centre's accounts and the tags a share card's
+    text names, as the panel sets them now."""
+    out = social.read(conn)
+    return {"accounts": out["accounts"], "hashtags": out["hashtags"]}
+
+
+# ---------------------------------------------------------------------------
 # Campus map
 # ---------------------------------------------------------------------------
 
@@ -2282,13 +2316,33 @@ def _activity(conn: psycopg.Connection, locale: str) -> dict:
     rows = conn.execute(
         "SELECT la.location_id, la.map_no, la.name_tr, la.campus::text,"
         "       la.x_norm, la.y_norm, la.registered, la.active_7d,"
+        # The unit a building is named after, when several are counted there.
         "       (SELECT ul.unit_id FROM app.unit_location ul"
+        "          JOIN app.unit u ON u.id = ul.unit_id AND u.valid_to IS NULL"
         "         WHERE ul.location_id = la.location_id AND ul.is_primary"
+        "         ORDER BY lower(u.name_tr) = lower(la.name_tr) DESC, nlevel(u.path), u.path"
         "         LIMIT 1) AS unit_id,"
         "       (SELECT l.district_name FROM app.location l WHERE l.id = la.location_id)"
         " FROM app.v_location_activity la"
         " WHERE la.x_norm IS NOT NULL OR la.campus = 'district'"
     ).fetchall()
+
+    # The other units the panel counts in each building: not the one the
+    # building is named after, and not a department counted where its faculty
+    # is, which the faculty already stands for.
+    unit_names_en = english_names(conn, locale)
+    placed: dict[int, list[str]] = {}
+    for loc, name in conn.execute(
+            "SELECT ul.location_id, u.name_tr"
+            " FROM app.unit_location ul"
+            " JOIN app.unit u ON u.id = ul.unit_id AND u.valid_to IS NULL AND nlevel(u.path) > 1"
+            " JOIN app.location l ON l.id = ul.location_id"
+            " WHERE ul.is_primary AND lower(u.name_tr) <> lower(l.name_tr)"
+            "   AND NOT EXISTS (SELECT 1 FROM app.unit_location pl"
+            "                    WHERE pl.unit_id = u.parent_id AND pl.is_primary"
+            "                      AND pl.location_id = ul.location_id)"
+            " ORDER BY u.path").fetchall():
+        placed.setdefault(loc, []).append(unit_names_en.get(name, name))
 
     # People who finished a case, per building, in each of the last eight
     # 7-day windows (the newest is the same window as active_7d), and per local
@@ -2331,6 +2385,8 @@ def _activity(conn: psycopg.Connection, locale: str) -> dict:
          # figure itself is a separate request, so nothing competence-shaped
          # travels with the map.
          "unit_id": r[8],
+         # Who else the panel counts in the building, by name.
+         "units": placed.get(r[0], []),
          "weeks": (weeks.get(r[0], [0] * 8) if r[6] >= floor_n else None),
          "days": (days.get(r[0], [0] * 7) if r[6] >= floor_n else None)}
         for r in rows

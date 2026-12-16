@@ -4,6 +4,7 @@ import { AwardImage, awardSrc } from "./badgeArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
 import { THEME_CSS } from "./theme.jsx";
 import { CREDITS } from "./credits.js";
+import { shareKit } from "./share.jsx";
 import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf, sceneWords,
          tryLine } from "./contestArt.jsx";
 
@@ -30,7 +31,7 @@ import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf
 const L = {
   tr: {
     app: "Yönetim Paneli",
-    tabs: ["Yayın", "Duyurular", "E-posta", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
+    tabs: ["Yayın", "Duyurular", "E-posta", "Sosyal medya", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
     mail: {
       newHead: "Yeni e-posta",
       readOnly: "E-postayı yalnızca tam yetkili yöneticiler gönderebilir. Gönderilenleri buradaki listede görebilirsin.",
@@ -108,6 +109,31 @@ const L = {
     reach: "Ulaşacağı kişi", reachHint: "Yayımlamadan önce hesaplanır",
     topUnits: "En kalabalık birimler", save: "Hedeflemeyi kaydet", publish: "Yayımla",
     saved: "Kaydedildi", published: "Yayımlandı", notSaved: "Sunucuya ulaşılamadı. Değişiklik kaydedilmedi.",
+    socialHead: "Sosyal medya hesapları",
+    socialLede: "Kişilerin paylaştığı kartların metninde SDÜ'nün ve YAZEM'in hesapları, paylaşımın yapıldığı platforma göre etiketlenir: X metninde X hesapları, LinkedIn metninde LinkedIn sayfaları gibi. Boş bırakılan hesap metne girmez. Bir değişiklik, kaydedildikten sonra hazırlanan bütün paylaşımlarda yer alır.",
+    socialAccount: { sdu: "SDÜ", yazem: "YAZEM" },
+    socialPlatform: { linkedin: "LinkedIn", x: "X", instagram: "Instagram", facebook: "Facebook" },
+    socialHelp: {
+      linkedin: "Sayfanın LinkedIn'deki adı", x: "Kullanıcı adı", instagram: "Kullanıcı adı",
+      facebook: "Sayfanın Facebook'taki adı",
+    },
+    socialPlaceholder: {
+      linkedin: "@Süleyman Demirel Üniversitesi", x: "@kullanici_adi", instagram: "@kullanici.adi",
+      facebook: "@Sayfa Adı",
+    },
+    socialPageNote: "X ve Instagram'da kullanıcı adı metinde kendiliğinden etikete dönüşür. LinkedIn ve Facebook'ta sayfanın adı metne yazılır; paylaşan kişi gönderide @ yazıp sayfayı önerilerden seçtiğinde ad bağlantıya dönüşür. Hesabın bağlantısını yapıştırırsan X ve Instagram'da kullanıcı adı bağlantıdan alınır.",
+    socialTags: "Paylaşım etiketleri",
+    socialTagsTr: "Türkçe paylaşımlarda", socialTagsEn: "İngilizce paylaşımlarda",
+    socialTagsHelp: "Boşlukla ayrılmış en çok 6 etiket yazılabilir. Başındaki # işareti yazılmasa da eklenir. Boş bırakılırsa metinde etiket yer almaz.",
+    socialSave: "Kaydet", socialSaved: "Kaydedildi. Bundan sonra hazırlanan paylaşımlarda yer alacak.",
+    socialUpdated: "Son değişiklik: {d}",
+    socialReadOnly: "Bu bölümü tam yetkili yöneticiler ve editörler değiştirebilir.",
+    socialPreview: "Örnek paylaşım metni",
+    socialSample: { tr: "Yapay zekâ okuryazarlığında 2. seviyeye ulaştım.",
+                    en: "I reached level 2 in AI literacy." },
+    socialXCount: "X'te {n}/280 karakter",
+    socialXOver: "X'in 280 karakterlik sınırı aşılmaktadır. Etiketleri ya da hesap adlarını kısaltabilirsin.",
+    socialPreviewLang: { tr: "Türkçe", en: "İngilizce" },
     excludeWins: "Kurallar çakışırsa hariç kuralı geçerli olur.",
     importAll: "Hepsini yayına al",
     importConfirm: "{n} vaka şimdi yayına alınacak. Her vaka, kartında görünen gruplara "
@@ -611,7 +637,8 @@ const L = {
     pqRecentNone: "Henüz karar verilmiş değişiklik yok.",
     pqBy: "Karar veren: {who}",
     pqFields: { given_name: "Ad", family_name: "Soyad", title: "Unvan", username: "Kullanıcı adı",
-                unit: "Birim", role: "Görev", bio: "Biyografi" },
+                unit: "Birim", role: "Görev", bio: "Biyografi",
+                extra_units: "Görevlendirme ve ek birimler" },
     pqWarns: {
       word: "Argo ya da kaba olabilecek bir sözcük", social: "Sosyal medya adı",
       handle: "@ ile başlayan hesap adı", link_like: "Web adresini andıran ifade",
@@ -637,6 +664,10 @@ const L = {
     pfWaiting: "Bekleyen değişiklik", pfClosed: "Hesap kapalı",
     pfExtraStaff: "Görevlendirme", pfExtraStudent: "Diğer birim", pfExtraClosed: "kapatıldı",
     pfExtraNote: "Hesaplamalarda yalnızca birincil birim sayılır.",
+    pcExtra: "Görevlendirme ve ek birimler",
+    pcExtraHelp: "En çok {n} birim eklenebilir. Hesaplamalarda yalnızca birincil birim sayılır.",
+    pcExtraAdd: "Ekle", pcExtraRemove: "Çıkar", pcExtraNone: "Ek birim yok.",
+    pcExtraFull: "Ek birim sınırına ulaşıldı.", pcExtraSame: "Birincil birim ek birim olarak eklenmez.",
     pfHistory: "Geçmiş", pfHideHistory: "Geçmişi gizle",
     pfMail: "E-posta gönder",
     pcEdit: "Profili düzenle",
@@ -686,7 +717,7 @@ const L = {
   },
   en: {
     app: "Admin Panel",
-    tabs: ["Publish", "Announcements", "E-mail", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
+    tabs: ["Publish", "Announcements", "E-mail", "Social media", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
     mail: {
       newHead: "New e-mail",
       readOnly: "Only full administrators can send e-mail. You can see the ones sent in the list here.",
@@ -766,6 +797,31 @@ const L = {
     reach: "People reached", reachHint: "Computed before publishing",
     topUnits: "Largest groups", save: "Save targeting", publish: "Publish",
     saved: "Saved", published: "Published", notSaved: "Offline, not saved",
+    socialHead: "Social media accounts",
+    socialLede: "The text of a card people share names the accounts of SDÜ and YAZEM on the platform it is shared on: X accounts in the X text, LinkedIn pages in the LinkedIn text, and so on. An account left empty stays out of the text. A change is used in every share made after it is saved.",
+    socialAccount: { sdu: "SDÜ", yazem: "YAZEM" },
+    socialPlatform: { linkedin: "LinkedIn", x: "X", instagram: "Instagram", facebook: "Facebook" },
+    socialHelp: {
+      linkedin: "The page's name on LinkedIn", x: "User name", instagram: "User name",
+      facebook: "The page's name on Facebook",
+    },
+    socialPlaceholder: {
+      linkedin: "@Süleyman Demirel University", x: "@user_name", instagram: "@user.name",
+      facebook: "@Page Name",
+    },
+    socialPageNote: "On X and Instagram a user name becomes a mention in the text by itself. On LinkedIn and Facebook the page's name is written in the text; it becomes a link when the person sharing types @ in the post and picks the page from the suggestions. If you paste a link to the account, the user name is taken from it on X and Instagram.",
+    socialTags: "Tags under a post",
+    socialTagsTr: "Posts in Turkish", socialTagsEn: "Posts in English",
+    socialTagsHelp: "Up to 6 tags, separated by spaces. The # is added when it is left out. Left empty, the text has no tags.",
+    socialSave: "Save", socialSaved: "Saved. Shares made from now on use it.",
+    socialUpdated: "Last changed: {d}",
+    socialReadOnly: "Full administrators and editors can change this part.",
+    socialPreview: "A sample of the text",
+    socialSample: { tr: "Yapay zekâ okuryazarlığında 2. seviyeye ulaştım.",
+                    en: "I reached level 2 in AI literacy." },
+    socialXCount: "{n}/280 characters on X",
+    socialXOver: "This is over X's limit of 280 characters. Shorten the tags or the account names.",
+    socialPreviewLang: { tr: "Turkish", en: "English" },
     excludeWins: "An exclude rule overrides an include rule.",
     importAll: "Import them all",
     importConfirm: "{n} cases will go live now, each for the groups its card shows, "
@@ -1269,7 +1325,8 @@ const L = {
     pqRecentNone: "No decided changes yet.",
     pqBy: "Decided by {who}",
     pqFields: { given_name: "First name", family_name: "Surname", title: "Title",
-                username: "Username", unit: "Unit", role: "Role", bio: "Bio" },
+                username: "Username", unit: "Unit", role: "Role", bio: "Bio",
+                extra_units: "Assignments and extra units" },
     pqWarns: {
       word: "A word that may be rude or offensive", social: "A social media name",
       handle: "An @ account name", link_like: "Wording that looks like a web address",
@@ -1295,6 +1352,10 @@ const L = {
     pfWaiting: "Change waiting", pfClosed: "Account closed",
     pfExtraStaff: "Also assigned to", pfExtraStudent: "Also studies in", pfExtraClosed: "closed",
     pfExtraNote: "Only the main unit counts in the figures.",
+    pcExtra: "Assignments and extra units",
+    pcExtraHelp: "Up to {n} units can be added. Only the main unit counts in the figures.",
+    pcExtraAdd: "Add", pcExtraRemove: "Remove", pcExtraNone: "No extra units.",
+    pcExtraFull: "The limit of extra units is reached.", pcExtraSame: "The main unit is not added as an extra unit.",
     pfHistory: "History", pfHideHistory: "Hide history",
     pfMail: "Send an e-mail",
     pcEdit: "Edit the profile",
@@ -1473,6 +1534,8 @@ const admin = {
   revealSwitch: (key, open) =>
     call(`/admin/cases/${encodeURIComponent(key)}/reveal`, { method: "POST", body: { open } }),
   settings: () => call("/admin/settings"),
+  social: () => call("/admin/social"),
+  putSocial: (body) => call("/admin/social", { method: "PUT", body }),
   visitors: () => call("/admin/visitors"),
   putSetting: (key, value) =>
     call(`/admin/settings/${encodeURIComponent(key)}`, { method: "PUT", body: { value } }),
@@ -1774,10 +1837,10 @@ const APP_SUB = {
 };
 
 /* The tabs, in the order of t.tabs. */
-const TAB_KEYS = ["publish", "news", "mail", "answers", "review", "people", "reports", "awards",
-                  "contests", "units", "access", "stats"];
-const TAB_ICON = ["weekly", "publish", "mail", "check", "flag", "person", "bell", "trophy",
-                  "target", "unit", "key", "chart"];
+const TAB_KEYS = ["publish", "news", "mail", "social", "answers", "review", "people", "reports",
+                  "awards", "contests", "units", "access", "stats"];
+const TAB_ICON = ["weekly", "publish", "mail", "social", "check", "flag", "person", "bell",
+                  "trophy", "target", "unit", "key", "chart"];
 
 const KIND_ICON = {
   span_select: "target", source_verify: "check", pattern_check: "brief",
@@ -1806,7 +1869,7 @@ const ICONS = {
   spark: "✨", check: "✅", trophy: "🏆", scales: "⚖️", target: "🎯",
   clock: "⏱️", steps: "🧩", mail: "✉️", key: "🔑", person: "👤",
   unit: "🏛️", publish: "📣", chart: "📊", brief: "✍️", lock: "🛡️",
-  lens: "🔍", bell: "🔔", inbox: "📥", compass: "🧭",
+  lens: "🔍", bell: "🔔", inbox: "📥", compass: "🧭", social: "💬",
   // the seven areas
   verification: "🔍", privacy: "🔒", prompt_design: "✍️",
   integrity: "🔗", manipulation: "🎭", op_security: "🛡️", boundaries: "🚧",
@@ -2046,6 +2109,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         {current === "mail" && (
           <MailTab t={t} lang={lang} narrow={narrow} live={live} offline={offline}
             preset={mailTo} onPreset={() => setMailTo(null)} />
+        )}
+        {current === "social" && (
+          <SocialMedia t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
         {current === "answers" && <Answers t={t} narrow={narrow} offline={offline} />}
         {current === "review" && (
@@ -5760,11 +5826,19 @@ function num(x, lang) {
    account is listed here as well, with their address for a full
    administrator, who can also edit a profile directly. */
 
-const PROFILE_ROWS = ["given_name", "family_name", "title", "username", "unit", "role", "bio"];
+const PROFILE_ROWS = ["given_name", "family_name", "title", "username", "unit", "extra_units",
+                      "role", "bio"];
+
+/* An extra unit as a line names it: "Faculty / Department", and "closed". */
+function extraName(t, x) {
+  return [x.faculty, x.department].filter(Boolean).join(" / ")
+    + (x.closed ? ` (${t.pfExtraClosed})` : "");
+}
 
 function profileValue(t, row, field) {
   if (!row) return "";
   if (field === "unit") return [row.faculty, row.department].filter(Boolean).join(" / ");
+  if (field === "extra_units") return (row.extra_units ?? []).map((x) => extraName(t, x)).join("; ");
   if (field === "role") return t.roles[row.role] ?? row.role ?? "";
   return row[field] ?? "";
 }
@@ -6006,8 +6080,7 @@ function PersonLine({ t, p }) {
         {p.extra_units?.length > 0 && (
           <div style={S.reviewMeta} data-extra-units={p.extra_units.length} title={t.pfExtraNote}>
             {p.role === "student" ? t.pfExtraStudent : t.pfExtraStaff}:{" "}
-            {p.extra_units.map((x) => [x.faculty, x.department].filter(Boolean).join(" / ")
-              + (x.closed ? ` (${t.pfExtraClosed})` : "")).join("; ")}
+            {p.extra_units.map((x) => extraName(t, x)).join("; ")}
           </div>
         )}
         <div style={S.chips}>
@@ -6447,10 +6520,15 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
     if (!unitTouched) { setFaculty(startFaculty); setDept(startDept); }
   }, [units]);
   const [bio, setBio] = useState(p.bio ?? "");
+  // Assignments and second programmes, beside the main unit.
+  const [extras, setExtras] = useState(() => p.extra_units ?? []);
+  const [extraFaculty, setExtraFaculty] = useState("");
+  const [extraDept, setExtraDept] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);       // { field, text }
   const bioMax = options?.bio_max ?? 160;
+  const extraMax = options?.extra_max ?? 3;
   const titles = (options?.titles ?? []).filter((x) => x.active || x.code === p.title);
 
   const facultyRow = units.find((u) => String(u.id) === faculty) ?? null;
@@ -6462,11 +6540,31 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
   const chooseFaculty = (v) => { setUnitTouched(true); setFaculty(v); setDept(""); };
   const chooseDept = (v) => { setUnitTouched(true); setDept(v); };
 
+  const extraRow = units.find((u) => String(u.id) === extraFaculty) ?? null;
+  const extraNeedsDept = Boolean(extraRow && extraRow.children.length && !extraRow.selectable);
+  const extraPicked = extraRow
+    ? (extraDept ? Number(extraDept) : (extraNeedsDept ? null : extraRow.id)) : null;
+  const extraFull = extras.length >= extraMax;
+  const extraIsMain = extraPicked != null && extraPicked === unitId;
+  const extraOk = extraPicked != null && !extraFull && !extraIsMain
+    && !extras.some((x) => x.id === extraPicked);
+  const addExtra = () => {
+    if (!extraOk) return;
+    const dept = extraRow.children.find((u) => u.id === extraPicked);
+    setExtras((xs) => [...xs, { id: extraPicked, faculty: extraRow.name,
+                                department: dept ? dept.name : null, closed: false }]);
+    setExtraFaculty(""); setExtraDept("");
+  };
+  const removeExtra = (id) => setExtras((xs) => xs.filter((x) => x.id !== id));
+  const extraIds = extras.map((x) => x.id).sort((a, b) => a - b);
+  const extrasChanged = extraIds.join(",")
+    !== (p.extra_units ?? []).map((x) => x.id).sort((a, b) => a - b).join(",");
+
   // What the button waits for, said in words beside it.
   const sameTitle = (role === "student" ? "" : title) === (p.role === "student" ? "" : (p.title ?? ""));
   const changed = given.trim() !== (p.given_name ?? "") || family.trim() !== (p.family_name ?? "")
     || username.trim().toLowerCase() !== (p.username ?? "").toLowerCase() || role !== p.role
-    || !sameTitle || unitId !== p.unit_id || bio.trim() !== (p.bio ?? "");
+    || !sameTitle || unitId !== p.unit_id || bio.trim() !== (p.bio ?? "") || extrasChanged;
   const missing = [
     !changed && "change", !given.trim() && "given", !family.trim() && "family",
     username.trim().length < 3 && "username", !unitId && (needsDept ? "dept" : "unit"),
@@ -6496,12 +6594,14 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
       given_name: given, family_name: family, username: username.trim().toLowerCase(),
       unit_id: unitId, role, title: role === "student" ? null : (title || null),
       bio: bio.trim() || null, reason: reason.trim(),
+      ...(extrasChanged ? { extra_unit_ids: extraIds } : {}),
     };
     try {
       if (offline) {
         const label = titles.find((x) => x.code === body.title)?.label ?? null;
-        onDone({ ...p, ...body, name: `${given} ${family}`, title_label: label,
-                 approved: true, waiting: false });
+        const { extra_unit_ids: _ids, ...kept } = body;
+        onDone({ ...p, ...kept, name: `${given} ${family}`, title_label: label,
+                 extra_units: extras, approved: true, waiting: false });
         return;
       }
       const r = await admin.correctProfile(p.person_id, body);
@@ -6581,6 +6681,47 @@ function EditProfile({ t, p, options, offline, onDone, onCancel }) {
       {unlisted && (
         <p style={S.hint} data-note="unit-kept">{t.pcUnitKept.replace("{unit}", unitName || "—")}</p>
       )}
+      <div style={S.formField} data-section="edit-extra" data-extra-count={extras.length}>
+        <span style={S.fieldCap}>{t.pcExtra}</span>
+        <span style={S.hint}>{t.pcExtraHelp.replace("{n}", extraMax)}</span>
+        {extras.length === 0 && <span style={S.hint} data-note="extra-none">{t.pcExtraNone}</span>}
+        {extras.map((x) => (
+          <div key={x.id} style={S.extraLine} data-extra-unit={x.id}>
+            <span style={{ flex: 1 }}>{extraName(t, x)}</span>
+            <button type="button" onClick={() => removeExtra(x.id)} style={S.smallGhost}
+              data-action="edit-extra-remove" aria-label={`${t.pcExtraRemove}: ${extraName(t, x)}`}>
+              {t.pcExtraRemove}
+            </button>
+          </div>
+        ))}
+        {!extraFull && (
+          <div style={S.formGrid}>
+            <select value={extraFaculty} style={S.formInput} data-field="edit-extra-faculty"
+              aria-label={`${t.pcExtra}: ${t.pcUnit}`}
+              onChange={(e) => { setExtraFaculty(e.target.value); setExtraDept(""); }}>
+              <option value="">{t.pcPick}</option>
+              {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </select>
+            {extraRow && extraRow.children.length > 0 && (
+              <select value={extraDept} style={S.formInput} data-field="edit-extra-dept"
+                aria-label={`${t.pcExtra}: ${t.pcDept}`}
+                onChange={(e) => setExtraDept(e.target.value)}>
+                <option value="">{extraNeedsDept ? t.pcPick : "—"}</option>
+                {extraRow.children.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+            )}
+          </div>
+        )}
+        {!extraFull && (
+          <div style={S.reviewActions}>
+            <button type="button" onClick={addExtra} disabled={!extraOk} data-action="edit-extra-add"
+              style={{ ...S.smallGhost, ...(!extraOk ? S.disabled : null) }}>{t.pcExtraAdd}</button>
+            {extraIsMain && <span style={S.hint} data-note="extra-main">{t.pcExtraSame}</span>}
+          </div>
+        )}
+        {extraFull && <span style={S.hint} data-note="extra-full">{t.pcExtraFull}</span>}
+        {fieldError("extra_units")}
+      </div>
       <label style={S.formField}>
         <span style={S.fieldCap}>{t.pcBio}</span>
         <textarea value={bio} rows={2} maxLength={bioMax} style={S.textarea} data-field="edit-bio"
@@ -7673,6 +7814,191 @@ function TwinAccuracy({ t, lang, offline }) {
         </button>
         <span style={S.hint}>{data.public ? t.twinAccIsPublic : t.twinAccIsPrivate}</span>
         {flash && <span style={S.flash}>{flash}</span>}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------ social media ------------------------------- */
+
+/* The university's and the centre's accounts and the tags under a post, as
+   the text of a shared card names them. A card made after a change names the
+   new ones, and an account left empty stays out of the text. */
+const SOCIAL_ACCOUNTS = ["sdu", "yazem"];
+const SOCIAL_PLATFORMS = ["linkedin", "x", "instagram", "facebook"];
+const SHARE_KIT = shareKit(React);
+const SAMPLE_SOCIAL = {
+  accounts: Object.fromEntries(SOCIAL_ACCOUNTS.map((a) => [a, Object.fromEntries(
+    SOCIAL_PLATFORMS.map((p) => [p, ""]))])),
+  hashtags: { tr: "#YapayZekaOkuryazarlığı #SDÜ #YAZEM", en: "#AILiteracy #SDU #AIARC" },
+  updated_at: null,
+};
+
+function socialForm(d) {
+  return {
+    accounts: Object.fromEntries(SOCIAL_ACCOUNTS.map((a) => [a, Object.fromEntries(
+      SOCIAL_PLATFORMS.map((p) => [p, d?.accounts?.[a]?.[p] ?? ""]))])),
+    hashtags: { tr: d?.hashtags?.tr ?? "", en: d?.hashtags?.en ?? "" },
+  };
+}
+
+/* What is typed, as the server will keep it, for the sample text. */
+function socialShown(form) {
+  const at = (v) => {
+    const x = v.trim().replace(/\s+/g, " ");
+    return x ? (x.startsWith("@") ? x : `@${x}`) : "";
+  };
+  const tags = (v) => v.split(/[\s,;]+/).map((w) => w.replace(/^#+/, "")).filter(Boolean)
+    .map((w) => `#${w}`).join(" ");
+  return {
+    accounts: Object.fromEntries(SOCIAL_ACCOUNTS.map((a) => [a, Object.fromEntries(
+      SOCIAL_PLATFORMS.map((p) => [p, at(form.accounts[a][p])]))])),
+    hashtags: { tr: tags(form.hashtags.tr), en: tags(form.hashtags.en) },
+  };
+}
+
+/* The length X counts: any address as 23 characters. */
+function xLength(text) {
+  return [...text.replace(/https?:\/\/\S+/g, "x".repeat(23))].length;
+}
+
+function SocialMedia({ t, lang, narrow, live, offline }) {
+  const canWrite = live.who.can_write;
+  const [data, setData] = useState(null);
+  const [form, setForm] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);       // { field, text }
+  const [flash, setFlash] = useState(null);
+  const [preview, setPreview] = useState("x");
+  const [previewLang, setPreviewLang] = useState(lang === "en" ? "en" : "tr");
+
+  const load = React.useCallback(async () => {
+    if (offline) { setData(SAMPLE_SOCIAL); setForm(socialForm(SAMPLE_SOCIAL)); return; }
+    try {
+      const d = await admin.social();
+      setData(d); setForm(socialForm(d)); setError(null);
+    } catch (e) { setError({ field: null, text: e.message }); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!form) {
+    return (
+      <section style={S.card} data-panel="social">
+        <div style={S.cardHead}>{t.socialHead}</div>
+        <p style={S.hint}>{error ? error.text : t.loading}</p>
+      </section>
+    );
+  }
+  const changed = JSON.stringify(form) !== JSON.stringify(socialForm(data));
+  const setAccount = (a, p, v) => {
+    setFlash(null);
+    setForm((f) => ({ ...f, accounts: { ...f.accounts, [a]: { ...f.accounts[a], [p]: v } } }));
+  };
+  const setTags = (l, v) => {
+    setFlash(null);
+    setForm((f) => ({ ...f, hashtags: { ...f.hashtags, [l]: v } }));
+  };
+  const save = async () => {
+    setBusy(true); setError(null); setFlash(null);
+    try {
+      if (offline) { setFlash(t.notSaved); return; }
+      const d = await admin.putSocial(form);
+      setData(d); setForm(socialForm(d)); setFlash(t.socialSaved);
+    } catch (e) {
+      const d = e.detail;
+      setError({ field: d?.field ?? null, text: d?.message ?? e.message });
+    } finally { setBusy(false); }
+  };
+  const fieldError = (field) => error?.field === field && (
+    <div style={S.errline} role="alert" data-error={field}>{error.text}</div>
+  );
+
+  const text = SHARE_KIT.shareText(
+    { type: "achievement", shareLine: t.socialSample[previewLang] }, previewLang,
+    SHARE_KIT.platformUrl(), socialShown(form), preview);
+  const xCount = xLength(text);
+
+  return (
+    <section style={S.card} data-panel="social">
+      <div style={S.cardHead}>{t.socialHead}</div>
+      <p style={S.note}>{t.socialLede}</p>
+      {!canWrite && <p style={S.hint} data-readonly="social">{t.socialReadOnly}</p>}
+      <div style={{ ...S.socialGrid, gridTemplateColumns: narrow ? "1fr" : "minmax(130px, 170px) 1fr 1fr" }}>
+        {!narrow && (
+          <>
+            <span />
+            {SOCIAL_ACCOUNTS.map((a) => <span key={a} style={S.socialCol}>{t.socialAccount[a]}</span>)}
+          </>
+        )}
+        {SOCIAL_PLATFORMS.map((p) => (
+          <React.Fragment key={p}>
+            <div style={S.socialPlatform}>
+              <span style={S.fieldCap}>{t.socialPlatform[p]}</span>
+              <span style={S.socialHelp}>{t.socialHelp[p]}</span>
+            </div>
+            {SOCIAL_ACCOUNTS.map((a) => (
+              <label key={a} style={S.formField}>
+                {narrow && <span style={S.socialHelp}>{t.socialAccount[a]}</span>}
+                <input value={form.accounts[a][p]} disabled={!canWrite} maxLength={120}
+                  onChange={(e) => setAccount(a, p, e.target.value)}
+                  placeholder={t.socialPlaceholder[p]} autoCapitalize="none" spellCheck={false}
+                  aria-label={`${t.socialAccount[a]} · ${t.socialPlatform[p]}`}
+                  style={S.formInput} data-field={`social-${a}-${p}`} />
+                {fieldError(`${a}.${p}`)}
+              </label>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+      <p style={S.hint}>{t.socialPageNote}</p>
+      <div style={{ ...S.fieldCap, marginTop: 12 }}>{t.socialTags}</div>
+      <div style={S.formGrid}>
+        {["tr", "en"].map((l) => (
+          <label key={l} style={S.formField}>
+            <span style={S.socialHelp}>{l === "tr" ? t.socialTagsTr : t.socialTagsEn}</span>
+            <input value={form.hashtags[l]} disabled={!canWrite} maxLength={400}
+              onChange={(e) => setTags(l, e.target.value)} spellCheck={false}
+              style={S.formInput} data-field={`social-tags-${l}`} />
+            {fieldError(`hashtags.${l}`)}
+          </label>
+        ))}
+      </div>
+      <p style={S.hint}>{t.socialTagsHelp}</p>
+      {error && !error.field && <div style={S.errline} role="alert">{error.text}</div>}
+      {canWrite && (
+        <div style={S.actions}>
+          <button onClick={save} disabled={busy || !changed} data-action="social-save"
+            style={{ ...S.primary, ...(busy || !changed ? S.disabled : null) }}>{t.socialSave}</button>
+          {flash && <span style={S.flash} role="status">{flash}</span>}
+        </div>
+      )}
+      {data?.updated_at && (
+        <p style={S.hint} data-updated-at={data.updated_at}>
+          {t.socialUpdated.replace("{d}", when(data.updated_at, lang))}</p>
+      )}
+
+      <div style={S.socialPreview} data-panel="social-preview">
+        <div style={S.fieldCap}>{t.socialPreview}</div>
+        <div style={{ ...S.chips, margin: "8px 0" }}>
+          {SHARE_KIT.TEXT_PLATFORMS.map((on) => (
+            <button key={on} type="button" aria-pressed={preview === on} data-preview={on}
+              onClick={() => setPreview(on)}
+              style={{ ...S.chip, ...S.chipSmall, ...(preview === on ? S.chipOn : null) }}>
+              {SHARE_KIT.SHARE_TEXT[lang === "en" ? "en" : "tr"].platforms[on]}</button>
+          ))}
+          <span style={{ width: 8 }} />
+          {["tr", "en"].map((l) => (
+            <button key={l} type="button" aria-pressed={previewLang === l} data-preview-lang={l}
+              onClick={() => setPreviewLang(l)}
+              style={{ ...S.chip, ...S.chipSmall, ...(previewLang === l ? S.chipOn : null) }}>
+              {t.socialPreviewLang[l]}</button>
+          ))}
+        </div>
+        <pre style={S.socialText} data-field="social-preview-text">{text}</pre>
+        {preview === "x" && (
+          <p style={xCount > 280 ? S.socialOver : S.hint} data-x-count={xCount}>
+            {xCount > 280 ? t.socialXOver : t.socialXCount.replace("{n}", xCount)}</p>
+        )}
       </div>
     </section>
   );
@@ -9433,6 +9759,17 @@ const S = {
   chip: { padding: "8px 14px", minHeight: 38, borderRadius: 99, border: `1px solid ${LINE}`,
           borderColor: LINE, background: CARD, color: MUTED, fontSize: 13.5, cursor: "pointer" },
   chipOn: { background: ACCENT, borderColor: ACCENT, color: "var(--on-accent)", fontWeight: 600 },
+  chipSmall: { padding: "4px 11px", minHeight: 32, fontSize: 13 },
+  socialGrid: { display: "grid", gap: "10px 12px", alignItems: "start", marginTop: 12 },
+  socialCol: { fontSize: 12.5, fontWeight: 700, color: MUTED, textTransform: "uppercase",
+               letterSpacing: ".06em" },
+  socialPlatform: { display: "grid", gap: 2, paddingTop: 6 },
+  socialHelp: { fontSize: 12.5, color: MUTED },
+  socialPreview: { marginTop: 16, padding: "12px 12px 10px", borderRadius: 10,
+                   border: `1px solid ${LINE}`, background: "var(--soft)" },
+  socialText: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit",
+                fontSize: 13.5, lineHeight: 1.5, color: TEXT },
+  socialOver: { fontSize: 13, color: ACCENT, margin: "4px 0", fontWeight: 600 },
 
   rule: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
           padding: "8px 10px", border: `1px solid ${LINE}`, borderRadius: 9, marginBottom: 6 },
@@ -9529,6 +9866,8 @@ const S = {
   decideBox: { display: "grid", gap: 6, padding: "10px 11px", borderRadius: 9,
                border: `1px solid ${LINE}`, background: "var(--soft)" },
   fieldCap: { fontSize: 12.5, fontWeight: 600, color: TEXT, marginTop: 4 },
+  extraLine: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "5px 9px",
+               borderRadius: 8, border: `1px solid ${LINE}`, background: CARD, overflowWrap: "anywhere" },
   textarea: { width: "100%", minHeight: 58, padding: "8px 10px", borderRadius: 8,
               border: `1px solid ${LINE}`, background: CARD, color: TEXT, fontSize: 13.5,
               fontFamily: DISPLAY, lineHeight: 1.45, resize: "vertical" },

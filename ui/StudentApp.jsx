@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef, createContext, useContext } from "react";
 import { auth, me, cases, files, reports, news, awardList, contests, ApiError, useMock, isMock,
          mockScore, mockElo, mockDelay, visitOnce } from "./apiClient";
-import { ArtImage, AwardImage, awardSrc } from "./badgeArt.jsx";
+import { ArtImage, AwardImage, artSrc, awardSrc } from "./badgeArt.jsx";
+import { shareKit } from "./share.jsx";
 import { Avatar, avatarList, avatarName, avatarSrc, avatarTone, initialsOf } from "./avatarArt.jsx";
 import { openingLang, pickLang, pickedThisVisit, showLang } from "./language.js";
 import { THEME_CSS, ThemeSwitch } from "./theme.jsx";
@@ -14,6 +15,9 @@ import { NEWS_CHANGED, markNews, newsMarks } from "./newsMarks.js";
 import { newsIn } from "./newsText.js";
 import { ContestScene, SCENE_CSS, SCENE_TEXT, closingWords, lessonOf, sceneWords, timeLeft,
          tryLine } from "./contestArt.jsx";
+
+// Celebrations and share cards, drawn with this screen's React.
+const { Celebration, ShareDialog } = shareKit(React, { loadSocial: () => me.social() });
 
 /* English says "1 step" but "2 steps"; Turkish needs no second form, so only
    the English table carries the singular, under the same key with "One". */
@@ -136,7 +140,23 @@ const T = {
     weekly: "Haftanın Vakası", core: "Temel Vaka", open: "Vaka", start: "Başla",
     resume: "yarım kaldı", doneShort: "bitti",
     levelUp: "Seviye atladın", newAreaLevel: "Yeni alan seviyesi",
-    newMark: "Yeni nadir işaret", newMedal: "Yeni {g}",
+    newMark: "Yeni nadir işaret", newMedal: "Yeni {g}", newContestBadge: "Yeni yarışma rozeti",
+    cardLevel: "Seviye", cardTier: "Alan seviyesi", cardMark: "Nadir işaret",
+    cardContest: "Yarışma rozeti",
+    shareLevel: "Yapay zekâ okuryazarlığında {n}. seviyeye ulaştım: {name}.",
+    shareTier: "{area} alanında {tier} seviyesine ulaştım.",
+    shareMark: "Nadir işaret kazandım: “{name}”.",
+    shareMedal: "{group} kazandım: “{name}”.",
+    shareContest: "Yarışma rozeti kazandım: “{name}”.",
+    shareTwin: "İkizimi paylaş", shareThis: "Paylaş",
+    socialHead: "Sosyal medya",
+    socialLede: "Kazandıklarını ve dijital ikizini istediğin zaman sosyal medyada paylaşabilirsin. Her biri için bir kart ve LinkedIn, X, Instagram ve Facebook'a göre hazırlanmış bir metin açılır. Kart tarayıcında hazırlanır, platform onun bir kopyasını tutmaz. Adın ve soyadın yalnızca istersen karta yazılır.",
+    socialTwinGroup: "Dijital ikizin ve seviyen", socialTiers: "Alan seviyeleri",
+    socialMarks: "Nadir işaretler", socialMedals: "Madalyalar", socialContests: "Yarışma rozetleri",
+    socialTwin: "Dijital ikizim", socialEarned: "{d} tarihinde kazandın",
+    socialNone: "Henüz paylaşılacak bir şeyin yok. İlk vakanı bitirdiğinde dijital ikizini ve seviyeni buradan paylaşabilirsin.",
+    socialToCases: "Vakalara git",
+    socialRole: "Yöneticiler, editörler ve vaka yazarları test çözdüğü için paylaşılacak bir başarıları olmaz.",
     keptGoing: "Bu vaka rozetini değiştirmedi ama ikizin seni biraz daha iyi tanıyor.",
     step: "Adım", of: "/", submit: "Gönder", next: "Devam", finish: "Bitir",
     confidence: "Bu cevaptan ne kadar eminsin?",
@@ -329,7 +349,7 @@ const T = {
     unitPrimaryLabel: "Birincil birimin",
     extraHeadStaff: "Görevlendirildiğin diğer birimler (isteğe bağlı)",
     extraHeadStudent: "Aynı anda okuduğun diğer birimler (isteğe bağlı)",
-    extraHelp: "Hesaplamalarda, kampüs haritasında ve sıralamada yalnızca birincil birimin sayılır. Burada eklediğin birimler bilgi amaçlıdır, onay beklemeden kaydedilir ve yalnızca sana ve yönetime görünür. En çok {n} birim eklenebilir.",
+    extraHelp: "Hesaplamalarda, kampüs haritasında ve sıralamada yalnızca birincil birimin sayılır. Burada eklediğin birimler bilgi amaçlıdır ve öteki bilgilerin gibi kaydettiğinde yönetimin onayına gider. Yalnızca sana ve yönetime görünür. En çok {n} birim eklenebilir.",
     extraAdd: "Ekle", extraRemove: "Kaldır", extraClosed: "(kapatıldı)",
     extraIsPrimary: "Bu birim zaten birincil birimin.",
     extraFull: "En çok {n} birim eklenebilir. Yeni bir birim eklemek için önce birini kaldırmalısın.",
@@ -391,7 +411,7 @@ const T = {
     caseLangSaved: "Kaydedildi.", caseLangFailed: "Kaydedilemedi. Yeniden dene.",
     profileFailed: "Profilin yüklenemedi. Sayfayı yenilemeyi dene.",
     fieldNames: { given_name: "ad", family_name: "soyad", title: "unvan", username: "kullanıcı adı",
-                  unit_id: "birim", role: "görev", bio: "biyografi" },
+                  unit_id: "birim", role: "görev", bio: "biyografi", extra_units: "ek birimler" },
     fieldErrors: {
       characters: "Bu alanda yalnızca harf, boşluk, nokta, kesme işareti ve kısa çizgi kullanılabilir.",
       too_short: "Bu alan en az iki harf olmalı.",
@@ -499,7 +519,23 @@ const T = {
     weekly: "Case of the Week", core: "Core Case", open: "Case", start: "Start",
     resume: "unfinished", doneShort: "done",
     levelUp: "You leveled up", newAreaLevel: "New area level",
-    newMark: "New rare mark", newMedal: "New {g}",
+    newMark: "New rare mark", newMedal: "New {g}", newContestBadge: "New contest badge",
+    cardLevel: "Level", cardTier: "Area level", cardMark: "Rare mark",
+    cardContest: "Contest badge",
+    shareLevel: "I reached level {n} in AI literacy: {name}.",
+    shareTier: "I reached the {tier} level in {area}.",
+    shareMark: "I earned a rare mark: “{name}”.",
+    shareMedal: "I earned a {group}: “{name}”.",
+    shareContest: "I earned a contest badge: “{name}”.",
+    shareTwin: "Share my twin", shareThis: "Share",
+    socialHead: "Social media",
+    socialLede: "Share what you earned and your digital twin on social media whenever you like. Each opens a card and a text written for LinkedIn, X, Instagram and Facebook. The card is made in your browser and the platform keeps no copy. Your name is on it only if you want it there.",
+    socialTwinGroup: "Your digital twin and level", socialTiers: "Area levels",
+    socialMarks: "Rare marks", socialMedals: "Medals", socialContests: "Contest badges",
+    socialTwin: "My digital twin", socialEarned: "Earned on {d}",
+    socialNone: "Nothing to share yet. Once you finish your first case, you can share your digital twin and your level from here.",
+    socialToCases: "Go to the cases",
+    socialRole: "Administrators, editors and case authors solve test runs, so they have no achievements to share.",
     keptGoing: "This case did not change your badge, but your twin got a little sharper.",
     step: "Step", of: "of", submit: "Submit", next: "Next", finish: "Finish",
     confidence: "How confident are you?",
@@ -690,7 +726,7 @@ const T = {
     unitPrimaryLabel: "Your main unit",
     extraHeadStaff: "Other units you are assigned to (optional)",
     extraHeadStudent: "Other units you also study in (optional)",
-    extraHelp: "Only your main unit counts in the figures, on the campus map and in the ranking. The units added here are for information, are saved at once without approval and are seen only by you and the administrators. Up to {n} units can be added.",
+    extraHelp: "Only your main unit counts in the figures, on the campus map and in the ranking. The units added here are for information and, like the rest of your details, go to the administrators for approval when you save. Only you and the administrators see them. Up to {n} units can be added.",
     extraAdd: "Add", extraRemove: "Remove", extraClosed: "(closed)",
     extraIsPrimary: "This is already your main unit.",
     extraFull: "Up to {n} units can be added. Remove one before adding another.",
@@ -750,7 +786,8 @@ const T = {
     caseLangSaved: "Saved.", caseLangFailed: "Could not be saved. Try again.",
     profileFailed: "Your profile could not be loaded. Try reloading the page.",
     fieldNames: { given_name: "first name", family_name: "surname", title: "title",
-                  username: "username", unit_id: "unit", role: "role", bio: "bio" },
+                  username: "username", unit_id: "unit", role: "role", bio: "bio",
+                  extra_units: "extra units" },
     fieldErrors: {
       characters: "Only letters, spaces, periods, apostrophes and hyphens are allowed here.",
       too_short: "This needs at least two letters.",
@@ -1035,6 +1072,23 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
   // Administrators, editors and case authors: their role, shown where the
   // points would be, since what they solve is a test run.
   const [role, setRole] = useState(null);
+  // What is being celebrated now, and what this visit has celebrated already,
+  // so that nothing is celebrated twice while the server hears about it.
+  const [party, setParty] = useState([]);
+  const celebrated = useRef(new Set());
+  const celebrate = (items) => {
+    // A test run reaches nothing, so nothing is celebrated.
+    if (role) return;
+    const fresh = items.filter((x) => !celebrated.current.has(x.key));
+    if (!fresh.length) return;
+    fresh.forEach((x) => celebrated.current.add(x.key));
+    setParty((now) => [...now, ...fresh]);
+  };
+  const endParty = () => {
+    const codes = party.map((x) => x.code).filter(Boolean);
+    if (codes.length && !offline) me.celebrationsSeen(codes).catch(() => {});
+    setParty([]);
+  };
   // An announcement marked read in the window it opened on arrival.
   useEffect(() => {
     const changed = () => setNewsState(newsMarks());
@@ -1064,8 +1118,14 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
                        || pr.username || "" });
     }
     // The rest fills in around the twin; any of it failing leaves the twin readable.
-    const [open, past, next, mineReports, mineNews, mineAwards] = await Promise.allSettled(
-      [cases.open(), me.history(), cases.next(), me.reports(), news.mine(), awardList.mine()]);
+    const [open, past, next, mineReports, mineNews, mineAwards, toCelebrate] =
+      await Promise.allSettled([cases.open(), me.history(), cases.next(), me.reports(),
+                                news.mine(), awardList.mine(), me.celebrations()]);
+    // Marks, medals and contest badges given while the person was away.
+    if (toCelebrate.status === "fulfilled" && toCelebrate.value?.awards?.length) {
+      const shownLang = hostLang ?? openingLang(mine);
+      celebrate(toCelebrate.value.awards.map((a) => awardItem(T[shownLang] ?? T.tr, shownLang, a)));
+    }
     if (mineReports.status === "fulfilled") setMyReports(mineReports.value?.reports ?? []);
     if (mineAwards.status === "fulfilled" && mineAwards.value?.awards) setBook(mineAwards.value);
     if (mineNews.status === "fulfilled") setNotices(mineNews.value?.announcements ?? []);
@@ -1259,7 +1319,10 @@ export default function StudentApp({ lang: hostLang, onLang, embedded, themePref
         <CaseRunner t={t} lang={lang} caseDef={view.case} twin={twin} history={history}
           offline={offline || isMock()} onResult={onResult}
           before={view.before} progression={progression} role={role}
-          onExit={goHome} />
+          onCelebrate={celebrate} onExit={goHome} />
+      )}
+      {party.length > 0 && session && (
+        <Celebration items={party} lang={lang} name={face?.label || null} onClose={endParty} />
       )}
     </div>
     </Face.Provider>
@@ -1295,6 +1358,140 @@ const pctOf = (x) => Math.round(clamp01(x) * 100);
 const pct = (x, lang) => (lang === "tr" ? `%${pctOf(x)}` : `${pctOf(x)}%`);
 const fill = (s, vars) => Object.entries(vars).reduce(
   (out, [k, v]) => out.replaceAll(`{${k}}`, v), s);
+
+/* Something earned as the celebration shows it, with the card it shares. */
+function levelItem(t, level, name) {
+  const art = artSrc("level", level);
+  const sub = `${t.level} ${level}`;
+  return { key: `level-${level}`, art, caption: t.levelUp, title: name, sub,
+           spec: { type: "achievement", art, caption: t.cardLevel, title: name, sub,
+                   shareLine: fill(t.shareLevel, { n: level, name }) } };
+}
+
+function tierItem(t, lang, dim, tier) {
+  const art = artSrc("dim", dim);
+  const area = DIM_LABEL[lang][dim];
+  const tierName = BADGE_TIERS[tier - 1][lang];
+  return { key: `tier-${dim}-${tier}`, art, caption: t.newAreaLevel, title: area, sub: tierName,
+           spec: { type: "achievement", art, caption: t.cardTier, title: area, sub: tierName,
+                   shareLine: fill(t.shareTier, { area, tier: tierName }) } };
+}
+
+function awardItem(t, lang, a) {
+  const art = awardSrc(a);
+  const contest = a.contest ?? String(a.code).startsWith("contest-");
+  const group = MEDAL_ONE[lang][a.category] ?? t.medalsHead;
+  const marks = a.category === "marks";
+  const caption = contest ? t.newContestBadge : marks ? t.newMark : fill(t.newMedal, { g: group });
+  const line = contest ? t.shareContest : marks ? t.shareMark : t.shareMedal;
+  return { key: `award-${a.code}`, code: a.code, art, caption, title: a.name, what: a.what,
+           spec: { type: "achievement", art, title: a.name, what: a.what,
+                   caption: contest ? t.cardContest : marks ? t.cardMark : group,
+                   shareLine: fill(line, { name: a.name, group }) } };
+}
+
+/* The twin as its card draws it. */
+function twinSpec(t, lang, model, progression, face) {
+  const level = progression.reached.level;
+  return {
+    type: "twin", level, levelName: progression.reached[lang], levelArt: artSrc("level", level),
+    areas: DIMS.map((d) => ({
+      key: d, label: DIM_LABEL[lang][d], short: DIM_SHORT[lang][d],
+      p: model[d].p, n: model[d].n,
+      tierName: progression.tiers[d] ? BADGE_TIERS[progression.tiers[d] - 1][lang] : null })),
+    avatar: face?.code ? avatarSrc(face.code) : null,
+    initials: initialsOf(face?.label ?? ""), tone: avatarTone(face?.label ?? ""),
+  };
+}
+
+/* Everything a person can share, in one place and at any time: the digital
+   twin, the level, each area level reached, and each mark, medal and contest
+   badge held, newest first. Each opens the same share window as a
+   celebration does. */
+function ShareScreen({ t, lang, model, progression, book, total, role }) {
+  const [sharing, setSharing] = useState(null);
+  const face = useContext(Face);
+  const level = progression.reached.level;
+  const held = new Map((book?.mine ?? []).map((m) => [m.code, m]));
+  const earned = (book?.awards ?? []).filter((a) => held.has(a.code))
+    .map((a) => ({ ...a, earned_at: held.get(a.code).earned_at }))
+    .sort((a, b) => String(b.earned_at ?? "").localeCompare(String(a.earned_at ?? "")));
+  const contest = (a) => String(a.code).startsWith("contest-");
+  const tile = (it, at) => ({ ...it, caption: it.spec?.caption ?? it.caption, at });
+  const groups = [
+    total > 0 && {
+      key: "twin", head: t.socialTwinGroup,
+      items: [
+        { key: "twin", face: true, caption: t.socialTwin, title: progression.reached[lang],
+          sub: `${t.level} ${level}`, spec: twinSpec(t, lang, model, progression, face) },
+        tile(levelItem(t, level, progression.reached[lang])),
+      ],
+    },
+    { key: "tiers", head: t.socialTiers,
+      items: DIMS.filter((d) => (progression.tiers[d] ?? 0) > 0)
+        .map((d) => tile(tierItem(t, lang, d, progression.tiers[d]))) },
+    { key: "marks", head: t.socialMarks,
+      items: earned.filter((a) => a.category === "marks" && !contest(a))
+        .map((a) => tile(awardItem(t, lang, a), a.earned_at)) },
+    { key: "medals", head: t.socialMedals,
+      items: earned.filter((a) => a.category !== "marks" && !contest(a))
+        .map((a) => tile(awardItem(t, lang, a), a.earned_at)) },
+    { key: "contests", head: t.socialContests,
+      items: earned.filter(contest)
+        .map((a) => tile(awardItem(t, lang, { ...a, contest: true }), a.earned_at)) },
+  ].filter((g) => g && g.items.length > 0);
+
+  return (
+    <div className="tw" data-screen="social">
+      <header style={S.twinHead}>
+        <div>
+          <h1 style={S.h1}>{t.socialHead}</h1>
+          <p style={S.lede}>{t.socialLede}</p>
+        </div>
+      </header>
+      {role && <p style={S.help} data-note="social-role">{t.socialRole}</p>}
+      {!role && groups.length === 0 && (
+        <section style={{ ...S.card, marginTop: 18 }} data-panel="social-none">
+          <p style={{ ...S.body, margin: 0 }}>{t.socialNone}</p>
+          <a href="#vakalar" style={{ ...S.shareSmall, marginTop: 12 }} data-action="social-to-cases">
+            {t.socialToCases}</a>
+        </section>
+      )}
+      {!role && groups.map((g) => (
+        <section key={g.key} style={S.shareGroup} data-share-group={g.key}>
+          <h2 style={S.shareGroupHead}>{g.head}</h2>
+          <div style={S.shareGrid}>
+            {g.items.map((it) => (
+              <div key={it.key} style={S.shareTile} data-share-item={it.key}>
+                <div style={S.shareArt}>
+                  {it.face
+                    ? <Avatar code={face?.code} label={face?.label ?? ""} size={64} />
+                    : <img src={it.art} alt="" width="64" height="64" style={{ display: "block" }} />}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={S.shareCap}>{it.caption}</div>
+                  <div style={S.shareTitle}>{it.title}</div>
+                  {it.sub && <div style={S.shareSub}>{it.sub}</div>}
+                  {it.at && (
+                    <div style={S.shareSub}>{fill(t.socialEarned, { d: dateText(it.at, lang) })}</div>
+                  )}
+                  <button type="button" style={S.shareSmall} data-action="share-item"
+                    onClick={() => setSharing(it.spec)}>
+                    <Icon name="share" size={14} /> {t.shareThis}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+      {sharing && (
+        <ShareDialog spec={sharing} lang={lang} name={face?.label || null}
+          onClose={() => setSharing(null)} />
+      )}
+    </div>
+  );
+}
 
 function twinModel(history, twin) {
   const by = Object.fromEntries(DIMS.map((d) => [d,
@@ -1450,6 +1647,8 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
   const model = useMemo(() => twinModel(history, twin), [history, twin]);
   const [selected, setSelected] = useState(null);
   const [replayAt, setReplayAt] = useState(null);       // null: today
+  const [sharing, setSharing] = useState(false);
+  const face = useContext(Face);
   const shown = useMemo(
     () => (replayAt == null ? model : twinModel(history.slice(0, replayAt), null)),
     [replayAt, model, history]);
@@ -1474,6 +1673,14 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
       {!offline && !openCases && listFailed && <p style={S.offlineBox}>{t.listFailed}</p>}
     </>
   );
+
+  /* What can be shared, on a screen of its own. */
+  if (section === "social") {
+    return (
+      <ShareScreen t={t} lang={lang} model={model} progression={progression} book={book}
+        total={total} role={role} />
+    );
+  }
 
   /* The cases on a screen of their own. */
   if (section === "cases") {
@@ -1547,6 +1754,18 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
           </div>
           {total >= 2 && (
             <Replay t={t} lang={lang} history={history} at={replayAt} setAt={setReplayAt} />
+          )}
+          {total > 0 && !role && !offline && (
+            <div style={{ textAlign: "center" }}>
+              <button type="button" style={S.shareTwin} data-action="share-twin"
+                onClick={() => setSharing(true)}>
+                <Icon name="share" size={15} /> {t.shareTwin}
+              </button>
+            </div>
+          )}
+          {sharing && (
+            <ShareDialog spec={twinSpec(t, lang, model, progression, face)} lang={lang}
+              name={face?.label || null} onClose={() => setSharing(false)} />
           )}
           <details style={S.howTo}>
             <summary style={S.howToHead}>{t.howToRead}</summary>
@@ -2595,6 +2814,8 @@ function WhoKnows({ t, lang, history }) {
 function LevelCard({ t, lang, progression, book }) {
   const level = progression.reached.level;
   const [open, setOpen] = useState({});
+  const [sharing, setSharing] = useState(null);
+  const face = useContext(Face);
   const toggle = (part) => setOpen((o) => ({ ...o, [part]: !o[part] }));
   const reachedAreas = DIMS.filter((dim) => (progression.tiers[dim] ?? 0) > 0).length;
   const held = new Map((book?.mine ?? []).map((m) => [m.code, m]));
@@ -2620,6 +2841,10 @@ function LevelCard({ t, lang, progression, book }) {
               {t.level} {level}
             </div>
             <p style={S.sealNote}>{t.sealNote}</p>
+            <button type="button" style={S.shareSmall} data-action="share-level"
+              onClick={() => setSharing(levelItem(t, level, progression.reached[lang]).spec)}>
+              <Icon name="share" size={14} /> {t.shareThis}
+            </button>
           </div>
         </div>
 
@@ -2684,7 +2909,8 @@ function LevelCard({ t, lang, progression, book }) {
       {marks.length > 0 && (
         <Fold id="tw-marks" action="marks" head={t.marksHead} count={tally(marks)}
           open={!!open.marks} onToggle={() => toggle("marks")} strip={strip(marks)}>
-          <AwardRows t={t} lang={lang} list={marks} held={held} panel="marks" />
+          <AwardRows t={t} lang={lang} list={marks} held={held} panel="marks"
+            onShare={(a) => setSharing(awardItem(t, lang, a).spec)} />
           <p style={{ ...S.help, margin: "8px 0 10px" }}>{t.marksHelp}</p>
         </Fold>
       )}
@@ -2695,13 +2921,18 @@ function LevelCard({ t, lang, progression, book }) {
           {groups.map((g) => (
             <div key={g.code} data-medal-group={g.code}>
               <div style={S.groupHead}>{g.name}</div>
-              <AwardRows t={t} lang={lang} list={g.awards} held={held} panel={`medals-${g.code}`} />
+              <AwardRows t={t} lang={lang} list={g.awards} held={held} panel={`medals-${g.code}`}
+                onShare={(a) => setSharing(awardItem(t, lang, a).spec)} />
             </div>
           ))}
           <p style={{ ...S.help, margin: "8px 0 10px" }}>{t.medalsHelp}</p>
         </Fold>
       )}
       <p style={{ ...S.help, marginTop: 10 }}>{t.levelNote}</p>
+      {sharing && (
+        <ShareDialog spec={sharing} lang={lang} name={face?.label || null}
+          onClose={() => setSharing(null)} />
+      )}
     </section>
   );
 }
@@ -2731,7 +2962,7 @@ function Fold({ id, action, head, count, strip, open, onToggle, first = false, c
 
 /* Marks or medals with what each asks for. One not held yet is shown in grey;
    one held says since when, and whether the administrators gave it. */
-function AwardRows({ t, lang, list, held, panel }) {
+function AwardRows({ t, lang, list, held, panel, onShare }) {
   return (
     <div className="tw-marks" data-panel={panel}>
       {list.map((a) => {
@@ -2748,6 +2979,13 @@ function AwardRows({ t, lang, list, held, panel }) {
                 <div style={S.markWhen} data-earned-at={mine.earned_at}>
                   {fill(t.earnedOn, { d: dateText(mine.earned_at, lang) })}
                   {mine.by_hand ? ` · ${t.byHand}` : ""}
+                  {onShare && (
+                    <>
+                      {" · "}
+                      <button type="button" style={S.shareInline} data-action="share-award"
+                        onClick={() => onShare(a)}>{t.shareThis}</button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -3601,12 +3839,10 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const [seenOutside, setSeenOutside] = useState(false);
   const [showName, setShowName] = useState(false);
   const [mailOn, setMailOn] = useState(true);
-  // The units named beside the main one, saved as soon as they change.
+  // The units named beside the main one, sent with the rest of the profile.
   const [extra, setExtra] = useState([]);
   const [extraFaculty, setExtraFaculty] = useState("");
   const [extraDept, setExtraDept] = useState("");
-  const [extraBusy, setExtraBusy] = useState(false);
-  const [extraError, setExtraError] = useState(null);
   const [gallery, setGallery] = useState([]);
   // The avatar set opens on request, so the form stays short.
   const [picking, setPicking] = useState(false);
@@ -3631,7 +3867,9 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     setSeenOutside(Boolean(p?.board_public));
     setShowName(Boolean(p?.board_show_name));
     setMailOn(!p?.mail_opt_out);
-    setExtra(p?.extra_units ?? []);
+    // A change that is waiting shows the extra units it would put in place.
+    setExtra(p?.pending?.extra_units ?? p?.extra_units ?? []);
+    setExtraFaculty(""); setExtraDept("");
   };
 
   useEffect(() => { fill(profile); }, []);
@@ -3655,9 +3893,11 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const extraPicked = extraRow
     ? (extraDept ? Number(extraDept) : (extraNeedsDept ? null : extraRow.id))
     : null;
-  const extraIsPrimary = extraPicked != null && extraPicked === profile?.unit_id;
+  const extraIsPrimary = extraPicked != null && extraPicked === (unitId ?? profile?.unit_id);
+  // A unit chosen as the main one is no longer an extra one.
+  const extraKept = extra.filter((x) => x.id !== unitId);
   const extraOk = extraPicked != null && !extraIsPrimary
-    && !extra.some((x) => x.id === extraPicked);
+    && !extraKept.some((x) => x.id === extraPicked);
 
   const fieldError = (field) => error?.field === field && (
     <div style={S.fieldError} role="alert" data-error={field}>{error.text}</div>
@@ -3738,16 +3978,14 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     } catch { setMailOn(!next); }
   };
 
-  const saveExtra = async (ids) => {
-    setExtraBusy(true); setExtraError(null);
-    try {
-      const out = await me.setExtraUnits(ids);
-      const list = out?.extra_units ?? [];
-      setExtra(list); keep({ extra_units: list });
-      setExtraFaculty(""); setExtraDept("");
-    } catch (e) {
-      setExtraError((typeof e?.message === "string" && e.message) || t.saveFailed);
-    } finally { setExtraBusy(false); }
+  // The extra units are asked for on the profile screen, not at the door.
+  const askExtra = !door && Boolean(profile?.complete);
+  const addExtra = () => {
+    if (!extraOk) return;
+    const dept = extraRow.children.find((c) => c.id === extraPicked);
+    setExtra((now) => [...now, { id: extraPicked, faculty: extraRow.name,
+                                 department: dept ? dept.name : null, closed: false }]);
+    setExtraFaculty(""); setExtraDept("");
   };
 
   const withdraw = async () => {
@@ -3771,6 +4009,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
         unit_id: unitId,
         bio: bio.trim() || null,
         ...(staff ? { title: title || null, staff_role: staffRole } : {}),
+        ...(askExtra ? { extra_unit_ids: extraKept.map((x) => x.id) } : {}),
       });
       const merged = { ...profile, ...view };
       setProfile(merged); fill(merged);
@@ -3802,7 +4041,8 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const actions = (
     <div style={onTop ? S.profileActionsTop : null} data-actions={onTop ? "top" : "bottom"}
       ref={actionsRef}>
-      {error && !["given_name", "family_name", "username", "unit_id", "bio"].includes(error.field) && (
+      {error && !["given_name", "family_name", "username", "unit_id", "bio", "extra_units"]
+        .includes(error.field) && (
         <div style={S.errorBox} role="alert">{error.text}</div>
       )}
       {noticeText && (
@@ -3949,27 +4189,28 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
 
       {/* Beside the main unit, a member of staff may name the units they are
           also assigned to and a student a second programme. Nothing is
-          counted by them, so they are kept at once. */}
-      {!door && profile?.complete && (
-        <div data-panel="extra-units">
+          counted by them; like the rest of the profile, a change to them is
+          saved with the form and waits for approval. */}
+      {askExtra && (
+        <div data-panel="extra-units" data-extra-count={extraKept.length}>
           <div style={S.confLabel}>{staff ? t.extraHeadStaff : t.extraHeadStudent}</div>
-          {extra.length > 0 && (
+          {extraKept.length > 0 && (
             <ul style={S.extraList}>
-              {extra.map((x) => (
+              {extraKept.map((x) => (
                 <li key={x.id} style={S.extraItem} data-extra-unit={x.id}>
                   <span style={{ minWidth: 0 }}>
                     {[x.faculty, x.department].filter(Boolean).join(" / ")}
                     {x.closed && <span style={{ color: MUTED }}> {t.extraClosed}</span>}
                   </span>
-                  <button type="button" disabled={extraBusy} style={S.quietSmall}
+                  <button type="button" disabled={busy} style={S.quietSmall}
                     data-action="extra-remove"
-                    onClick={() => saveExtra(extra.filter((y) => y.id !== x.id).map((y) => y.id))}>
+                    onClick={() => setExtra((now) => now.filter((y) => y.id !== x.id))}>
                     {t.extraRemove}</button>
                 </li>
               ))}
             </ul>
           )}
-          {extra.length < extraMax ? (
+          {extraKept.length < extraMax ? (
             <>
               <select value={extraFaculty} style={S.input} data-extra="faculty"
                 aria-label={staff ? t.extraHeadStaff : t.extraHeadStudent}
@@ -3986,15 +4227,14 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
               )}
               {extraIsPrimary && <p style={S.help} data-extra-note="primary">{t.extraIsPrimary}</p>}
               {extraOk && (
-                <button type="button" disabled={extraBusy} style={S.quiet} data-action="extra-add"
-                  onClick={() => saveExtra([...extra.map((y) => y.id), extraPicked])}>
-                  {t.extraAdd}</button>
+                <button type="button" disabled={busy} style={S.quiet} data-action="extra-add"
+                  onClick={addExtra}>{t.extraAdd}</button>
               )}
             </>
           ) : (
             <p style={S.help} data-extra-note="full">{t.extraFull.replace("{n}", extraMax)}</p>
           )}
-          {extraError && <div style={S.fieldError} role="alert" data-error="extra">{extraError}</div>}
+          {fieldError("extra_units")}
           <p style={S.help}>{t.extraHelp.replace("{n}", extraMax)}</p>
         </div>
       )}
@@ -4391,7 +4631,7 @@ const ICONS = {
   spark: "✨", check: "✅", trophy: "🏆", scales: "⚖️", target: "🎯",
   clock: "⏱️", steps: "🧩", mail: "✉️", key: "🔑", person: "👤", seal: "🔏",
   unit: "🏛️", publish: "📣", chart: "📊", brief: "✍️", lock: "🛡️",
-  lens: "🔍",
+  lens: "🔍", share: "📤",
   // the seven areas
   verification: "🔍", privacy: "🔒", prompt_design: "✍️",
   integrity: "🔗", manipulation: "🎭", op_security: "🛡️", boundaries: "🚧",
@@ -4762,7 +5002,7 @@ function answerReady(step, a) {
 }
 
 function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before, progression,
-                     onExit, contest, onAgain, role }) {
+                     onExit, contest, onAgain, role, onCelebrate }) {
   const twinRef = useRef(twin);
   twinRef.current = twin;
   const langRef = useRef(lang);
@@ -5105,7 +5345,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
 
       {phase === "end" && contest && (
         <ContestEnding t={t} lang={lang} contest={contest} finish={result?.finish}
-          onAgain={onAgain} onExit={onExit} />
+          onAgain={onAgain} onExit={onExit} onCelebrate={onCelebrate} />
       )}
 
       {phase === "end" && !contest && (
@@ -5115,7 +5355,7 @@ function CaseRunner({ t, lang, caseDef, twin, history, offline, onResult, before
               error={error} onReset={runner.reset ? restart : null} />
           ) : fresh && (
             <Ending t={t} lang={lang} before={before} progression={progression}
-              earned={earned} awards={result?.awards ?? []} />
+              earned={earned} awards={result?.awards ?? []} onCelebrate={onCelebrate} />
           )}
           {debrief && (
             <Debrief t={t} lang={lang} debrief={debrief} files={fileList(count, true)} />
@@ -5168,12 +5408,24 @@ function TestEnding({ t, lang, fresh, earned, busy, error, onReset }) {
 /* The end of a case: what was earned, what moved, and a level, an area level,
  * a rare mark or a medal when one was reached. The rest of the interface stays
  * quiet so this screen can be the one that marks the moment. */
-function Ending({ t, lang, before, progression, earned, awards = [] }) {
+function Ending({ t, lang, before, progression, earned, awards = [], onCelebrate }) {
   const now = progression;
   const leveledUp = before && now.reached.level > before.level;
   const newTiers = before
     ? BADGE_DIMS.filter((d) => (now.tiers[d.key] ?? 0) > (before.tiers?.[d.key] ?? 0))
     : [];
+  // What this finish reached is celebrated as well as listed here.
+  const reachedKeys = [leveledUp ? `level-${now.reached.level}` : "",
+                       ...newTiers.map((d) => `${d.key}-${now.tiers[d.key]}`),
+                       ...awards.map((a) => a.code)].join("|");
+  useEffect(() => {
+    if (!onCelebrate || !reachedKeys.replace(/\|/g, "")) return;
+    onCelebrate([
+      ...(leveledUp ? [levelItem(t, now.reached.level, now.reached[lang])] : []),
+      ...newTiers.map((d) => tierItem(t, lang, d.key, now.tiers[d.key])),
+      ...awards.map((a) => awardItem(t, lang, a)),
+    ]);
+  }, [reachedKeys]);
 
   return (
     <section style={{ ...S.card, ...S.endCard }} data-screen="ending">
@@ -6266,8 +6518,14 @@ function ContestTry({ lang, contest, caseDef }) {
 }
 
 /* The end of a try. */
-function ContestEnding({ lang, contest, finish, onAgain, onExit }) {
+function ContestEnding({ lang, contest, finish, onAgain, onExit, onCelebrate }) {
   const c = CT[lang];
+  // A contest's badge won with this try is celebrated, as anything earned is.
+  const won = finish?.award?.code ?? null;
+  useEffect(() => {
+    if (!won || !onCelebrate) return;
+    onCelebrate([awardItem(T[lang] ?? T.tr, lang, { ...contest.award, ...finish.award, contest: true })]);
+  }, [won]);
   if (!finish) {
     return <button onClick={onExit} style={S.primary}>{c.toContest}</button>;
   }
@@ -6338,7 +6596,7 @@ function contestCaseDef(x, contest) {
   };
 }
 
-function ContestDetail({ t, lang, id, onBack }) {
+function ContestDetail({ t, lang, id, onBack, onCelebrate }) {
   const c = CT[lang];
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -6363,7 +6621,7 @@ function ContestDetail({ t, lang, id, onBack }) {
     const def = running.caseDef;
     return (
       <CaseRunner key={`${def.key}-${running.n}`} t={t} lang={lang} caseDef={def}
-        twin={EMPTY_TWIN} history={[]} offline={false} onResult={() => {}}
+        twin={EMPTY_TWIN} history={[]} offline={false} onResult={() => {}} onCelebrate={onCelebrate}
         contest={{ id: data.id, tries: data.tries, points: data.points,
                    retry_cut: data.retry_cut, scene: data.scene, mode: data.mode,
                    words: data.words, award: data.award }}
@@ -6452,10 +6710,24 @@ function ContestDetail({ t, lang, id, onBack }) {
 }
 
 /* The contests screen: the list, or one contest with #yarisma/<id>. */
-export function ContestScreen({ lang: hostLang }) {
+export function ContestScreen({ lang: hostLang, name = null }) {
   const lang = hostLang ?? "tr";
   const t = T[lang] ?? T.tr;
   const c = CT[lang];
+  // A contest's badge is celebrated here as on the twin, once.
+  const [party, setParty] = useState([]);
+  const celebrated = useRef(new Set());
+  const celebrate = (items) => {
+    const fresh = items.filter((x) => !celebrated.current.has(x.key));
+    if (!fresh.length) return;
+    fresh.forEach((x) => celebrated.current.add(x.key));
+    setParty((now) => [...now, ...fresh]);
+  };
+  const endParty = () => {
+    const codes = party.map((x) => x.code).filter(Boolean);
+    if (codes.length) me.celebrationsSeen(codes).catch(() => {});
+    setParty([]);
+  };
   const fromHash = () => {
     const m = (window.location.hash || "").match(/^#yarisma\/(\d{1,9})$/);
     return m ? Number(m[1]) : null;
@@ -6482,7 +6754,8 @@ export function ContestScreen({ lang: hostLang }) {
       <style>{CSS}{SCENE_CSS}{CONTEST_CSS}</style>
       <div className="tw contest-wrap" data-screen="contests">
         {openId ? (
-          <ContestDetail t={t} lang={lang} id={openId} onBack={() => go(null)} />
+          <ContestDetail t={t} lang={lang} id={openId} onBack={() => go(null)}
+            onCelebrate={celebrate} />
         ) : (
           <>
             <header style={S.twinHead}>
@@ -6504,6 +6777,9 @@ export function ContestScreen({ lang: hostLang }) {
           </>
         )}
       </div>
+      {party.length > 0 && (
+        <Celebration items={party} lang={lang} name={name} onClose={endParty} />
+      )}
     </div>
   );
 }
@@ -6765,6 +7041,28 @@ const S = {
   quietSmall: { background: "none", border: "none", color: ACCENT, fontFamily: DISPLAY,
                 fontSize: 12.5, fontWeight: 600, padding: "6px 0", cursor: "pointer" },
   extraList: { listStyle: "none", margin: "6px 0 8px", padding: 0, display: "grid", gap: 6 },
+  shareTwin: { display: "inline-flex", alignItems: "center", gap: 7, margin: "12px auto 0",
+               minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${LINE}`,
+               background: CARD, color: TEXT, fontFamily: DISPLAY, fontSize: 13.5, fontWeight: 600,
+               cursor: "pointer" },
+  shareGroup: { marginTop: 22 },
+  shareGroupHead: { fontSize: 15, fontWeight: 700, margin: "0 0 10px", letterSpacing: "-.01em" },
+  shareGrid: { display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))" },
+  shareTile: { display: "flex", gap: 14, alignItems: "flex-start", padding: "14px 14px 12px",
+               background: CARD, border: `1px solid ${LINE}`, borderRadius: 14, minWidth: 0 },
+  shareArt: { flex: "0 0 64px", width: 64, height: 64, display: "flex", alignItems: "center",
+              justifyContent: "center" },
+  shareCap: { fontSize: 11.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase",
+              color: MUTED },
+  shareTitle: { fontSize: 16, fontWeight: 700, lineHeight: 1.3, marginTop: 2, overflowWrap: "anywhere" },
+  shareSub: { fontSize: 13, color: MUTED, marginTop: 2 },
+  shareSmall: { display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8,
+                minHeight: 34, padding: "0 12px", borderRadius: 999, border: `1px solid ${LINE}`,
+                background: "none", color: TEXT, fontFamily: DISPLAY, fontSize: 12.5,
+                fontWeight: 600, cursor: "pointer" },
+  shareInline: { background: "none", border: "none", padding: 0, color: ACCENT,
+                 fontFamily: DISPLAY, fontSize: "inherit", fontWeight: 600, cursor: "pointer",
+                 textDecoration: "underline" },
   extraItem: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
                padding: "6px 12px", border: `1px solid ${LINE}`, borderRadius: 10,
                fontSize: 14.5, minHeight: 44 },

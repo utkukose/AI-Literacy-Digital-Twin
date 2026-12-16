@@ -106,14 +106,15 @@ const T = {
         "Kod sayfasında kodun hangi talebe ait olduğunu gösteren talep numarası yazar, aynı numara e-postanın konusunda da bulunur. Yalnızca en son talebin kodu geçerlidir. İlk e-posta birkaç dakika gecikebilir, kod kullanılmazsa aynı kod bir kez daha gönderilir.",
         "İlk girişte adın, soyadın, kullanıcı adın ve birimin sorulur. Sonra İkizim sekmesi açılır. Sonraki girişlerde bilgilerin gösterilir. Değiştirmek istediğin bir şey yoksa üstteki “Kaydetmeden devam et” düğmesiyle doğrudan geçebilirsin."]],
       ["sekmeler", "Sekmeler", [
-        "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama ve Hakkında. Sana açık bir yarışma varsa Yarışma sekmesi de belirir.",
+        "Üst çubuktaki sekmelerle ekranlar arasında geçersin: İkizim, Vakalar, Kampüs, Sıralama, Sosyal medya ve Hakkında. Sana açık bir yarışma varsa Yarışma sekmesi de belirir. Sosyal medya sekmesinde kazandıklarını ve dijital ikizini istediğin zaman paylaşabilirsin.",
         "Sağdaki avatarına basınca profilin açılır, soru işareti ise bu rehberi açar. Yanlarındaki düğmelerle ekranı açık ya da koyu görünüme alabilir, dili değiştirebilirsin. Telefonda bu düğmeler ve rehberin bağlantısı profil ekranındadır."]],
       ["rozet", "İkizim: Rozet", [
         "İkizim sekmesi rozetinle açılır. Seviyeni ve bir sonraki seviyenin istediklerini burada görürsün.",
-        "Alan seviyeleri, nadir işaretler ve madalyalar birer satırda toplanır, satıra basınca açılır. Henüz kazanmadıkların gri görünür."]],
+        "Alan seviyeleri, nadir işaretler ve madalyalar birer satırda toplanır, satıra basınca açılır. Henüz kazanmadıkların gri görünür.",
+        "Seviyenin altındaki “Paylaş” düğmesiyle seviyeni, açılan satırlarda da kazandığın her işaret ve madalyayı sosyal medyada paylaşabilirsin. Kart tarayıcında hazırlanır ve platform onu saklamaz. Adın ve soyadın yalnızca istersen karta yazılır."]],
       ["gul", "İkizim: Gül grafiği", [
         "Gül grafiğinin her yaprağı bir alanı gösterir. Yaprak uzadıkça o alanda bir adımı doğru çözme olasılığın artar. Ortada avatarın ve seviyen durur.",
-        "Bir yaprağa basınca o alanın ayrıntıları açılır. Grafiğin altındaki çubukla ikizinin geçmişte nasıl göründüğüne bakabilirsin."]],
+        "Bir yaprağa basınca o alanın ayrıntıları açılır. Grafiğin altındaki çubukla ikizinin geçmişte nasıl göründüğüne bakabilirsin. “İkizimi paylaş” düğmesi dijital ikizini merkezin ve platformun adını taşıyan bir kartla paylaşmana yarar."]],
       ["duyurular", "Duyurular", [
         "Okumadığın duyurular İkizim sekmesinin üstünde durur. Çarpıya basınca duyuru okundu olarak işaretlenir ve oradan kalkar.",
         "“Tüm duyurular” listesinde okuduklarını yeniden açabilir, okunmadı olarak işaretleyebilir ya da silebilirsin. Bu bilgiler yalnızca kullandığın tarayıcıda tutulur."]],
@@ -124,7 +125,7 @@ const T = {
         "Her adımda önce cevabını ver. Adım güven soruyorsa bu cevaptan ne kadar emin olduğunu %50 ile %90 arasında seç. Sonra “Gönder” düğmesine bas.",
         "Sonucu ve kısa açıklamayı gördükten sonra “Devam” düğmesiyle sonraki adıma geçersin. Bir hata görürsen “Sorun bildir” bağlantısını kullanabilirsin."]],
       ["son", "Vakanın sonu", [
-        "Vaka bitince kazandığın puanı, yükselen alan seviyelerini ve kazandığın işaret ya da madalyaları görürsün.",
+        "Vaka bitince kazandığın puanı, yükselen alan seviyelerini ve kazandığın işaret ya da madalyaları görürsün. Yeni bir seviyeye, alan seviyesine, işarete ya da madalyaya ulaştıysan bu bir kutlamayla gösterilir. Kutlamadaki “Paylaş” düğmesi onu sosyal medyada paylaşmana yarar. Sen yokken verilen bir işaret, madalya ya da yarışma rozeti, platformu bir sonraki açışında kutlanır.",
         "Çözüm notu vakanın özünü anlatır. Doğru cevaplar, vakayı yeterince kişi bitirdiğinde açıklanır."]],
       ["kampus", "Kampüs", [
         "Kampüs sekmesindeki harita binalardaki katılımı ve kampüsün yedi alandaki durumunu gösterir. Haritada kimsenin kişisel sonucu yer almaz.",
@@ -133,7 +134,7 @@ const T = {
         "Sıralamada yalnızca görünmeyi seçenler kullanıcı adlarıyla yer alır. Ad ve soyad yalnızca profilinde bunu ayrıca açanlarda görünür. Sıralamaya katılmak ya da ayrılmak için sayfanın üstündeki düğmeyi kullanabilirsin. Yöneticiler, editörler ve vaka yazarları cevap anahtarlarını görebildiği için sıralamada yer almaz. Onların çözümleri test çözümüdür ve platformun hiçbir rakamına katılmaz.",
         "Rol ve birim seçerek listeyi daraltabilirsin. Yandaki özet, seçili grubun toplamlarını gösterir."]],
       ["profil", "Profil ve ayarlar", [
-        "Profilinde avatarının yanındaki düğmeyle avatar seçeneklerini açabilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür. Profilin onaylanana kadar her ekranın üstünde bunu söyleyen bir uyarı görürsün. Bu sürede sıralamada ve yarışmaların kişi listelerinde yer almazsın, çözdüğün vakaların sonuçları ise yine kaydedilir.",
+        "Profilinde avatarının yanındaki düğmeyle avatar seçeneklerini açabilir, adını, kullanıcı adını, birimini ve biyografini düzeltebilirsin. Görevlendirildiğin ya da aynı anda okuduğun en çok üç birimi de birincil biriminin yanına ekleyebilirsin. Bu birimler hiçbir hesaba katılmaz. Avatarın hemen değişir, diğer değişiklikler yönetim onayladıktan sonra görünür. Profilin onaylanana kadar her ekranın üstünde bunu söyleyen bir uyarı görürsün. Bu sürede sıralamada ve yarışmaların kişi listelerinde yer almazsın, çözdüğün vakaların sonuçları ise yine kaydedilir.",
         "Arayüzün dilini, vakaların sunulacağı dilleri ve sıralamada görünüp görünmeyeceğini de buradan ayarlarsın."]],
     ],
     paperCap: "Bilimsel bildiri",
@@ -423,14 +424,15 @@ const T = {
         "The code page shows the request number of your code, and the e-mail's subject carries the same number. Only the code of the latest request works. The first e-mail can take a few minutes, and an unused code is sent once more.",
         "The first time, you are asked for your name, surname, username and unit. Then the My twin tab opens. On later sign-ins your details are shown. If nothing needs changing, “Continue without saving” at the top takes you straight in."]],
       ["sekmeler", "The tabs", [
-        "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking and About. When a contest is open to you, a Contest tab appears too.",
+        "The tabs on the top bar take you between the screens: My twin, Cases, Campus, Ranking, Social media and About. When a contest is open to you, a Contest tab appears too. The Social media tab lets you share what you earned and your digital twin whenever you like.",
         "Your avatar on the right opens your profile, and the question mark opens this guide. The buttons beside them switch between the light and dark look and change the language. On a phone these buttons, and the link to this guide, are on the profile screen."]],
       ["rozet", "My twin: the badge", [
         "The My twin tab opens with your badge. It shows your level and what the next level asks for.",
-        "Area levels, rare marks and medals each sit on a line of their own that opens when you press it. Those you have not earned yet are shown in gray."]],
+        "Area levels, rare marks and medals each sit on a line of their own that opens when you press it. Those you have not earned yet are shown in gray.",
+        "“Share” under your level shares it on social media, and so does the same button beside each mark and medal you hold once its line is open. The card is made in your browser and the platform keeps no copy. Your name is on it only if you want it there."]],
       ["gul", "My twin: the rose", [
         "Each petal of the rose is an area. The longer the petal, the likelier you are to get a step in that area right. Your avatar and your level sit in the middle.",
-        "Pressing a petal opens the area's details. The slider under the chart shows how your twin looked in the past."]],
+        "Pressing a petal opens the area's details. The slider under the chart shows how your twin looked in the past. “Share my twin” shares your digital twin as a card that names the center and the platform."]],
       ["duyurular", "Announcements", [
         "Announcements you have not read sit at the top of the My twin tab. Pressing the cross marks one as read and takes it off the top.",
         "In “All announcements” you can open the ones you read again, mark them unread or delete them. This is kept in the browser you use only."]],
@@ -441,7 +443,7 @@ const T = {
         "In each step, first give your answer. If the step asks for confidence, choose how sure you are, from 50% to 90%. Then press “Submit”.",
         "After the result and a short explanation, “Next” takes you to the next step. If you see a mistake, use the “Report a problem” link."]],
       ["son", "The end of a case", [
-        "When a case ends you see the points you earned, the area levels that went up and any mark or medal you earned.",
+        "When a case ends you see the points you earned, the area levels that went up and any mark or medal you earned. A new level, area level, mark or medal is celebrated there, and “Share” in the celebration shares it on social media. A mark, medal or contest badge given while you were away is celebrated the next time you open the platform.",
         "The solution note sums the case up. The correct answers are shown once enough people have finished the case."]],
       ["kampus", "Campus", [
         "The map in the Campus tab shows participation by building and where the campus stands in the seven areas. Nobody's own result appears on it.",
@@ -450,7 +452,7 @@ const T = {
         "Only those who chose to appear are on the ranking, by username. A name shows only for those who also switched that on in their profile. The button at the top of the page lets you join or leave it. Administrators, editors and case authors can read the answer keys, so they are not on the ranking. Their solves are test runs and count toward none of the platform's figures.",
         "Choosing a role and a unit narrows the list. The summary beside it gives the totals of the selection."]],
       ["profil", "Profile and settings", [
-        "In your profile, the button beside your avatar opens the avatar choices, and you can correct your name, username, unit and bio. The avatar changes at once. The other changes appear once the administrators approve them. Until your profile is approved, a notice above every screen says so. In that time you are not on the ranking or on a contest's list of people, while the results of the cases you solve are recorded all the same.",
+        "In your profile, the button beside your avatar opens the avatar choices, and you can correct your name, username, unit and bio. You can also add up to three units you are assigned to or also study in beside your main unit; they count toward nothing. The avatar changes at once. The other changes appear once the administrators approve them. Until your profile is approved, a notice above every screen says so. In that time you are not on the ranking or on a contest's list of people, while the results of the cases you solve are recorded all the same.",
         "You also set the interface language, the languages cases are offered in and whether you appear on the ranking here."]],
     ],
     paperCap: "Paper",
