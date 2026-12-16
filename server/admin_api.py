@@ -2068,41 +2068,128 @@ def unit_tree(include_closed: bool = False,
     ]
 
 
+# The kinds a unit added in the panel can be; the university is the root.
+UNIT_KINDS = ("faculty", "institute", "school", "vocational_school", "directorate",
+              "center", "department")
+# The districts the campus map draws in a row of its own (CampusPlan.jsx).
+DISTRICTS = ("Eğirdir", "Keçiborlu", "Yalvaç")
+# A label in the unit's path: small letters, digits, - and _.
+UNIT_CODE = re.compile(r"[a-z][a-z0-9_-]{1,29}")
+
+
 class UnitInput(BaseModel):
-    code: str
-    name_tr: str
+    code: str = Field(max_length=30)
+    name_tr: str = Field(max_length=200)
     # Shown in the English interface; the Turkish name stands in without it.
     name_en: str | None = Field(default=None, max_length=200)
     kind: str
     parent_id: int
+    # Where the unit is counted on the campus map: a building, or one of the
+    # districts the map draws in its own row. Without either, a unit under a
+    # faculty is counted in the faculty's building and a unit under the
+    # university stays off the map.
+    location_id: int | None = None
+    district: str | None = Field(default=None, max_length=40)
+
+
+@router.get("/units/places")
+def unit_places(admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """The buildings on the map and the districts in its own row, for the place
+    of a new unit."""
+    names = english_names(conn, admin.locale, "location")
+    rows = conn.execute(
+        "SELECT id, map_no, name_tr, campus::text FROM app.location"
+        " WHERE campus <> 'district' ORDER BY map_no").fetchall()
+    return {"buildings": [{"id": r[0], "map_no": r[1], "name": names.get(r[2], r[2]),
+                           "campus": r[3]} for r in rows],
+            "districts": list(DISTRICTS)}
 
 
 @router.post("/units")
 def add_unit(body: UnitInput, admin: Admin = Depends(current_admin),
              conn: psycopg.Connection = Depends(db)) -> dict:
     require_write(admin)
+    loc = admin.locale
+    code = body.code.strip().lower()
+    name_tr = " ".join(body.name_tr.split())
+    name_en = " ".join((body.name_en or "").split()) or None
+    if not UNIT_CODE.fullmatch(code):
+        raise HTTPException(400, say(
+            loc, "Kısa kod küçük bir harfle başlamalı, yalnızca küçük harf, rakam, - ve _ "
+                 "içermeli ve 2 ile 30 karakter arasında olmalıdır.",
+            "The short code must begin with a small letter, hold only small letters, "
+            "digits, - and _, and be 2 to 30 characters long."))
+    if len(name_tr) < 3:
+        raise HTTPException(400, say(loc, "Birimin Türkçe adı yazılmalıdır.",
+                                     "The unit's Turkish name is needed."))
+    if body.kind not in UNIT_KINDS:
+        raise HTTPException(400, say(loc, "Birim türü tanınmadı.",
+                                     "The kind of unit was not recognised."))
+    if body.location_id is not None and body.district is not None:
+        raise HTTPException(400, say(loc, "Birim için bir bina ya da bir ilçe seçilir, ikisi birden seçilmez.",
+                                     "A unit is given a building or a district, not both."))
+    if body.district is not None and body.district not in DISTRICTS:
+        raise HTTPException(400, say(loc, "Haritada bu ilçe yok.",
+                                     "The map has no such district."))
     parent = conn.execute(
         "SELECT path::text FROM app.unit WHERE id = %s AND valid_to IS NULL",
         (body.parent_id,),
     ).fetchone()
     if parent is None:
-        raise HTTPException(400, "unknown parent")
+        raise HTTPException(400, say(loc, "Üst birim bulunamadı ya da kapatılmış.",
+                                     "The unit above was not found, or it is closed."))
     if parent[0].count(".") >= 2:
         # Depth is capped because anything deeper never clears the reporting
         # threshold.
-        raise HTTPException(400, "the tree is two selectable levels deep by design")
+        raise HTTPException(400, say(
+            loc, "Ağaçta seçilebilir iki düzey vardır, bu birimin altına birim eklenmez.",
+            "The tree has two selectable levels, so no unit goes under this one."))
+    if conn.execute("SELECT 1 FROM app.unit WHERE code = %s", (code,)).fetchone():
+        raise HTTPException(409, say(loc, "Bu kısa kodu başka bir birim kullanıyor.",
+                                     "Another unit already uses this short code."))
+    if conn.execute(
+            "SELECT 1 FROM app.unit WHERE parent_id = %s AND valid_to IS NULL"
+            " AND lower(name_tr) = lower(%s)", (body.parent_id, name_tr)).fetchone():
+        raise HTTPException(409, say(loc, "Aynı üst birimin altında bu adla açık bir birim var.",
+                                     "An open unit with this name is already under the same unit."))
+    place = body.location_id
+    if place is not None and conn.execute(
+            "SELECT 1 FROM app.location WHERE id = %s AND campus <> 'district'",
+            (place,)).fetchone() is None:
+        raise HTTPException(400, say(loc, "Seçilen bina bulunamadı.",
+                                     "The chosen building was not found."))
 
     row = conn.execute(
         "INSERT INTO app.unit (code, name_tr, name_en, kind, path, parent_id, is_selectable)"
         " VALUES (%s, %s, %s, %s::app.unit_kind, (%s || '.' || %s)::ltree, %s, true)"
         " RETURNING id",
-        (body.code, body.name_tr, (body.name_en or "").strip() or None, body.kind,
-         parent[0], body.code, body.parent_id),
+        (code, name_tr, name_en, body.kind, parent[0], code, body.parent_id),
     ).fetchone()
     conn.execute("UPDATE app.unit SET is_selectable = false WHERE id = %s", (body.parent_id,))
-    log(conn, admin, "add_unit", "app.unit", body.code, None, body.model_dump())
+    if body.district is not None:
+        found = conn.execute(
+            "SELECT id FROM app.location WHERE campus = 'district' AND district_name = %s",
+            (body.district,)).fetchone()
+        place = found[0] if found else conn.execute(
+            "INSERT INTO app.location (name_tr, name_en, campus, district_name)"
+            " VALUES (%s, %s, 'district', %s) RETURNING id",
+            (name_tr, name_en, body.district)).fetchone()[0]
+    if place is None:
+        # A department is counted where its faculty is.
+        found = conn.execute(
+            "SELECT location_id FROM app.unit_location"
+            " WHERE unit_id = %s AND is_primary", (body.parent_id,)).fetchone()
+        place = found[0] if found and parent[0].count(".") == 1 else None
+    if place is not None:
+        conn.execute(
+            "INSERT INTO app.unit_location (unit_id, location_id, is_primary)"
+            " VALUES (%s, %s, true)", (row[0], place))
+    log(conn, admin, "add_unit", "app.unit", code, None,
+        {**body.model_dump(), "code": code, "name_tr": name_tr, "name_en": name_en,
+         "location_id": place})
     conn.commit()
-    return {"unit_id": row[0]}
+    return {"unit_id": row[0], "code": code, "location_id": place}
 
 
 @router.post("/units/{unit_id}/close")

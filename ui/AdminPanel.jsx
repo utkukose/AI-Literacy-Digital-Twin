@@ -354,6 +354,24 @@ const L = {
     domainNote: "Not (isteğe bağlı): Bu alan adı kimlere ait?",
     roleWarning: "Kişinin rolü e-posta alan adına göre belirlenir ve kişi bunu değiştiremez. Öğrenci alan adını personel olarak işaretlersen öğrencilere personel yetkisi vermiş olursun. Gmail, Hotmail gibi herkesin adres açabildiği e-posta hizmetleri eklenemez.",
     addUnit: "Alt birim ekle", closeUnit: "Birimi kapat",
+    unitNewHead: "{parent} altına yeni birim",
+    unitNameTr: "Türkçe adı", unitNameEn: "İngilizce adı (isteğe bağlı)",
+    unitNameTrHint: "Örneğin Sivil Havacılık Yüksekokulu",
+    unitKind: "Türü", unitCodeCap: "Kısa kod",
+    unitCodeHint: "Birimi ağaçta ayıran kısa ad. Küçük harf, rakam, - ve _ kullanılır, sonradan değişmez.",
+    unitKinds: { faculty: "Fakülte", institute: "Enstitü", school: "Yüksekokul",
+                 vocational_school: "Meslek yüksekokulu", directorate: "Daire başkanlığı ya da idari birim",
+                 center: "Uygulama ve araştırma merkezi", department: "Bölüm" },
+    unitPlace: "Kampüs haritasındaki yeri",
+    unitPlaceNone: "Haritada gösterilmesin",
+    unitPlaceWest: "Batı Yerleşkesi", unitPlaceEast: "Doğu Yerleşkesi",
+    unitPlaceDistricts: "İlçeler",
+    unitPlaceHint: "Birimin kişileri haritada seçilen binada ya da ilçede sayılır.",
+    unitPlaceInherit: "Alt birimin kişileri haritada {parent} birimiyle birlikte sayılır.",
+    unitFirstChild: "Bu, {parent} birimine eklenen ilk alt birim. Eklendiğinde {parent} profillerde tek başına seçilemez, kişiler alt birimlerinden birini seçer. Birimdeki {n} kişinin kaydı değişmez. Bu yüzden birimin bütün alt birimlerini art arda ekleyiniz.",
+    unitSave: "Birimi ekle", unitCancel: "Vazgeç",
+    unitAdded: "{name} eklendi ve profillerde seçilebilir.",
+    unitWho: "Birim eklemeyi ve kapatmayı yalnızca yazma yetkisi olan yöneticiler yapabilir.",
     closeWarn: "Bu birimde {n} kişi var. Birimi kapatmak kayıtları silmez. Birim yeni kayıtlara kapanır ve bu kişiler başka bir birime taşınana kadar birimsiz kalır.",
     depthNote: "Ağaçta seçilebilir iki düzey var. Daha alt düzeylerde kişi sayısı raporlama eşiğine zaten ulaşmıyor.",
     // reports
@@ -552,7 +570,7 @@ const L = {
     pqNote: "Kişiler, değişiklikleri onay beklerken de profillerini kullanmaya devam eder. Yalnızca görev değişikliği onaylanmadan geçerli olmaz. Burada başkalarına görünecek bilgileri onaylarsın. Bir değişikliği reddedersen kişi yazdığın gerekçeyi platformu bir sonraki açışında ekranın üstünde, ayrıca profil ekranında görür. Hiç onaylanmamış bir profil reddedildiğinde bu uyarı, kişi profilini düzeltip yeniden gönderene kadar her ekranda kalır.",
     pqEmpty: "Onay bekleyen değişiklik yok.",
     pqFirst: "İlk profil", pqChange: "Değişiklik",
-    pqNow: "Şimdiki", pqNew: "Önerilen",
+    pqNow: "Şimdiki", pqNew: "Güncellenen",
     pqApprove: "Onayla", pqReject: "Reddet",
     pqReason: "Gerekçe (kişiye gösterilir)",
     pqSendReject: "Reddi onayla",
@@ -961,6 +979,24 @@ const L = {
     domainNote: "Note (optional): whose addresses are these?",
     roleWarning: "The role comes from the domain and cannot be changed by the person. Marking a student domain as staff gives students staff access. Mail services where anyone can open an address, such as Gmail or Hotmail, cannot be added.",
     addUnit: "Add sub-unit", closeUnit: "Close unit",
+    unitNewHead: "A new unit under {parent}",
+    unitNameTr: "Turkish name", unitNameEn: "English name (optional)",
+    unitNameTrHint: "For example Sivil Havacılık Yüksekokulu",
+    unitKind: "Kind", unitCodeCap: "Short code",
+    unitCodeHint: "A short name that sets the unit apart in the tree. Small letters, digits, - and _; it cannot be changed later.",
+    unitKinds: { faculty: "Faculty", institute: "Institute", school: "School",
+                 vocational_school: "Vocational school", directorate: "Directorate or office",
+                 center: "Application and research center", department: "Department" },
+    unitPlace: "Place on the campus map",
+    unitPlaceNone: "Not on the map",
+    unitPlaceWest: "West Campus", unitPlaceEast: "East Campus",
+    unitPlaceDistricts: "Districts",
+    unitPlaceHint: "The unit's people are counted in the chosen building or district on the map.",
+    unitPlaceInherit: "The sub-unit's people are counted with {parent} on the map.",
+    unitFirstChild: "This is the first sub-unit of {parent}. Once it is added, {parent} cannot be chosen on its own in a profile; people choose one of its sub-units. The {n} people in the unit keep their records. Add all of its sub-units one after another.",
+    unitSave: "Add the unit", unitCancel: "Cancel",
+    unitAdded: "{name} was added and can be chosen in profiles.",
+    unitWho: "Only administrators who can make changes add or close units.",
     closeWarnOne: "{n} person is in this unit. Closing does not delete anything; the unit stops accepting registrations and this person has no unit until they are moved.",
     closeWarn: "{n} people are in this unit. Closing does not delete anything; the unit stops accepting registrations and these people have no unit until they are moved.",
     depthNote: "The tree is two selectable levels deep. Anything deeper never clears the reporting threshold.",
@@ -1156,7 +1192,7 @@ const L = {
     pqNote: "People keep using their profiles while they wait, except that a change of role takes effect only once approved. What others will see is approved here. When you reject a change, the person reads your reason at the top of the screen the next time they open the platform, and on their profile screen. When a profile that was never approved is rejected, the notice stays on every screen until the person corrects the profile and sends it again.",
     pqEmpty: "Nothing is waiting for approval.",
     pqFirst: "First profile", pqChange: "Change",
-    pqNow: "Now", pqNew: "Proposed",
+    pqNow: "Now", pqNew: "Updated",
     pqApprove: "Approve", pqReject: "Reject",
     pqReason: "Reason (shown to the person)",
     pqSendReject: "Confirm the rejection",
@@ -1343,6 +1379,8 @@ const admin = {
   removeDomain: (domain) =>
     call(`/admin/domains/${encodeURIComponent(domain)}`, { method: "DELETE" }),
   closeUnit: (id) => call(`/admin/units/${id}/close`, { method: "POST" }),
+  unitPlaces: () => call("/admin/units/places"),
+  addUnit: (body) => call("/admin/units", { method: "POST", body }),
   participation: (caseKey) =>
     call(`/admin/reports/participation${caseKey ? `?case_key=${encodeURIComponent(caseKey)}` : ""}`),
   dimensions: () => call("/admin/reports/dimensions"),
@@ -1948,7 +1986,8 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         {current === "contests" && (
           <Contests t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
-        {current === "units" && <Units t={t} live={live} offline={offline} reload={reload} />}
+        {current === "units" && <Units t={t} live={live} offline={offline} reload={reload}
+                                       canWrite={live.who.can_write} />}
         {current === "access" && (
           <div style={S.stack}>
             <StaffCard t={t} lang={lang} offline={offline} />
@@ -6773,9 +6812,161 @@ function Access({ t, live, offline, reload }) {
   );
 }
 
-function Units({ t, live, offline, reload }) {
-  const [closing, setClosing] = useState(null);
+/* A short code from a unit's Turkish name: the first letters of its words,
+   under the parent's code for a sub-unit. The person adding it can change it. */
+const FOLD = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+const SMALL_WORDS = new Set(["ve", "ile", "of", "and"]);
+function codeFor(name, parentCode, depth) {
+  const words = name.toLocaleLowerCase("tr").split(/[^a-zçğıiöşüâîû0-9]+/).filter(Boolean)
+    .filter((w) => !SMALL_WORDS.has(w));
+  const fold = (w) => [...w].map((c) => FOLD[c] ?? c).join("");
+  let stem = words.map((w) => fold(w)[0]).join("");
+  if (stem.length < 2) stem = fold(words[0] ?? "").slice(0, 6);
+  stem = stem.replace(/[^a-z0-9]/g, "").slice(0, 12);
+  if (!stem) return "";
+  const head = depth >= 1 && parentCode ? `${parentCode.toLowerCase()}-` : "";
+  return (/^[a-z]/.test(head + stem) ? head + stem : `u${head}${stem}`).slice(0, 30);
+}
+
+/* The kind a name says it is, until the person picks one. */
+function kindFor(name, depth) {
+  const n = name.toLocaleLowerCase("tr");
+  if (/meslek yüksekokulu/.test(n)) return "vocational_school";
+  if (/yüksekokulu|konservatuvar/.test(n)) return "school";
+  if (/fakültesi/.test(n)) return "faculty";
+  if (/enstitüsü/.test(n)) return "institute";
+  if (/merkezi/.test(n)) return "center";
+  if (/bölümü/.test(n)) return "department";
+  if (/başkanlığı|müdürlüğü|koordinatörlüğü|sekreterliği|müşavirliği/.test(n)) return "directorate";
+  return depth >= 1 ? "department" : "faculty";
+}
+
+function UnitForm({ t, parent, offline, onDone, onCancel }) {
+  const [nameTr, setNameTr] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [kind, setKind] = useState(null);
+  const [code, setCode] = useState(null);
+  const [place, setPlace] = useState("");
+  const [places, setPlaces] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const top = parent.depth === 0;
+
+  useEffect(() => {
+    if (!top) return;
+    if (offline) {
+      setPlaces({ buildings: [{ id: 38, map_no: 38, name: "Yabancı Diller Yüksekokulu", campus: "dogu" }],
+                  districts: ["Eğirdir", "Keçiborlu", "Yalvaç"] });
+      return;
+    }
+    admin.unitPlaces().then(setPlaces).catch(() => setPlaces({ buildings: [], districts: [] }));
+  }, [top, offline]);
+
+  const shownKind = kind ?? kindFor(nameTr, parent.depth);
+  const shownCode = code ?? codeFor(nameTr, parent.code, parent.depth);
+  const ready = nameTr.trim().length >= 3 && shownCode.length >= 2 && !busy;
+  const firstChild = parent.depth === 1 && parent.selectable;
+
+  const save = async () => {
+    if (!ready) return;
+    setError(null);
+    if (offline) { onDone(nameTr.trim()); return; }
+    setBusy(true);
+    try {
+      const [what, value] = place ? place.split(":") : [null, null];
+      await admin.addUnit({
+        code: shownCode, name_tr: nameTr.trim(), name_en: nameEn.trim() || null,
+        kind: shownKind, parent_id: parent.id,
+        location_id: what === "b" ? Number(value) : null,
+        district: what === "d" ? value : null,
+      });
+      onDone(nameTr.trim());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const group = (campus) => (places?.buildings ?? []).filter((b) => b.campus === campus);
+  return (
+    <div style={S.reachBox} data-panel="unit-form" data-parent={parent.code}>
+      <div style={S.cardHead}>{t.unitNewHead.replace("{parent}", parent.name)}</div>
+      <div style={S.formGrid}>
+        <label style={S.formField}>
+          <span style={S.fieldCap}>{t.unitNameTr}</span>
+          <input data-field="unit-name-tr" value={nameTr} maxLength={200}
+            placeholder={t.unitNameTrHint} onChange={(e) => setNameTr(e.target.value)}
+            style={S.formInput} />
+        </label>
+        <label style={S.formField}>
+          <span style={S.fieldCap}>{t.unitNameEn}</span>
+          <input data-field="unit-name-en" value={nameEn} maxLength={200}
+            onChange={(e) => setNameEn(e.target.value)} style={S.formInput} />
+        </label>
+        <label style={S.formField}>
+          <span style={S.fieldCap}>{t.unitKind}</span>
+          <select data-field="unit-kind" value={shownKind} onChange={(e) => setKind(e.target.value)}
+            style={S.filterSelect}>
+            {Object.entries(t.unitKinds).map(([k, label]) => (
+              <option key={k} value={k}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label style={S.formField}>
+          <span style={S.fieldCap}>{t.unitCodeCap}</span>
+          <input data-field="unit-code" value={shownCode} maxLength={30}
+            onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
+            style={{ ...S.formInput, fontFamily: MONO }} />
+        </label>
+      </div>
+      <p style={S.hint}>{t.unitCodeHint}</p>
+      {top ? (
+        <label style={{ ...S.formField, marginTop: 6 }}>
+          <span style={S.fieldCap}>{t.unitPlace}</span>
+          <select data-field="unit-place" value={place} onChange={(e) => setPlace(e.target.value)}
+            style={S.filterSelect}>
+            <option value="">{t.unitPlaceNone}</option>
+            {[["bati", t.unitPlaceWest], ["dogu", t.unitPlaceEast]].map(([campus, label]) => (
+              group(campus).length > 0 && (
+                <optgroup key={campus} label={label}>
+                  {group(campus).map((b) => (
+                    <option key={b.id} value={`b:${b.id}`}>{b.map_no}. {b.name}</option>
+                  ))}
+                </optgroup>
+              )
+            ))}
+            {(places?.districts ?? []).length > 0 && (
+              <optgroup label={t.unitPlaceDistricts}>
+                {places.districts.map((d) => <option key={d} value={`d:${d}`}>{d}</option>)}
+              </optgroup>
+            )}
+          </select>
+          <span style={S.hint}>{t.unitPlaceHint}</span>
+        </label>
+      ) : (
+        <p style={S.hint}>{t.unitPlaceInherit.replace("{parent}", parent.name)}</p>
+      )}
+      {firstChild && (
+        <p style={{ ...S.hint, color: WARN_TEXT }} data-warn="first-child">
+          {t.unitFirstChild.replaceAll("{parent}", parent.name).replace("{n}", parent.people ?? 0)}
+        </p>
+      )}
+      {error && <div style={{ ...S.errline, margin: "10px 0 0" }} role="alert">{error}</div>}
+      <div style={S.actions}>
+        <button onClick={onCancel} style={S.ghost} data-action="unit-cancel">{t.unitCancel}</button>
+        <button onClick={save} disabled={!ready} data-action="unit-save"
+          style={{ ...S.primary, ...(!ready ? S.disabled : null) }}>{t.unitSave}</button>
+      </div>
+    </div>
+  );
+}
+
+function Units({ t, live, offline, reload, canWrite }) {
+  const [closing, setClosing] = useState(null);
+  const [adding, setAdding] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState(null);
 
   const doClose = async () => {
     if (offline) { setClosing(null); return; }
@@ -6783,21 +6974,41 @@ function Units({ t, live, offline, reload }) {
     try { await admin.closeUnit(closing.id); reload(); }
     finally { setBusy(false); setClosing(null); }
   };
+  const added = (name) => {
+    setAdding(null);
+    setFlash(t.unitAdded.replace("{name}", name));
+    if (!offline) reload();
+  };
   return (
     <section style={S.card}>
       <div style={S.cardHead}>{t.tree}</div>
       <p style={S.note}>{t.depthNote}</p>
+      {!canWrite && <p style={S.hint} data-readonly="units">{t.unitWho}</p>}
+      {flash && <p style={S.flash} role="status">{flash}</p>}
       <div style={S.list}>
         {live.units.map((u) => (
-          <div key={u.id} style={{ ...S.unitRow, paddingLeft: 10 + u.depth * 22 }}>
-            <span style={{ ...S.unitName, fontWeight: u.depth === 0 ? 700 : 600 }}>{u.name}</span>
-            <span style={S.unitCode}>{u.code}</span>
-            <span style={S.mono}>{u.people ?? 0} {t.people}</span>
-            {u.depth < 2 && <button style={S.smallGhost}>{t.addUnit}</button>}
-            {u.depth > 0 && (
-              <button onClick={() => setClosing(u)} style={S.smallGhost}>{t.closeUnit}</button>
+          <React.Fragment key={u.id}>
+            <div style={{ ...S.unitRow, paddingLeft: 10 + u.depth * 22 }} data-unit={u.code}>
+              <span style={{ ...S.unitName, fontWeight: u.depth === 0 ? 700 : 600 }}>{u.name}</span>
+              <span style={S.unitCode}>{u.code}</span>
+              <span style={S.mono}>{u.people ?? 0} {t.people}</span>
+              {canWrite && u.depth < 2 && (
+                <button style={S.smallGhost} data-action="unit-add"
+                  onClick={() => { setFlash(null); setClosing(null); setAdding(u); }}>
+                  {t.addUnit}
+                </button>
+              )}
+              {canWrite && u.depth > 0 && (
+                <button onClick={() => { setAdding(null); setClosing(u); }} style={S.smallGhost}>
+                  {t.closeUnit}
+                </button>
+              )}
+            </div>
+            {adding?.id === u.id && (
+              <UnitForm t={t} parent={u} offline={offline}
+                onDone={added} onCancel={() => setAdding(null)} />
             )}
-          </div>
+          </React.Fragment>
         ))}
       </div>
       {closing && (
