@@ -326,6 +326,13 @@ const T = {
     staffKind: "Görevin",
     staffAcademic: "Akademik personel", staffAdmin: "İdari personel",
     deptLabel: "Bölümün", pickDept: "Bölüm seç…",
+    unitPrimaryLabel: "Birincil birimin",
+    extraHeadStaff: "Görevlendirildiğin diğer birimler (isteğe bağlı)",
+    extraHeadStudent: "Aynı anda okuduğun diğer birimler (isteğe bağlı)",
+    extraHelp: "Hesaplamalarda, kampüs haritasında ve sıralamada yalnızca birincil birimin sayılır. Burada eklediğin birimler bilgi amaçlıdır, onay beklemeden kaydedilir ve yalnızca sana ve yönetime görünür. En çok {n} birim eklenebilir.",
+    extraAdd: "Ekle", extraRemove: "Kaldır", extraClosed: "(kapatıldı)",
+    extraIsPrimary: "Bu birim zaten birincil birimin.",
+    extraFull: "En çok {n} birim eklenebilir. Yeni bir birim eklemek için önce birini kaldırmalısın.",
     bioLabel: "Kısa biyografi",
     bioHint: "Kendini birkaç sözcükle anlat. Bağlantı, e-posta adresi ve telefon numarası eklenemez.",
     boardLabel: "Sıralamada görün",
@@ -680,6 +687,13 @@ const T = {
     staffKind: "Your role",
     staffAcademic: "Academic staff", staffAdmin: "Administrative staff",
     deptLabel: "Your department", pickDept: "Choose a department…",
+    unitPrimaryLabel: "Your main unit",
+    extraHeadStaff: "Other units you are assigned to (optional)",
+    extraHeadStudent: "Other units you also study in (optional)",
+    extraHelp: "Only your main unit counts in the figures, on the campus map and in the ranking. The units added here are for information, are saved at once without approval and are seen only by you and the administrators. Up to {n} units can be added.",
+    extraAdd: "Add", extraRemove: "Remove", extraClosed: "(closed)",
+    extraIsPrimary: "This is already your main unit.",
+    extraFull: "Up to {n} units can be added. Remove one before adding another.",
     bioLabel: "Short bio",
     bioHint: "A few words about yourself. Links, e-mail addresses and phone numbers are not allowed.",
     boardLabel: "Show me on the ranking",
@@ -3587,6 +3601,12 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
   const [seenOutside, setSeenOutside] = useState(false);
   const [showName, setShowName] = useState(false);
   const [mailOn, setMailOn] = useState(true);
+  // The units named beside the main one, saved as soon as they change.
+  const [extra, setExtra] = useState([]);
+  const [extraFaculty, setExtraFaculty] = useState("");
+  const [extraDept, setExtraDept] = useState("");
+  const [extraBusy, setExtraBusy] = useState(false);
+  const [extraError, setExtraError] = useState(null);
   const [gallery, setGallery] = useState([]);
   // The avatar set opens on request, so the form stays short.
   const [picking, setPicking] = useState(false);
@@ -3611,6 +3631,7 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     setSeenOutside(Boolean(p?.board_public));
     setShowName(Boolean(p?.board_show_name));
     setMailOn(!p?.mail_opt_out);
+    setExtra(p?.extra_units ?? []);
   };
 
   useEffect(() => { fill(profile); }, []);
@@ -3627,6 +3648,16 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
     : null;
   const ready = given.trim() && family.trim() && username.length >= 3 && unitId;
   const label = `${given} ${family}`.trim() || username;
+
+  const extraMax = profile?.extra_max ?? 3;
+  const extraRow = choices.find((f) => String(f.id) === extraFaculty) ?? null;
+  const extraNeedsDept = Boolean(extraRow && extraRow.children.length && !extraRow.selectable);
+  const extraPicked = extraRow
+    ? (extraDept ? Number(extraDept) : (extraNeedsDept ? null : extraRow.id))
+    : null;
+  const extraIsPrimary = extraPicked != null && extraPicked === profile?.unit_id;
+  const extraOk = extraPicked != null && !extraIsPrimary
+    && !extra.some((x) => x.id === extraPicked);
 
   const fieldError = (field) => error?.field === field && (
     <div style={S.fieldError} role="alert" data-error={field}>{error.text}</div>
@@ -3705,6 +3736,18 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
       await me.setMail(next);
       setProfile?.((p) => (p ? { ...p, mail_opt_out: !next } : p));
     } catch { setMailOn(!next); }
+  };
+
+  const saveExtra = async (ids) => {
+    setExtraBusy(true); setExtraError(null);
+    try {
+      const out = await me.setExtraUnits(ids);
+      const list = out?.extra_units ?? [];
+      setExtra(list); keep({ extra_units: list });
+      setExtraFaculty(""); setExtraDept("");
+    } catch (e) {
+      setExtraError((typeof e?.message === "string" && e.message) || t.saveFailed);
+    } finally { setExtraBusy(false); }
   };
 
   const withdraw = async () => {
@@ -3885,7 +3928,8 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
       {fieldError("username")}
       <p style={S.help}>{t.usernameHint}</p>
 
-      <div style={S.confLabel}><Icon name="unit" size={14} /> {t.unitLabel}</div>
+      <div style={S.confLabel}><Icon name="unit" size={14} />{" "}
+        {!door && profile?.complete ? t.unitPrimaryLabel : t.unitLabel}</div>
       <select value={faculty} style={S.input} data-unit="faculty"
         onChange={(e) => { setFaculty(e.target.value); setDept(""); }}>
         <option value="">{t.pickUnit}</option>
@@ -3902,6 +3946,58 @@ function ProfileForm({ t, lang, profile, setProfile, door, afterSave, onContinue
         </>
       )}
       {fieldError("unit_id")}
+
+      {/* Beside the main unit, a member of staff may name the units they are
+          also assigned to and a student a second programme. Nothing is
+          counted by them, so they are kept at once. */}
+      {!door && profile?.complete && (
+        <div data-panel="extra-units">
+          <div style={S.confLabel}>{staff ? t.extraHeadStaff : t.extraHeadStudent}</div>
+          {extra.length > 0 && (
+            <ul style={S.extraList}>
+              {extra.map((x) => (
+                <li key={x.id} style={S.extraItem} data-extra-unit={x.id}>
+                  <span style={{ minWidth: 0 }}>
+                    {[x.faculty, x.department].filter(Boolean).join(" / ")}
+                    {x.closed && <span style={{ color: MUTED }}> {t.extraClosed}</span>}
+                  </span>
+                  <button type="button" disabled={extraBusy} style={S.quietSmall}
+                    data-action="extra-remove"
+                    onClick={() => saveExtra(extra.filter((y) => y.id !== x.id).map((y) => y.id))}>
+                    {t.extraRemove}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {extra.length < extraMax ? (
+            <>
+              <select value={extraFaculty} style={S.input} data-extra="faculty"
+                aria-label={staff ? t.extraHeadStaff : t.extraHeadStudent}
+                onChange={(e) => { setExtraFaculty(e.target.value); setExtraDept(""); }}>
+                <option value="">{t.pickUnit}</option>
+                {choices.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+              {extraRow && extraRow.children.length > 0 && (
+                <select value={extraDept} onChange={(e) => setExtraDept(e.target.value)}
+                  style={S.input} data-extra="department" aria-label={t.deptLabel}>
+                  <option value="">{t.pickDept}</option>
+                  {extraRow.children.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </select>
+              )}
+              {extraIsPrimary && <p style={S.help} data-extra-note="primary">{t.extraIsPrimary}</p>}
+              {extraOk && (
+                <button type="button" disabled={extraBusy} style={S.quiet} data-action="extra-add"
+                  onClick={() => saveExtra([...extra.map((y) => y.id), extraPicked])}>
+                  {t.extraAdd}</button>
+              )}
+            </>
+          ) : (
+            <p style={S.help} data-extra-note="full">{t.extraFull.replace("{n}", extraMax)}</p>
+          )}
+          {extraError && <div style={S.fieldError} role="alert" data-error="extra">{extraError}</div>}
+          <p style={S.help}>{t.extraHelp.replace("{n}", extraMax)}</p>
+        </div>
+      )}
 
       <div style={S.confLabel}>{t.bioLabel}</div>
       <textarea value={bio} rows={3} maxLength={bioMax} data-field="bio"
@@ -6668,6 +6764,10 @@ const S = {
            cursor: "pointer" },
   quietSmall: { background: "none", border: "none", color: ACCENT, fontFamily: DISPLAY,
                 fontSize: 12.5, fontWeight: 600, padding: "6px 0", cursor: "pointer" },
+  extraList: { listStyle: "none", margin: "6px 0 8px", padding: 0, display: "grid", gap: 6 },
+  extraItem: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+               padding: "6px 12px", border: `1px solid ${LINE}`, borderRadius: 10,
+               fontSize: 14.5, minHeight: 44 },
 
   summary: { display: "grid", gap: 14 },
   facts: { display: "grid", gap: 12, margin: 0 },

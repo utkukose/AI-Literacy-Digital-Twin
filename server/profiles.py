@@ -354,6 +354,34 @@ def correct(conn: psycopg.Connection, person_id: int, values: dict, fields: list
     return wait is not None
 
 
+# Beside the unit a person is counted in, up to this many more: a unit a
+# member of staff is also assigned to, or the unit of a student's second
+# programme. Nothing is counted by them.
+EXTRA_MAX = 3
+
+
+def extra_units(conn: psycopg.Connection, person_ids: list[int],
+                locale: str = "tr") -> dict[int, list[dict]]:
+    """Each person's extra units in the order they were added, named as
+    unit_names names a unit, with whether the unit has been closed since."""
+    if not person_ids:
+        return {}
+    name = "coalesce({0}.name_en, {0}.name_tr)" if locale == "en" else "{0}.name_tr"
+    rows = conn.execute(
+        f"SELECT x.person_id, u.id, {name.format('u')}, {name.format('f')},"
+        "        nlevel(u.path), u.valid_to IS NOT NULL"
+        " FROM app.person_extra_unit x JOIN app.unit u ON u.id = x.unit_id"
+        " LEFT JOIN app.unit f ON f.id = u.parent_id"
+        " WHERE x.person_id = ANY(%s) ORDER BY x.person_id, x.added_at, u.path",
+        (list(person_ids),)).fetchall()
+    out: dict[int, list[dict]] = {}
+    for person_id, unit_id, unit, above, depth, closed in rows:
+        out.setdefault(person_id, []).append(
+            {"id": unit_id, "faculty": above if depth >= 3 else unit,
+             "department": unit if depth >= 3 else None, "closed": closed})
+    return out
+
+
 def unit_names(conn: psycopg.Connection, unit_id: int | None, locale: str = "tr") -> dict:
     """A unit as the person chose it: the faculty or directorate, and the
     department under it when there is one, named in the language on screen."""

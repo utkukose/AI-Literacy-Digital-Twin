@@ -374,7 +374,34 @@ const L = {
     unitFirstChild: "Bu, {parent} birimine eklenen ilk alt birim. Eklendiğinde {parent} profillerde tek başına seçilemez, kişiler alt birimlerinden birini seçer. Birimdeki {n} kişinin kaydı değişmez. Bu yüzden birimin bütün alt birimlerini art arda ekleyiniz.",
     unitSave: "Birimi ekle", unitCancel: "Vazgeç",
     unitAdded: "{name} eklendi ve profillerde seçilebilir.",
-    unitWho: "Birim eklemeyi ve kapatmayı yalnızca yazma yetkisi olan yöneticiler yapabilir.",
+    unitWho: "Birim eklemeyi, düzenlemeyi ve kapatmayı yalnızca yazma yetkisi olan yöneticiler yapabilir.",
+    unitModeCap: "Ekleme biçimi", unitModeSingle: "Tek birim", unitModeList: "Liste halinde",
+    unitListCap: "Birimler, her satıra bir tane",
+    unitListHint: "İngilizce adı aynı satıra | işaretiyle ya da sekmeyle ayırarak yazabilirsiniz. Excel'den iki sütun olarak da yapıştırılabilir. Bir kerede en çok 100 birim eklenir.",
+    unitListPlaceholder: "Bilgisayar Mühendisliği Bölümü | Department of Computer Engineering\nMakine Mühendisliği Bölümü | Department of Mechanical Engineering",
+    unitListPreview: "Eklenecek birimler ({n})",
+    unitListCols: { tr: "Türkçe adı", en: "İngilizce adı", kind: "Türü", code: "Kısa kod" },
+    unitListPlaceAll: "Hepsinin kampüs haritasındaki yeri",
+    unitListAllOrNone: "Listedeki birimler birlikte eklenir. Bir satırda sorun varsa hiçbiri eklenmez ve sorun o satırın altında gösterilir.",
+    unitListSave: "Hepsini ekle ({n})",
+    unitListAdded: "{n} birim eklendi ve profillerde seçilebilir.",
+    unitListTooMany: "Bir kerede en çok 100 birim eklenebilir. Listeyi bölerek ekleyiniz.",
+    unitPlaceInheritList: "Alt birimlerin kişileri haritada {parent} birimiyle birlikte sayılır.",
+    unitFirstChildList: "Bunlar, {parent} birimine eklenecek ilk alt birimlerdir. Eklendiklerinde {parent} profillerde tek başına seçilemez, kişiler alt birimlerinden birini seçer. Birimdeki {n} kişinin kaydı değişmez. Bu yüzden birimin bütün alt birimlerini bu listeye yazınız.",
+    unitListShort: "Türkçe ad en az üç harf olmalıdır.",
+    unitListTwice: "Bu ad listede iki kez geçmektedir.",
+    unitListCodeTwice: "Bu kısa kod listede iki kez geçmektedir.",
+    unitListCodeBad: "Kısa kod küçük bir harfle başlamalı ve 2 ile 30 karakter arasında olmalıdır.",
+    unitEdit: "Düzenle", unitEditHead: "{name} birimini düzenle",
+    unitCodeFixed: "Kısa kod: {code}. Birimin ağaçtaki yolu bu koddan oluştuğu için değişmez.",
+    unitPlaceParent: "Üst birimle aynı yer ({place})",
+    unitPlaceMoves: "Bu birimin yeri değişince aynı yerde sayılan alt birimleri de birlikte taşınır.",
+    unitEditSave: "Değişiklikleri kaydet",
+    unitEdited: "{name} güncellendi.",
+    unitFollowed: "{n} alt birim de yeni yere taşındı.",
+    unitAt: "Harita: {place}", unitAtNone: "Haritada yok", unitAtParent: "Harita: üst birimle aynı yer",
+    unitExtraPeople: "+{n} ek",
+    unitExtraPeopleHelp: "{n} kişi bu birimi ek birim olarak seçti. Bu kişiler hesaplamalarda kendi birincil birimlerinde sayılır.",
     closeWarn: "Bu birimde {n} kişi var. Birimi kapatmak kayıtları silmez. Birim yeni kayıtlara kapanır ve bu kişiler başka bir birime taşınana kadar birimsiz kalır.",
     depthNote: "Ağaçta seçilebilir iki düzey var. Daha alt düzeylerde kişi sayısı raporlama eşiğine zaten ulaşmıyor.",
     // reports
@@ -608,6 +635,8 @@ const L = {
     pfAdmin: "Yönetici", pfAuthor: "Vaka yazarı", pfSuspended: "Askıda", pfApproved: "Profili onaylı",
     pfUnapproved: "Profili onaysız", pfIncomplete: "Profili eksik",
     pfWaiting: "Bekleyen değişiklik", pfClosed: "Hesap kapalı",
+    pfExtraStaff: "Görevlendirme", pfExtraStudent: "Diğer birim", pfExtraClosed: "kapatıldı",
+    pfExtraNote: "Hesaplamalarda yalnızca birincil birim sayılır.",
     pfHistory: "Geçmiş", pfHideHistory: "Geçmişi gizle",
     pfMail: "E-posta gönder",
     pcEdit: "Profili düzenle",
@@ -1003,7 +1032,37 @@ const L = {
     unitFirstChild: "This is the first sub-unit of {parent}. Once it is added, {parent} cannot be chosen on its own in a profile; people choose one of its sub-units. The {n} people in the unit keep their records. Add all of its sub-units one after another.",
     unitSave: "Add the unit", unitCancel: "Cancel",
     unitAdded: "{name} was added and can be chosen in profiles.",
-    unitWho: "Only administrators who can make changes add or close units.",
+    unitWho: "Only administrators who can make changes add, edit or close units.",
+    unitModeCap: "How to add", unitModeSingle: "One unit", unitModeList: "As a list",
+    unitListCap: "Units, one per line",
+    unitListHint: "Put the English name on the same line after a | or a tab; two columns pasted from Excel work too. Up to 100 units are added at once.",
+    unitListPlaceholder: "Bilgisayar Mühendisliği Bölümü | Department of Computer Engineering\nMakine Mühendisliği Bölümü | Department of Mechanical Engineering",
+    unitListPreview: "Units to add ({n})",
+    unitListCols: { tr: "Turkish name", en: "English name", kind: "Kind", code: "Short code" },
+    unitListPlaceAll: "Place on the campus map for all of them",
+    unitListAllOrNone: "The units in the list are added together. If a line has a problem, none is added and the problem is shown under that line.",
+    unitListSave: "Add all ({n})",
+    unitListAdded: "{n} units were added and can be chosen in profiles.",
+    unitListAddedOne: "{n} unit was added and can be chosen in profiles.",
+    unitListTooMany: "At most 100 units can be added at once. Split the list.",
+    unitPlaceInheritList: "The sub-units' people are counted with {parent} on the map.",
+    unitFirstChildList: "These are the first sub-units of {parent}. Once they are added, {parent} cannot be chosen on its own in a profile; people choose one of its sub-units. The {n} people in the unit keep their records. Put all of its sub-units in this list.",
+    unitListShort: "The Turkish name needs at least three letters.",
+    unitListTwice: "This name is in the list twice.",
+    unitListCodeTwice: "This short code is in the list twice.",
+    unitListCodeBad: "The short code must begin with a small letter and be 2 to 30 characters long.",
+    unitEdit: "Edit", unitEditHead: "Edit {name}",
+    unitCodeFixed: "Short code: {code}. It does not change, since the unit's path in the tree is made from it.",
+    unitPlaceParent: "Same place as the unit above ({place})",
+    unitPlaceMoves: "When this unit moves, its sub-units counted in the same place move with it.",
+    unitEditSave: "Save the changes",
+    unitEdited: "{name} was updated.",
+    unitFollowed: "{n} sub-units moved with it.",
+    unitFollowedOne: "{n} sub-unit moved with it.",
+    unitAt: "Map: {place}", unitAtNone: "Not on the map", unitAtParent: "Map: with the unit above",
+    unitExtraPeople: "+{n} extra",
+    unitExtraPeopleHelp: "{n} people named this unit as an extra unit. They are counted in their own main units.",
+    unitExtraPeopleHelpOne: "{n} person named this unit as an extra unit. They are counted in their own main unit.",
     closeWarnOne: "{n} person is in this unit. Closing does not delete anything; the unit stops accepting registrations and this person has no unit until they are moved.",
     closeWarn: "{n} people are in this unit. Closing does not delete anything; the unit stops accepting registrations and these people have no unit until they are moved.",
     depthNote: "The tree is two selectable levels deep. Anything deeper never clears the reporting threshold.",
@@ -1234,6 +1293,8 @@ const L = {
     pfAdmin: "Administrator", pfAuthor: "Case author", pfSuspended: "Suspended", pfApproved: "Profile approved",
     pfUnapproved: "Profile not approved", pfIncomplete: "Profile not filled in",
     pfWaiting: "Change waiting", pfClosed: "Account closed",
+    pfExtraStaff: "Also assigned to", pfExtraStudent: "Also studies in", pfExtraClosed: "closed",
+    pfExtraNote: "Only the main unit counts in the figures.",
     pfHistory: "History", pfHideHistory: "Hide history",
     pfMail: "Send an e-mail",
     pcEdit: "Edit the profile",
@@ -1389,6 +1450,8 @@ const admin = {
   closeUnit: (id) => call(`/admin/units/${id}/close`, { method: "POST" }),
   unitPlaces: () => call("/admin/units/places"),
   addUnit: (body) => call("/admin/units", { method: "POST", body }),
+  addUnits: (body) => call("/admin/units/bulk", { method: "POST", body }),
+  editUnit: (id, body) => call(`/admin/units/${id}`, { method: "PUT", body }),
   participation: (caseKey) =>
     call(`/admin/reports/participation${caseKey ? `?case_key=${encodeURIComponent(caseKey)}` : ""}`),
   dimensions: () => call("/admin/reports/dimensions"),
@@ -5940,6 +6003,13 @@ function PersonLine({ t, p }) {
           {title && <> · <span data-title={p.title ?? "none"}>{title}</span></>}
           {p.faculty ? ` · ${[p.faculty, p.department].filter(Boolean).join(" / ")}` : ""}
         </div>
+        {p.extra_units?.length > 0 && (
+          <div style={S.reviewMeta} data-extra-units={p.extra_units.length} title={t.pfExtraNote}>
+            {p.role === "student" ? t.pfExtraStudent : t.pfExtraStaff}:{" "}
+            {p.extra_units.map((x) => [x.faculty, x.department].filter(Boolean).join(" / ")
+              + (x.closed ? ` (${t.pfExtraClosed})` : "")).join("; ")}
+          </div>
+        )}
         <div style={S.chips}>
           {p.admin ? <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}>{t.pfAdmin}</span>
             : p.staff && <span style={{ ...S.pill, color: TEXT, borderColor: LINE }}>{t.pfAuthor}</span>}
@@ -6932,6 +7002,19 @@ function codeFor(name, parentCode, depth) {
   return (/^[a-z]/.test(head + stem) ? head + stem : `u${head}${stem}`).slice(0, 30);
 }
 
+/* The code itself when no unit has it, otherwise the first free one with a
+   number after it. */
+function freeCode(code, taken) {
+  if (!code || !taken.has(code)) return code;
+  for (let i = 2; i < 1000; i += 1) {
+    const next = `${code.slice(0, 30 - String(i).length)}${i}`;
+    if (!taken.has(next)) return next;
+  }
+  return code;
+}
+
+const UNIT_CODE_RE = /^[a-z][a-z0-9_-]{1,29}$/;
+
 /* The kind a name says it is, until the person picks one. */
 function kindFor(name, depth) {
   const n = name.toLocaleLowerCase("tr");
@@ -6945,46 +7028,148 @@ function kindFor(name, depth) {
   return depth >= 1 ? "department" : "faculty";
 }
 
-function UnitForm({ t, parent, offline, onDone, onCancel }) {
+/* A list of units as it is pasted: one unit a line, the Turkish name first
+   and the English one after a tab or a |. A number or a dash at the start of
+   a line, as in a list copied from a page, is left out. */
+function unitLines(text) {
+  return text.split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:\d{1,3}[.)]\s+|[-•*–]\s+)/, "").trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [tr, en] = line.split(/\t|\s*\|\s*/);
+      const tidy = (x) => (x ?? "").replace(/\s+/g, " ").trim();
+      return { name_tr: tidy(tr), name_en: tidy(en) || null };
+    });
+}
+
+/* Where the map counts a unit, as the panel lists it. */
+function placeText(p) {
+  if (!p) return null;
+  return p.kind === "district" ? p.district : `${p.map_no}. ${p.name}`;
+}
+
+/* The place a unit has, as a value of the place menu. */
+function placeValue(u) {
+  const p = u.place;
+  if (!p) return "none";
+  if (u.depth === 2 && p.same_as_parent) return "parent";
+  return p.kind === "district" ? `d:${p.district}` : `b:${p.location_id}`;
+}
+
+const SAMPLE_PLACES = {
+  buildings: [
+    { id: 5, map_no: 5, name: "Mühendislik Fakültesi E1 Blok", campus: "bati" },
+    { id: 38, map_no: 38, name: "Yabancı Diller Yüksekokulu", campus: "dogu" },
+  ],
+  districts: ["Eğirdir", "Keçiborlu", "Yalvaç"],
+};
+
+/* The buildings on the map and its districts, read once a form needs them. */
+function useUnitPlaces(offline, needed) {
+  const [places, setPlaces] = useState(null);
+  useEffect(() => {
+    if (!needed) return;
+    if (offline) { setPlaces(SAMPLE_PLACES); return; }
+    admin.unitPlaces().then(setPlaces).catch(() => setPlaces({ buildings: [], districts: [] }));
+  }, [needed, offline]);
+  return places;
+}
+
+function PlaceSelect({ t, places, value, onChange, field, none = "", parentLabel = null }) {
+  const group = (campus) => (places?.buildings ?? []).filter((b) => b.campus === campus);
+  return (
+    <select data-field={field} value={value} onChange={(e) => onChange(e.target.value)}
+      style={S.filterSelect}>
+      {parentLabel && <option value="parent">{parentLabel}</option>}
+      <option value={none}>{t.unitPlaceNone}</option>
+      {[["bati", t.unitPlaceWest], ["dogu", t.unitPlaceEast]].map(([campus, label]) => (
+        group(campus).length > 0 && (
+          <optgroup key={campus} label={label}>
+            {group(campus).map((b) => (
+              <option key={b.id} value={`b:${b.id}`}>{b.map_no}. {b.name}</option>
+            ))}
+          </optgroup>
+        )
+      ))}
+      {(places?.districts ?? []).length > 0 && (
+        <optgroup label={t.unitPlaceDistricts}>
+          {places.districts.map((d) => <option key={d} value={`d:${d}`}>{d}</option>)}
+        </optgroup>
+      )}
+    </select>
+  );
+}
+
+function KindSelect({ t, value, onChange, field, label }) {
+  return (
+    <select data-field={field} value={value} onChange={(e) => onChange(e.target.value)}
+      aria-label={label} style={S.filterSelect}>
+      {Object.entries(t.unitKinds).map(([k, text]) => (
+        <option key={k} value={k}>{text}</option>
+      ))}
+    </select>
+  );
+}
+
+/* A new unit under another, one at a time or as a list. */
+function UnitForm({ t, parent, offline, taken, onDone, onCancel }) {
+  const [mode, setMode] = useState("single");
+  const top = parent.depth === 0;
+  const places = useUnitPlaces(offline, top);
+  const firstChild = parent.depth === 1 && parent.selectable;
+  const warn = firstChild && (
+    <p style={{ ...S.hint, color: WARN_TEXT }} data-warn="first-child">
+      {(mode === "list" ? t.unitFirstChildList : t.unitFirstChild)
+        .replaceAll("{parent}", parent.name).replace("{n}", parent.people ?? 0)}
+    </p>
+  );
+  const shared = { t, parent, offline, taken, places, top, warn, onDone, onCancel };
+  return (
+    <div style={S.reachBox} data-panel="unit-form" data-parent={parent.code} data-mode={mode}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
+                    gap: 10, flexWrap: "wrap" }}>
+        <div style={S.cardHead}>{t.unitNewHead.replace("{parent}", parent.name)}</div>
+        <div style={S.seg} role="group" aria-label={t.unitModeCap}>
+          {[["single", t.unitModeSingle], ["list", t.unitModeList]].map(([m, label]) => (
+            <button key={m} type="button" data-mode-pick={m} aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              style={{ ...S.segBtn, ...(mode === m ? S.segOn : null) }}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {mode === "single" ? <OneUnit {...shared} /> : <UnitList {...shared} />}
+    </div>
+  );
+}
+
+function OneUnit({ t, parent, offline, taken, places, top, warn, onDone, onCancel }) {
   const [nameTr, setNameTr] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [kind, setKind] = useState(null);
   const [code, setCode] = useState(null);
   const [place, setPlace] = useState("");
-  const [places, setPlaces] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const top = parent.depth === 0;
-
-  useEffect(() => {
-    if (!top) return;
-    if (offline) {
-      setPlaces({ buildings: [{ id: 38, map_no: 38, name: "Yabancı Diller Yüksekokulu", campus: "dogu" }],
-                  districts: ["Eğirdir", "Keçiborlu", "Yalvaç"] });
-      return;
-    }
-    admin.unitPlaces().then(setPlaces).catch(() => setPlaces({ buildings: [], districts: [] }));
-  }, [top, offline]);
 
   const shownKind = kind ?? kindFor(nameTr, parent.depth);
-  const shownCode = code ?? codeFor(nameTr, parent.code, parent.depth);
+  const shownCode = code ?? freeCode(codeFor(nameTr, parent.code, parent.depth), taken);
   const ready = nameTr.trim().length >= 3 && shownCode.length >= 2 && !busy;
-  const firstChild = parent.depth === 1 && parent.selectable;
 
   const save = async () => {
     if (!ready) return;
     setError(null);
-    if (offline) { onDone(nameTr.trim()); return; }
+    const name = nameTr.trim();
+    if (offline) { onDone(t.unitAdded.replace("{name}", name)); return; }
     setBusy(true);
     try {
       const [what, value] = place ? place.split(":") : [null, null];
       await admin.addUnit({
-        code: shownCode, name_tr: nameTr.trim(), name_en: nameEn.trim() || null,
+        code: shownCode, name_tr: name, name_en: nameEn.trim() || null,
         kind: shownKind, parent_id: parent.id,
         location_id: what === "b" ? Number(value) : null,
         district: what === "d" ? value : null,
       });
-      onDone(nameTr.trim());
+      onDone(t.unitAdded.replace("{name}", name));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -6992,10 +7177,8 @@ function UnitForm({ t, parent, offline, onDone, onCancel }) {
     }
   };
 
-  const group = (campus) => (places?.buildings ?? []).filter((b) => b.campus === campus);
   return (
-    <div style={S.reachBox} data-panel="unit-form" data-parent={parent.code}>
-      <div style={S.cardHead}>{t.unitNewHead.replace("{parent}", parent.name)}</div>
+    <>
       <div style={S.formGrid}>
         <label style={S.formField}>
           <span style={S.fieldCap}>{t.unitNameTr}</span>
@@ -7010,12 +7193,7 @@ function UnitForm({ t, parent, offline, onDone, onCancel }) {
         </label>
         <label style={S.formField}>
           <span style={S.fieldCap}>{t.unitKind}</span>
-          <select data-field="unit-kind" value={shownKind} onChange={(e) => setKind(e.target.value)}
-            style={S.filterSelect}>
-            {Object.entries(t.unitKinds).map(([k, label]) => (
-              <option key={k} value={k}>{label}</option>
-            ))}
-          </select>
+          <KindSelect t={t} field="unit-kind" value={shownKind} onChange={setKind} />
         </label>
         <label style={S.formField}>
           <span style={S.fieldCap}>{t.unitCodeCap}</span>
@@ -7028,39 +7206,247 @@ function UnitForm({ t, parent, offline, onDone, onCancel }) {
       {top ? (
         <label style={{ ...S.formField, marginTop: 6 }}>
           <span style={S.fieldCap}>{t.unitPlace}</span>
-          <select data-field="unit-place" value={place} onChange={(e) => setPlace(e.target.value)}
-            style={S.filterSelect}>
-            <option value="">{t.unitPlaceNone}</option>
-            {[["bati", t.unitPlaceWest], ["dogu", t.unitPlaceEast]].map(([campus, label]) => (
-              group(campus).length > 0 && (
-                <optgroup key={campus} label={label}>
-                  {group(campus).map((b) => (
-                    <option key={b.id} value={`b:${b.id}`}>{b.map_no}. {b.name}</option>
-                  ))}
-                </optgroup>
-              )
-            ))}
-            {(places?.districts ?? []).length > 0 && (
-              <optgroup label={t.unitPlaceDistricts}>
-                {places.districts.map((d) => <option key={d} value={`d:${d}`}>{d}</option>)}
-              </optgroup>
-            )}
-          </select>
+          <PlaceSelect t={t} places={places} value={place} onChange={setPlace} field="unit-place" />
           <span style={S.hint}>{t.unitPlaceHint}</span>
         </label>
       ) : (
         <p style={S.hint}>{t.unitPlaceInherit.replace("{parent}", parent.name)}</p>
       )}
-      {firstChild && (
-        <p style={{ ...S.hint, color: WARN_TEXT }} data-warn="first-child">
-          {t.unitFirstChild.replaceAll("{parent}", parent.name).replace("{n}", parent.people ?? 0)}
-        </p>
-      )}
+      {warn}
       {error && <div style={{ ...S.errline, margin: "10px 0 0" }} role="alert">{error}</div>}
       <div style={S.actions}>
         <button onClick={onCancel} style={S.ghost} data-action="unit-cancel">{t.unitCancel}</button>
         <button onClick={save} disabled={!ready} data-action="unit-save"
           style={{ ...S.primary, ...(!ready ? S.disabled : null) }}>{t.unitSave}</button>
+      </div>
+    </>
+  );
+}
+
+function UnitList({ t, parent, offline, taken, places, top, warn, onDone, onCancel }) {
+  const [text, setText] = useState("");
+  // Kinds and codes changed by hand, by the Turkish name of the line.
+  const [own, setOwn] = useState({});
+  const [place, setPlace] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [problems, setProblems] = useState({});   // line number -> messages from the server
+
+  const rows = useMemo(() => {
+    const used = new Set(taken);
+    const names = new Set();
+    const list = unitLines(text).map((line) => {
+      const mine = own[line.name_tr] ?? {};
+      const kind = mine.kind ?? kindFor(line.name_tr, parent.depth);
+      const code = mine.code ?? freeCode(codeFor(line.name_tr, parent.code, parent.depth), used);
+      used.add(code);
+      const key = line.name_tr.toLocaleLowerCase("tr");
+      const local = line.name_tr.length < 3 ? t.unitListShort
+        : names.has(key) ? t.unitListTwice : null;
+      names.add(key);
+      return { ...line, kind, code, local };
+    });
+    const counts = {};
+    for (const r of list) counts[r.code] = (counts[r.code] ?? 0) + 1;
+    return list.map((r) => ({
+      ...r,
+      codeProblem: !UNIT_CODE_RE.test(r.code) ? t.unitListCodeBad
+        : counts[r.code] > 1 ? t.unitListCodeTwice : null,
+    }));
+  }, [text, own, taken, parent, t]);
+
+  const tooMany = rows.length > 100;
+  const ready = rows.length > 0 && !tooMany && !busy
+    && rows.every((r) => !r.local && !r.codeProblem);
+  const setFor = (name, patch) => {
+    setOwn((o) => ({ ...o, [name]: { ...o[name], ...patch } }));
+    setProblems({});
+  };
+
+  const save = async () => {
+    if (!ready) return;
+    setError(null); setProblems({});
+    const done = plural(t, "unitListAdded", rows.length).replace("{n}", rows.length);
+    if (offline) { onDone(done); return; }
+    setBusy(true);
+    try {
+      await admin.addUnits({
+        parent_id: parent.id,
+        place: top ? (place || "none") : "default",
+        items: rows.map((r) => ({ name_tr: r.name_tr, name_en: r.name_en,
+                                  kind: r.kind, code: r.code })),
+      });
+      onDone(done);
+    } catch (err) {
+      const byLine = {};
+      for (const p of err.detail?.problems ?? []) (byLine[p.line] ??= []).push(p.message);
+      setProblems(byLine);
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <label style={S.formField}>
+        <span style={S.fieldCap}>{t.unitListCap}</span>
+        <textarea data-field="unit-list" value={text} rows={6} spellCheck={false}
+          placeholder={t.unitListPlaceholder}
+          onChange={(e) => { setText(e.target.value); setProblems({}); setError(null); }}
+          style={{ ...S.textarea, minHeight: 130 }} />
+      </label>
+      <p style={S.hint}>{t.unitListHint}</p>
+      {top ? (
+        <label style={{ ...S.formField, marginTop: 6 }}>
+          <span style={S.fieldCap}>{t.unitListPlaceAll}</span>
+          <PlaceSelect t={t} places={places} value={place} onChange={setPlace} field="unit-list-place" />
+          <span style={S.hint}>{t.unitPlaceHint}</span>
+        </label>
+      ) : (
+        <p style={S.hint}>{t.unitPlaceInheritList.replace("{parent}", parent.name)}</p>
+      )}
+      {rows.length > 0 && (
+        <div data-panel="unit-list-preview" style={{ marginTop: 10 }}>
+          <div style={S.fieldCap}>{t.unitListPreview.replace("{n}", rows.length)}</div>
+          <div style={{ overflowX: "auto" }}>
+            <table style={S.table}>
+              <thead>
+                <tr>
+                  <th style={S.th}>#</th>
+                  <th style={{ ...S.th, textAlign: "left" }}>{t.unitListCols.tr}</th>
+                  <th style={{ ...S.th, textAlign: "left" }}>{t.unitListCols.en}</th>
+                  <th style={{ ...S.th, textAlign: "left" }}>{t.unitListCols.kind}</th>
+                  <th style={{ ...S.th, textAlign: "left" }}>{t.unitListCols.code}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => {
+                  const said = [r.local, r.codeProblem, ...(problems[i + 1] ?? [])].filter(Boolean);
+                  const edge = said.length ? { borderBottom: "none" } : null;
+                  return (
+                    <React.Fragment key={i}>
+                      <tr data-unit-line={i + 1} data-problem={said.length ? "yes" : undefined}>
+                        <td style={{ ...S.td, ...edge, fontFamily: MONO, color: MUTED }}>{i + 1}</td>
+                        <td style={{ ...S.td, ...edge, minWidth: 180 }}>{r.name_tr}</td>
+                        <td style={{ ...S.td, ...edge, minWidth: 160, color: r.name_en ? TEXT : MUTED }}>
+                          {r.name_en ?? "—"}</td>
+                        <td style={{ ...S.td, ...edge }}>
+                          <KindSelect t={t} field="unit-line-kind" value={r.kind}
+                            label={`${t.unitListCols.kind} ${i + 1}`}
+                            onChange={(k) => setFor(r.name_tr, { kind: k })} />
+                        </td>
+                        <td style={{ ...S.td, ...edge }}>
+                          <input data-field="unit-line-code" value={r.code} maxLength={30}
+                            aria-label={`${t.unitListCols.code} ${i + 1}`}
+                            onChange={(e) => setFor(r.name_tr, {
+                              code: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })}
+                            style={{ ...S.formInput, fontFamily: MONO, minWidth: 140 }} />
+                        </td>
+                      </tr>
+                      {said.length > 0 && (
+                        <tr>
+                          <td colSpan={5} style={{ ...S.td, color: ACCENT, fontSize: 12.5, paddingTop: 0 }}
+                            role="alert" data-line-problem={i + 1}>{said.join(" ")}</td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p style={S.hint}>{t.unitListAllOrNone}</p>
+        </div>
+      )}
+      {tooMany && <div style={{ ...S.errline, margin: "10px 0 0" }} role="alert">{t.unitListTooMany}</div>}
+      {warn}
+      {error && <div style={{ ...S.errline, margin: "10px 0 0" }} role="alert">{error}</div>}
+      <div style={S.actions}>
+        <button onClick={onCancel} style={S.ghost} data-action="unit-cancel">{t.unitCancel}</button>
+        <button onClick={save} disabled={!ready} data-action="unit-list-save"
+          style={{ ...S.primary, ...(!ready ? S.disabled : null) }}>
+          {t.unitListSave.replace("{n}", rows.length)}</button>
+      </div>
+    </>
+  );
+}
+
+/* A unit's names, kind and place on the map. The short code stays. */
+function UnitEditForm({ t, unit, above, offline, onDone, onCancel }) {
+  const places = useUnitPlaces(offline, true);
+  const start = placeValue(unit);
+  const firstTr = unit.name_tr ?? unit.name;
+  const [nameTr, setNameTr] = useState(firstTr);
+  const [nameEn, setNameEn] = useState(unit.name_en ?? "");
+  const [kind, setKind] = useState(unit.kind ?? kindFor(firstTr, unit.depth));
+  const [place, setPlace] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const changed = nameTr.trim() !== firstTr || (nameEn.trim() || null) !== (unit.name_en ?? null)
+    || (unit.depth > 0 && kind !== (unit.kind ?? kind)) || place !== start;
+  const ready = nameTr.trim().length >= 3 && changed && !busy;
+  const parentLabel = unit.depth === 2
+    ? t.unitPlaceParent.replace("{place}", placeText(above?.place) ?? t.unitAtNone.toLocaleLowerCase(t === L.en ? "en" : "tr"))
+    : null;
+
+  const save = async () => {
+    if (!ready) return;
+    setError(null);
+    const name = nameTr.trim();
+    if (offline) { onDone(t.unitEdited.replace("{name}", name)); return; }
+    setBusy(true);
+    try {
+      const out = await admin.editUnit(unit.id, {
+        name_tr: name, name_en: nameEn.trim() || null,
+        kind: unit.depth === 0 ? null : kind,
+        place: place === start ? "keep" : place,
+      });
+      const moved = out?.followed?.length ?? 0;
+      onDone([t.unitEdited.replace("{name}", name),
+              moved ? plural(t, "unitFollowed", moved).replace("{n}", moved) : null]
+        .filter(Boolean).join(" "));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={S.reachBox} data-panel="unit-edit" data-unit-edit={unit.code}>
+      <div style={S.cardHead}>{t.unitEditHead.replace("{name}", unit.name)}</div>
+      <div style={S.formGrid}>
+        <label style={S.formField}>
+          <span style={S.fieldCap}>{t.unitNameTr}</span>
+          <input data-field="unit-edit-name-tr" value={nameTr} maxLength={200}
+            onChange={(e) => setNameTr(e.target.value)} style={S.formInput} />
+        </label>
+        <label style={S.formField}>
+          <span style={S.fieldCap}>{t.unitNameEn}</span>
+          <input data-field="unit-edit-name-en" value={nameEn} maxLength={200}
+            onChange={(e) => setNameEn(e.target.value)} style={S.formInput} />
+        </label>
+        {unit.depth > 0 && (
+          <label style={S.formField}>
+            <span style={S.fieldCap}>{t.unitKind}</span>
+            <KindSelect t={t} field="unit-edit-kind" value={kind} onChange={setKind} />
+          </label>
+        )}
+      </div>
+      <p style={S.hint} data-code-fixed>{t.unitCodeFixed.replace("{code}", unit.code)}</p>
+      <label style={{ ...S.formField, marginTop: 6 }}>
+        <span style={S.fieldCap}>{t.unitPlace}</span>
+        <PlaceSelect t={t} places={places} value={place} onChange={setPlace}
+          field="unit-edit-place" none="none" parentLabel={parentLabel} />
+        <span style={S.hint}>{unit.depth === 1 ? t.unitPlaceMoves : t.unitPlaceHint}</span>
+      </label>
+      {error && <div style={{ ...S.errline, margin: "10px 0 0" }} role="alert">{error}</div>}
+      <div style={S.actions}>
+        <button onClick={onCancel} style={S.ghost} data-action="unit-edit-cancel">{t.unitCancel}</button>
+        <button onClick={save} disabled={!ready} data-action="unit-edit-save"
+          style={{ ...S.primary, ...(!ready ? S.disabled : null) }}>{t.unitEditSave}</button>
       </div>
     </div>
   );
@@ -7069,8 +7455,11 @@ function UnitForm({ t, parent, offline, onDone, onCancel }) {
 function Units({ t, live, offline, reload, canWrite }) {
   const [closing, setClosing] = useState(null);
   const [adding, setAdding] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(null);
+  const taken = useMemo(() => new Set(live.units.map((u) => u.code)), [live.units]);
+  const byId = useMemo(() => new Map(live.units.map((u) => [u.id, u])), [live.units]);
 
   const doClose = async () => {
     if (offline) { setClosing(null); return; }
@@ -7078,10 +7467,22 @@ function Units({ t, live, offline, reload, canWrite }) {
     try { await admin.closeUnit(closing.id); reload(); }
     finally { setBusy(false); setClosing(null); }
   };
-  const added = (name) => {
-    setAdding(null);
-    setFlash(t.unitAdded.replace("{name}", name));
+  const done = (message) => {
+    setAdding(null); setEditing(null);
+    setFlash(message);
     if (!offline) reload();
+  };
+  const open = (what, u) => {
+    setFlash(null);
+    setAdding(what === "add" ? u : null);
+    setEditing(what === "edit" ? u : null);
+    setClosing(what === "close" ? u : null);
+  };
+  const where = (u) => {
+    if (u.depth === 0 || u.place === undefined) return null;
+    if (!u.place) return t.unitAtNone;
+    if (u.depth === 2 && u.place.same_as_parent) return t.unitAtParent;
+    return t.unitAt.replace("{place}", placeText(u.place));
   };
   return (
     <section style={S.card}>
@@ -7093,24 +7494,44 @@ function Units({ t, live, offline, reload, canWrite }) {
         {live.units.map((u) => (
           <React.Fragment key={u.id}>
             <div style={{ ...S.unitRow, paddingLeft: 10 + u.depth * 22 }} data-unit={u.code}>
-              <span style={{ ...S.unitName, fontWeight: u.depth === 0 ? 700 : 600 }}>{u.name}</span>
+              <span style={{ ...S.unitName, fontWeight: u.depth === 0 ? 700 : 600 }}>
+                {u.name}
+                {where(u) && (
+                  <span style={S.unitPlace} data-place={u.place
+                    ? (u.place.kind === "district" ? `d:${u.place.district}` : `b:${u.place.map_no}`)
+                    : "none"}>{where(u)}</span>
+                )}
+              </span>
               <span style={S.unitCode}>{u.code}</span>
               <span style={S.mono}>{u.people ?? 0} {t.people}</span>
+              {u.extra_people > 0 && (
+                <span style={{ ...S.mono, color: MUTED }} data-extra-people={u.extra_people}
+                  title={plural(t, "unitExtraPeopleHelp", u.extra_people).replace("{n}", u.extra_people)}>
+                  {t.unitExtraPeople.replace("{n}", u.extra_people)}</span>
+              )}
+              {canWrite && (
+                <button style={S.smallGhost} data-action="unit-edit" onClick={() => open("edit", u)}>
+                  {t.unitEdit}
+                </button>
+              )}
               {canWrite && u.depth < 2 && (
-                <button style={S.smallGhost} data-action="unit-add"
-                  onClick={() => { setFlash(null); setClosing(null); setAdding(u); }}>
+                <button style={S.smallGhost} data-action="unit-add" onClick={() => open("add", u)}>
                   {t.addUnit}
                 </button>
               )}
               {canWrite && u.depth > 0 && (
-                <button onClick={() => { setAdding(null); setClosing(u); }} style={S.smallGhost}>
+                <button onClick={() => open("close", u)} style={S.smallGhost}>
                   {t.closeUnit}
                 </button>
               )}
             </div>
             {adding?.id === u.id && (
-              <UnitForm t={t} parent={u} offline={offline}
-                onDone={added} onCancel={() => setAdding(null)} />
+              <UnitForm t={t} parent={u} offline={offline} taken={taken}
+                onDone={done} onCancel={() => setAdding(null)} />
+            )}
+            {editing?.id === u.id && (
+              <UnitEditForm t={t} unit={u} above={byId.get(u.parent_id ?? u.parent)}
+                offline={offline} onDone={done} onCancel={() => setEditing(null)} />
             )}
           </React.Fragment>
         ))}
@@ -9121,6 +9542,7 @@ const S = {
   unitName: { flex: 1, minWidth: 160, fontSize: 13.5 },
   unitCode: { fontFamily: MONO, fontSize: 11, color: MUTED,
               border: `1px solid ${LINE}`, borderRadius: 5, padding: "1px 6px" },
+  unitPlace: { display: "block", fontSize: 12, fontWeight: 400, color: MUTED, marginTop: 2 },
   unregList: { maxHeight: 180, overflowY: "auto", display: "grid", gap: 2 },
   pickBox: { maxHeight: 340, overflowY: "auto", border: `1px solid ${LINE}`, borderRadius: 9,
              padding: 2, margin: "8px 0 12px" },

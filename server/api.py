@@ -1058,7 +1058,11 @@ def read_profile(user: Principal = Depends(current_user),
             # Whether the person's name shows beside the username there.
             "board_show_name": show_name,
             # Whether the person said no to e-mails from the administration.
-            "mail_opt_out": no_mail}
+            "mail_opt_out": no_mail,
+            # The units named beside the one the person is counted in.
+            "extra_units": profiles.extra_units(conn, [user.person_id], user.locale)
+                                   .get(user.person_id, []),
+            "extra_max": profiles.EXTRA_MAX}
 
 
 @app.put("/me/profile")
@@ -1285,6 +1289,55 @@ class BoardChoice(BaseModel):
     # and to visitors too when they see the person. Left out, it stays as it
     # was; leaving the ranking ends it either way.
     name: bool | None = None
+
+
+class ExtraUnits(BaseModel):
+    unit_ids: list[int] = Field(default_factory=list, max_length=10)
+
+
+@app.put("/me/units/extra")
+def set_extra_units(body: ExtraUnits, user: Principal = Depends(current_user),
+                    conn: psycopg.Connection = Depends(db)) -> dict:
+    """The units a person names beside the one they are counted in: a unit a
+    member of staff is also assigned to, or a student's second programme. The
+    list sent replaces the one kept and is used at once, since nothing is
+    counted by it."""
+    loc = user.locale
+    primary = conn.execute("SELECT unit_id FROM app.person WHERE id = %s",
+                           (user.person_id,)).fetchone()[0]
+    if primary is None:
+        raise HTTPException(400, {"code": "extra_unit_first", "message": say(
+            loc, "Önce birincil birimini seçip profilini kaydetmelisin.",
+            "First choose your main unit and save your profile.")})
+    wanted = list(dict.fromkeys(body.unit_ids))
+    if len(wanted) > profiles.EXTRA_MAX:
+        raise HTTPException(400, {"code": "extra_unit_many", "message": say(
+            loc, f"En çok {profiles.EXTRA_MAX} ek birim eklenebilir.",
+            f"At most {profiles.EXTRA_MAX} extra units can be added.")})
+    if primary in wanted:
+        raise HTTPException(400, {"code": "extra_unit_primary", "message": say(
+            loc, "Birincil birimin ek birim olarak eklenmez.",
+            "Your main unit is not added as an extra unit.")})
+    held = {r[0] for r in conn.execute(
+        "SELECT unit_id FROM app.person_extra_unit WHERE person_id = %s",
+        (user.person_id,)).fetchall()}
+    # A unit kept from before may stay even if it has since been closed.
+    open_ = {r[0] for r in conn.execute(
+        "SELECT id FROM app.unit WHERE id = ANY(%s) AND is_selectable AND valid_to IS NULL",
+        (wanted,)).fetchall()}
+    if any(u not in open_ and u not in held for u in wanted):
+        raise HTTPException(400, {"code": "unit_invalid", "message": say(
+            loc, "Bu birim seçilemiyor.", "This unit cannot be chosen.")})
+    conn.execute("DELETE FROM app.person_extra_unit WHERE person_id = %s"
+                 " AND NOT (unit_id = ANY(%s))", (user.person_id, wanted))
+    for unit_id in wanted:
+        if unit_id not in held:
+            conn.execute("INSERT INTO app.person_extra_unit (person_id, unit_id)"
+                         " VALUES (%s, %s) ON CONFLICT DO NOTHING", (user.person_id, unit_id))
+    conn.commit()
+    return {"extra_units": profiles.extra_units(conn, [user.person_id], loc)
+                                   .get(user.person_id, []),
+            "extra_max": profiles.EXTRA_MAX}
 
 
 @app.put("/me/board")
