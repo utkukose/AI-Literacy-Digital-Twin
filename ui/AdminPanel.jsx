@@ -510,6 +510,11 @@ const L = {
     unitExtraPeopleHelp: "{n} kişi bu birimi ek birim olarak seçti. Bu kişiler hesaplamalarda kendi birincil birimlerinde sayılır.",
     closeWarn: "Bu birimde {n} kişi var. Birimi kapatmak kayıtları silmez. Birim yeni kayıtlara kapanır ve bu kişiler başka bir birime taşınana kadar birimsiz kalır.",
     depthNote: "Ağaçta seçilebilir iki düzey var. Daha alt düzeylerde kişi sayısı raporlama eşiğine zaten ulaşmıyor.",
+    unitSearch: "Birim ara", unitSearchHint: "Birim ara: ad ya da kısa kod",
+    unitKids: "{n} alt birim", unitKidsNone: "Alt birimi yok",
+    unitOpenAll: "Hepsini aç", unitCloseAll: "Hepsini kapat",
+    unitNoMatch: "Bu aramaya uyan birim yok.",
+    unitTreeHow: "Bir birimin alt birimleri, yanındaki alt birim sayısına basınca altında açılır. Alt birim ekle düğmesi, formu var olan alt birimlerin hemen altında açar.",
     // reports
     participation: "Katılım", byUnit: "Birime göre", pct: "oran",
     eligible: "hedeflenen", finished: "tamamlayan",
@@ -1281,6 +1286,11 @@ const L = {
     closeWarnOne: "{n} person is in this unit. Closing does not delete anything; the unit stops accepting registrations and this person has no unit until they are moved.",
     closeWarn: "{n} people are in this unit. Closing does not delete anything; the unit stops accepting registrations and these people have no unit until they are moved.",
     depthNote: "The tree is two selectable levels deep. Anything deeper never clears the reporting threshold.",
+    unitSearch: "Find a unit", unitSearchHint: "Find a unit: name or short code",
+    unitKids: "{n} sub-units", unitKidsOne: "1 sub-unit", unitKidsNone: "No sub-units",
+    unitOpenAll: "Open all", unitCloseAll: "Close all",
+    unitNoMatch: "No unit matches this search.",
+    unitTreeHow: "A unit's sub-units open beneath it when you press the count beside it. Add sub-unit opens its form just below the sub-units already there.",
     participation: "Participation", byUnit: "By unit", pct: "rate",
     eligible: "targeted", finished: "finished",
     belowThreshold: "{n} units are held back by the threshold (n < 10).",
@@ -2305,7 +2315,7 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         {current === "contests" && (
           <Contests t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
-        {current === "units" && <Units t={t} live={live} offline={offline} reload={reload}
+        {current === "units" && <Units t={t} lang={lang} live={live} offline={offline} reload={reload}
                                        canWrite={live.who.can_write} />}
         {current === "access" && (
           <div style={S.stack}>
@@ -8425,14 +8435,55 @@ function UnitEditForm({ t, unit, above, offline, onDone, onCancel }) {
   );
 }
 
-function Units({ t, live, offline, reload, canWrite }) {
+/* A unit's name or code as a search compares it: case, dots and cedillas set
+   aside, so "muhendislik" finds "Mühendislik". */
+const foldName = (s) => (s ?? "").toLocaleLowerCase("tr-TR").replace(/ı/g, "i")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/* The unit tree. The university's units are always listed; the sub-units of
+   each open beneath it, grouped, when its count is pressed. A search shows
+   the units it finds with the units above them, and a unit it finds with all
+   of its sub-units. A new sub-unit's form opens below those already there. */
+function Units({ t, lang, live, offline, reload, canWrite }) {
   const [closing, setClosing] = useState(null);
   const [adding, setAdding] = useState(null);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(null);
+  const [opened, setOpened] = useState(() => new Set());
+  const [query, setQuery] = useState("");
   const taken = useMemo(() => new Set(live.units.map((u) => u.code)), [live.units]);
   const byId = useMemo(() => new Map(live.units.map((u) => [u.id, u])), [live.units]);
+  const above = (u) => byId.get(u.parent_id ?? u.parent);
+  const kids = useMemo(() => {
+    const out = new Map();
+    for (const u of live.units) {
+      const up = byId.get(u.parent_id ?? u.parent);
+      if (!up) continue;
+      if (!out.has(up.id)) out.set(up.id, []);
+      out.get(up.id).push(u);
+    }
+    for (const list of out.values()) {
+      list.sort((a, b) => a.name.localeCompare(b.name, lang === "en" ? "en" : "tr"));
+    }
+    return out;
+  }, [live.units, byId, lang]);
+  const roots = useMemo(() => live.units.filter((u) => !byId.get(u.parent_id ?? u.parent)),
+                        [live.units, byId]);
+  const groups = useMemo(() => live.units.filter((u) => u.depth > 0 && kids.has(u.id)),
+                         [live.units, kids]);
+  const found = useMemo(() => {
+    const q = foldName(query.trim());
+    if (!q) return null;
+    const shown = new Set();
+    const down = (u) => { shown.add(u.id); (kids.get(u.id) ?? []).forEach(down); };
+    for (const u of live.units) {
+      if (![u.name, u.name_tr, u.name_en, u.code].some((x) => foldName(x).includes(q))) continue;
+      down(u);
+      for (let x = above(u); x; x = above(x)) shown.add(x.id);
+    }
+    return shown;
+  }, [query, live.units, kids, byId]);
 
   const doClose = async () => {
     if (offline) { setClosing(null); return; }
@@ -8445,81 +8496,141 @@ function Units({ t, live, offline, reload, canWrite }) {
     setFlash(message);
     if (!offline) reload();
   };
-  const open = (what, u) => {
+  const act = (what, u) => {
     setFlash(null);
     setAdding(what === "add" ? u : null);
     setEditing(what === "edit" ? u : null);
     setClosing(what === "close" ? u : null);
+    // A sub-unit is added below those already there, which are shown.
+    if (what === "add" && u.depth > 0) setOpened((was) => new Set(was).add(u.id));
   };
+  const toggle = (u) => setOpened((was) => {
+    const next = new Set(was);
+    if (next.has(u.id)) next.delete(u.id); else next.add(u.id);
+    return next;
+  });
+  const isOpen = (u) => u.depth === 0 || found != null || opened.has(u.id) || adding?.id === u.id;
   const where = (u) => {
     if (u.depth === 0 || u.place === undefined) return null;
     if (!u.place) return t.unitAtNone;
     if (u.depth === 2 && u.place.same_as_parent) return t.unitAtParent;
     return t.unitAt.replace("{place}", placeText(u.place));
   };
+
+  const row = (u) => {
+    const count = kids.get(u.id)?.length ?? 0;
+    const label = plural(t, "unitKids", count).replace("{n}", count);
+    const open = isOpen(u);
+    return (
+      <div style={{ ...S.unitRow, paddingLeft: u.depth === 0 ? 10 : u.depth === 1 ? 32 : 14 }}
+        data-unit={u.code}>
+        <span style={{ ...S.unitName, fontWeight: u.depth === 0 ? 700 : 600 }}>
+          {u.name}
+          {where(u) && (
+            <span style={S.unitPlace} data-place={u.place
+              ? (u.place.kind === "district" ? `d:${u.place.district}` : `b:${u.place.map_no}`)
+              : "none"}>{where(u)}</span>
+          )}
+        </span>
+        {u.depth > 0 && count > 0 && (found
+          ? <span style={S.unitKidsShown} data-unit-kids={count}>{label}</span>
+          : (
+            <button type="button" style={{ ...S.unitKids, ...(open ? S.unitKidsOpen : null) }}
+              data-action="unit-toggle" data-unit-kids={count} aria-expanded={open}
+              onClick={() => toggle(u)}>
+              <span aria-hidden="true">{open ? "▾" : "▸"}</span> {label}
+            </button>
+          ))}
+        {u.depth === 1 && count === 0 && (
+          <span style={S.unitKidsNone} data-unit-kids="0">{t.unitKidsNone}</span>
+        )}
+        <span style={S.unitCode}>{u.code}</span>
+        <span style={S.mono}>{u.people ?? 0} {t.people}</span>
+        {u.extra_people > 0 && (
+          <span style={{ ...S.mono, color: MUTED }} data-extra-people={u.extra_people}
+            title={plural(t, "unitExtraPeopleHelp", u.extra_people).replace("{n}", u.extra_people)}>
+            {t.unitExtraPeople.replace("{n}", u.extra_people)}</span>
+        )}
+        {canWrite && (
+          <button style={S.smallGhost} data-action="unit-edit" onClick={() => act("edit", u)}>
+            {t.unitEdit}
+          </button>
+        )}
+        {canWrite && u.depth < 2 && (
+          <button style={S.smallGhost} data-action="unit-add" onClick={() => act("add", u)}>
+            {t.addUnit}
+          </button>
+        )}
+        {canWrite && u.depth > 0 && (
+          <button onClick={() => act("close", u)} style={S.smallGhost} data-action="unit-close">
+            {t.closeUnit}
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const branch = (u) => {
+    if (found && !found.has(u.id)) return null;
+    const children = (kids.get(u.id) ?? []).filter((k) => !found || found.has(k.id));
+    const form = adding?.id === u.id && (
+      <UnitForm t={t} parent={u} offline={offline} taken={taken}
+        onDone={done} onCancel={() => setAdding(null)} />
+    );
+    return (
+      <React.Fragment key={u.id}>
+        {row(u)}
+        {editing?.id === u.id && (
+          <UnitEditForm t={t} unit={u} above={above(u)}
+            offline={offline} onDone={done} onCancel={() => setEditing(null)} />
+        )}
+        {closing?.id === u.id && (
+          <div style={S.confirm} data-panel="unit-close">
+            <div style={S.confirmTitle}>{closing.name}</div>
+            <p style={S.confirmBody}>
+              {plural(t, "closeWarn", closing.people ?? 0).replace("{n}", closing.people ?? 0)}
+            </p>
+            <div style={S.actions}>
+              <button onClick={() => setClosing(null)} style={S.ghost}>✕</button>
+              <button onClick={doClose} disabled={busy} data-action="unit-close-yes"
+                style={{ ...S.primary, ...(busy ? S.disabled : null) }}>{t.closeUnit}</button>
+            </div>
+          </div>
+        )}
+        {u.depth === 0 ? (
+          <>{form}{children.map(branch)}</>
+        ) : isOpen(u) && (children.length > 0 || form) && (
+          <div style={S.unitGroup} data-unit-group={u.code}>
+            {children.map(branch)}
+            {form}
+          </div>
+        )}
+      </React.Fragment>
+    );
+  };
+
   return (
     <section style={S.card}>
       <div style={S.cardHead}>{t.tree}</div>
       <p style={S.note}>{t.depthNote}</p>
       {!canWrite && <p style={S.hint} data-readonly="units">{t.unitWho}</p>}
-      {flash && <p style={S.flash} role="status">{flash}</p>}
-      <div style={S.list}>
-        {live.units.map((u) => (
-          <React.Fragment key={u.id}>
-            <div style={{ ...S.unitRow, paddingLeft: 10 + u.depth * 22 }} data-unit={u.code}>
-              <span style={{ ...S.unitName, fontWeight: u.depth === 0 ? 700 : 600 }}>
-                {u.name}
-                {where(u) && (
-                  <span style={S.unitPlace} data-place={u.place
-                    ? (u.place.kind === "district" ? `d:${u.place.district}` : `b:${u.place.map_no}`)
-                    : "none"}>{where(u)}</span>
-                )}
-              </span>
-              <span style={S.unitCode}>{u.code}</span>
-              <span style={S.mono}>{u.people ?? 0} {t.people}</span>
-              {u.extra_people > 0 && (
-                <span style={{ ...S.mono, color: MUTED }} data-extra-people={u.extra_people}
-                  title={plural(t, "unitExtraPeopleHelp", u.extra_people).replace("{n}", u.extra_people)}>
-                  {t.unitExtraPeople.replace("{n}", u.extra_people)}</span>
-              )}
-              {canWrite && (
-                <button style={S.smallGhost} data-action="unit-edit" onClick={() => open("edit", u)}>
-                  {t.unitEdit}
-                </button>
-              )}
-              {canWrite && u.depth < 2 && (
-                <button style={S.smallGhost} data-action="unit-add" onClick={() => open("add", u)}>
-                  {t.addUnit}
-                </button>
-              )}
-              {canWrite && u.depth > 0 && (
-                <button onClick={() => open("close", u)} style={S.smallGhost}>
-                  {t.closeUnit}
-                </button>
-              )}
-            </div>
-            {adding?.id === u.id && (
-              <UnitForm t={t} parent={u} offline={offline} taken={taken}
-                onDone={done} onCancel={() => setAdding(null)} />
-            )}
-            {editing?.id === u.id && (
-              <UnitEditForm t={t} unit={u} above={byId.get(u.parent_id ?? u.parent)}
-                offline={offline} onDone={done} onCancel={() => setEditing(null)} />
-            )}
-          </React.Fragment>
-        ))}
+      <div style={S.unitTools}>
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder={t.unitSearchHint} aria-label={t.unitSearch} data-field="unit-search"
+          style={S.input} />
+        {!found && groups.length > 0 && (
+          <>
+            <button type="button" style={S.smallGhost} data-action="units-open-all"
+              onClick={() => setOpened(new Set(groups.map((u) => u.id)))}>{t.unitOpenAll}</button>
+            <button type="button" style={S.smallGhost} data-action="units-close-all"
+              onClick={() => setOpened(new Set())}>{t.unitCloseAll}</button>
+          </>
+        )}
       </div>
-      {closing && (
-        <div style={S.confirm}>
-          <div style={S.confirmTitle}>{closing.name}</div>
-          <p style={S.confirmBody}>{plural(t, "closeWarn", closing.people ?? 0).replace("{n}", closing.people ?? 0)}</p>
-          <div style={S.actions}>
-            <button onClick={() => setClosing(null)} style={S.ghost}>✕</button>
-            <button onClick={doClose} disabled={busy}
-              style={{ ...S.primary, ...(busy ? S.disabled : null) }}>{t.closeUnit}</button>
-          </div>
-        </div>
-      )}
+      <p style={S.hint}>{t.unitTreeHow}</p>
+      {flash && <p style={S.flash} role="status">{flash}</p>}
+      {found && found.size === 0 && <p style={S.hint} data-note="unit-no-match">{t.unitNoMatch}</p>}
+      <div style={S.list}>{roots.map(branch)}</div>
     </section>
   );
 }
@@ -10925,6 +11036,15 @@ const S = {
   unitCode: { fontFamily: MONO, fontSize: 11, color: MUTED,
               border: `1px solid ${LINE}`, borderRadius: 5, padding: "1px 6px" },
   unitPlace: { display: "block", fontSize: 12, fontWeight: 400, color: MUTED, marginTop: 2 },
+  unitTools: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "10px 0 0" },
+  unitKids: { minHeight: 30, padding: "0 10px", borderRadius: 99, border: `1px solid ${LINE}`,
+              background: "var(--soft)", color: TEXT, fontSize: 12.5, fontWeight: 600,
+              cursor: "pointer", whiteSpace: "nowrap" },
+  unitKidsOpen: { borderColor: ACCENT, color: ACCENT },
+  unitKidsShown: { fontSize: 12.5, fontWeight: 600, color: MUTED, whiteSpace: "nowrap" },
+  unitKidsNone: { fontSize: 12, color: MUTED, whiteSpace: "nowrap" },
+  unitGroup: { marginLeft: 32, borderLeft: `3px solid ${ACCENT}`, background: "var(--soft)",
+               borderRadius: "0 0 8px 0", marginBottom: 6 },
   unregList: { maxHeight: 180, overflowY: "auto", display: "grid", gap: 2 },
   pickBox: { maxHeight: 340, overflowY: "auto", border: `1px solid ${LINE}`, borderRadius: 9,
              padding: 2, margin: "8px 0 12px" },
