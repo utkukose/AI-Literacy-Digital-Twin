@@ -385,7 +385,7 @@ const T = {
       ],
       [
         "Fark = ort(c) − isabet oranı",
-        "Güven ve isabet kartında farkı 0,08'i aşan alan fazla emin, −0,08'in altında kalan alan az emin, aradakiler ise dengeli sayılır. Fazla emin olup olmadığına %50'nin üzerindeki güven bildirimlerinden, az emin olup olmadığına ise bütün bildirimlerden bakılır.",
+        "Güven ve isabet kartında farkı 0,08'i aşan alan fazla emin, −0,08'in altında kalan alan az emin, aradakiler ise dengeli sayılır. Fazla emin olup olmadığına %50'nin üzerindeki güven bildirimlerinden, az emin olup olmadığına ise bütün bildirimlerden bakılır. Bir alan için bu karar, o alanda en az on kişi cevabıyla birlikte güvenini bildirdiğinde verilir. Dallanan adımlarda güven sorulmadığından bu sayı, alanın düzeyi için gereken sayıdan sonra dolabilir.",
       ],
     ],
     forecastHead: "Kampüs ikizinin günlük tahmini",
@@ -698,7 +698,7 @@ const T = {
       ],
       [
         "Gap = mean(c) − accuracy",
-        "On the confidence and accuracy card, an area whose gap is above 0.08 counts as overconfident, one below −0.08 as underconfident, and the areas in between as balanced. Overconfidence is read from the confidence stated above 50%, underconfidence from all of it.",
+        "On the confidence and accuracy card, an area whose gap is above 0.08 counts as overconfident, one below −0.08 as underconfident, and the areas in between as balanced. Overconfidence is read from the confidence stated above 50%, underconfidence from all of it. An area gets this verdict once at least ten people have stated their confidence with their answers there. Branching steps ask for no confidence, so this number can fill after the one an area's level needs.",
       ],
     ],
     forecastHead: "The campus twin's daily forecast",

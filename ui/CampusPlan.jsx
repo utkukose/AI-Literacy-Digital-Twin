@@ -69,6 +69,7 @@ const L = {
     twinLedeAlone: "Her yaprak, kampüste o alanda orta zorlukta bir adımın doğru çözülme olasılığını gösteriyor.",
     twinLedePast: "Her yaprak, seçilen günün sonunda kampüste o alanda orta zorlukta bir adımın doğru çözülme olasılığını gösteriyor. Kesik çizgi bugünkü durum.",
     budNote: "Bir alan, en az {n} kişi cevap verince ölçülmeye başlar.",
+    confBud: "{col} sütunundaki çizgi, o alanda en az {n} kişi cevabıyla birlikte güvenini bildirene kadar görünür. Dallanan adımlarda güven sorulmadığı için bir alanın düzeyi bu sayıya daha önce ulaşabilir.",
     colGroup: "Kampüs ikizine göre",
     colArea: "Alan", colLevel: "Kampüsün düzeyi", colConf: "Güven-isabet düzeyi",
     levelKey: "{col} sütunu, yaprağın gösterdiği olasılığı sözcükle ifade eder. {words} düzeylerini ayıran sınırlar {cuts} olarak belirlenmiştir.",
@@ -184,6 +185,7 @@ const L = {
     twinLedeAlone: "Each petal is the campus's chance of solving a step of average difficulty in that area.",
     twinLedePast: "Each petal is the campus's chance, at the end of the chosen day, of solving a step of average difficulty in that area. The dashed line is today.",
     budNote: "An area answered by fewer than {n} people is not measured yet.",
+    confBud: "A dash in the {col} column means fewer than {n} people have stated their confidence with their answers in that area. Branching steps ask for no confidence, so an area can reach that number for its level first.",
     colGroup: "According to the campus twin",
     colArea: "Area", colLevel: "Campus level", colConf: "Confidence and accuracy",
     levelKey: "The {col} column puts the chance a petal shows into words. {words} are separated at {cuts}.",
@@ -1144,6 +1146,10 @@ function CampusAwareness({ data, accuracy, lang, t, mine, C, asOf, today }) {
           )}
           {data.areas.some((a) => a.level == null) && (
             <p style={S.awSmall}>{t.budNote.replace("{n}", data.threshold ?? 10)}</p>
+          )}
+          {hasConf && data.areas.some((a) => a.level != null && !confWord(sure[a.dimension]?.gap)) && (
+            <KeyLine text={t.confBud.replace("{n}", accuracy?.threshold ?? data.threshold ?? 10)}
+              col={t.colConf} data-note="conf-bud" />
           )}
         </div>
       </div>

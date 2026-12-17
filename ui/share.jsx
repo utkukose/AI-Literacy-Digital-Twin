@@ -28,15 +28,24 @@ const SHARE_TEXT = {
     showName: "Adım ve soyadım kartta yazsın",
     nativeShare: "Paylaş…", download: "Görseli indir", copy: "Metni kopyala",
     copied: "Metin kopyalandı.", copyFail: "Kopyalanamadı. Metni seçip kopyalayabilirsin.",
-    linkHint: "LinkedIn, X, Facebook ya da WhatsApp'ta paylaşırken indirdiğin görseli gönderine ekleyebilirsin.",
+    linkHint: "Bu platformlar paylaşım bağlantısıyla görsel almaz. Bilgisayarda düğmeye bastığında görsel panoya kopyalanır, açılan gönderiye Ctrl+V (Mac'te ⌘+V) ile yapıştırabilirsin. Telefonda düğmeler telefonun paylaşım listesini açar ve görsel uygulamaya metinle birlikte gider.",
+    siteCopied: "{site} açıldı ve görsel panoya kopyalandı. Görseli gönderine Ctrl+V (Mac'te ⌘+V) ile yapıştırabilirsin. Yapıştırılamazsa “Görseli indir” ile indirip ekleyebilirsin.",
+    siteDownloaded: "{site} açıldı ve görsel indirildi. İndirilen görseli gönderine ekleyebilirsin.",
+    facebookText: "Facebook gönderiye metin aktarmadığı için metni de “Metni kopyala” ile alıp yapıştırabilirsin.",
+    instagramOpen: "Instagram açıldı. Görsel indirildi ve metin kopyalandı: Instagram'da Oluştur'u seçip indirilen görseli ekleyebilir, metni açıklamaya yapıştırabilirsin.",
+    instagramNoText: "Instagram açıldı ve görsel indirildi. Metni “Metni kopyala” ile alıp açıklamaya yapıştırabilirsin.",
+    phonePick: "Açılan listeden {site} uygulamasını seçebilirsin.",
+    phoneText: "Metin de kopyalandı, gönderine yapıştırabilirsin.",
+    blocked: "Tarayıcı yeni sekmeyi engelledi. Gönderiyi açmak için bağlantıya tıklayabilirsin:",
+    pictureCopied: "Görsel panoya kopyalandı.", pictureDownloaded: "Görsel indirildi.",
+    pictureAndText: "Görsel indirildi ve metin kopyalandı.",
     textCap: "Gönderinin metni",
     platform: "SDÜ Yapay Zeka Okuryazarlığı - Kampüs İkizi Platformu",
     center: "SDÜ Yapay Zeka Uygulama ve Araştırma Merkezi (YAZEM)",
     hashtags: "#YapayZekaOkuryazarlığı #SDÜ #YAZEM",
     textFor: "Metin", platforms: { general: "Genel", linkedin: "LinkedIn", x: "X",
                                    instagram: "Instagram", facebook: "Facebook" },
-    instagramHint: "Instagram'da paylaşmak için görseli indirip uygulamada gönderine ekleyebilir, bu metni açıklamaya yapıştırabilirsin.",
-    facebookCopied: "Facebook metni kopyalandı. Facebook gönderiye metin aktarmadığı için metni gönderine yapıştırabilirsin.",
+    instagramHint: "Instagram gönderiye metin aktarmaz. Instagram düğmesi bu metni kopyalar, metni gönderinin açıklamasına yapıştırabilirsin.",
     shareOn: "Paylaş:",
     twinCaption: "DİJİTAL İKİZ", twinTitle: "Yapay zekâ okuryazarlığı dijital ikizim",
     levelLine: "Seviye {n} · {name}", areaNone: "henüz yok",
@@ -62,15 +71,24 @@ const SHARE_TEXT = {
     showName: "Show my name on the card",
     nativeShare: "Share…", download: "Download the image", copy: "Copy the text",
     copied: "Text copied.", copyFail: "Could not copy. Select the text and copy it.",
-    linkHint: "When sharing on LinkedIn, X, Facebook or WhatsApp, add the downloaded image to your post.",
+    linkHint: "These platforms take no picture through a share link. On a computer, a button copies the picture to the clipboard and opens the post, where you paste it with Ctrl+V (⌘+V on a Mac). On a phone, the buttons open the phone's share list and the picture goes to the app with the text.",
+    siteCopied: "{site} is open and the picture is on the clipboard. Paste it into your post with Ctrl+V (⌘+V on a Mac). If it does not paste, use “Download the image” and add it.",
+    siteDownloaded: "{site} is open and the picture was downloaded. Add the downloaded picture to your post.",
+    facebookText: "Facebook takes no text from a link, so copy the text with “Copy the text” and paste it too.",
+    instagramOpen: "Instagram is open. The picture was downloaded and the text copied: Choose Create on Instagram, add the downloaded picture and paste the text as its caption.",
+    instagramNoText: "Instagram is open and the picture was downloaded. Copy the text with “Copy the text” and paste it as the caption.",
+    phonePick: "Choose {site} in the list that opens.",
+    phoneText: "The text was copied too, so you can paste it into your post.",
+    blocked: "The browser blocked the new tab. To open the post, follow this link:",
+    pictureCopied: "The picture is on the clipboard.", pictureDownloaded: "The picture was downloaded.",
+    pictureAndText: "The picture was downloaded and the text copied.",
     textCap: "The text of the post",
     platform: "SDÜ AI Literacy - Campus Twin Platform",
     center: "SDÜ Artificial Intelligence Application and Research Center (AIARC)",
     hashtags: "#AILiteracy #SDU #AIARC",
     textFor: "Text", platforms: { general: "General", linkedin: "LinkedIn", x: "X",
                                   instagram: "Instagram", facebook: "Facebook" },
-    instagramHint: "To share on Instagram, download the image, add it to a post in the app and paste this text as its caption.",
-    facebookCopied: "The Facebook text was copied. Facebook takes no text with a shared link, so paste it into your post.",
+    instagramHint: "Instagram takes no text from outside. The Instagram button copies this text for you to paste as the caption.",
     shareOn: "Share on:",
     twinCaption: "DIGITAL TWIN", twinTitle: "My AI literacy digital twin",
     levelLine: "Level {n} · {name}", areaNone: "not yet",
@@ -482,21 +500,65 @@ async function drawTwin(canvas, spec, { lang, url, name }) {
 
 /* ------------------------------- the dialog ------------------------------- */
 
-/* Where a post can be opened from here, and the text written for each.
-   Facebook takes the address alone, so its text is copied on the way. */
+/* Where a post can be opened from here, and the text written for each. No
+   share address takes a picture: on a computer the card goes onto the
+   clipboard on the way, to be pasted into the post. Facebook takes no text
+   and Instagram has no address that opens a post, so both open at their own
+   page. */
 const SHARE_SITES = [
   ["linkedin", "LinkedIn", "linkedin",
    (text) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`],
   ["x", "X", "x", (text) => `https://x.com/intent/post?text=${encodeURIComponent(text)}`],
-  ["facebook", "Facebook", "facebook",
-   (text, url) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`],
+  ["facebook", "Facebook", "facebook", () => "https://www.facebook.com/"],
   ["whatsapp", "WhatsApp", "general", (text) => `https://wa.me/?text=${encodeURIComponent(text)}`],
+  ["instagram", "Instagram", "instagram", () => "https://www.instagram.com/"],
 ];
+/* The sites that take no text from outside: their text is copied. */
+const TEXTLESS = ["facebook", "instagram"];
+
+/* A phone or a tablet, where the apps are reached through the share list. */
+function onPhone() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod/i.test(ua)
+    || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+}
+
+/* Whether this browser can put a picture on the clipboard. */
+function picturesCopy() {
+  if (typeof window === "undefined" || typeof window.ClipboardItem !== "function") return false;
+  if (!navigator.clipboard?.write) return false;
+  try {
+    return typeof window.ClipboardItem.supports === "function"
+      ? window.ClipboardItem.supports("image/png") : true;
+  } catch { return false; }
+}
+
+/* A promise's outcome, or false once it has taken too long. */
+function settled(promise, ms = 1500) {
+  return new Promise((done) => {
+    const late = setTimeout(() => done(false), ms);
+    Promise.resolve(promise).then(() => { clearTimeout(late); done(true); },
+                                  () => { clearTimeout(late); done(false); });
+  });
+}
+
+/* A site in a new tab, cut off from this page; false when the browser
+   blocked the tab. */
+function openTab(href) {
+  try {
+    const tab = window.open(href, "_blank");
+    if (!tab) return false;
+    try { tab.opener = null; } catch { /* the site is already loading */ }
+    return true;
+  } catch { return false; }
+}
 
 /* A card to share: its picture, the person's name on it if they want, the
    text of the post, and the ways to share it. On a phone the phone's own
-   sharing takes the picture and the text together; elsewhere the picture is
-   downloaded and the post is opened with its text. */
+   sharing takes the picture and the text together. On a computer each site
+   opens with its text and the picture goes onto the clipboard, or is
+   downloaded where the browser cannot copy a picture. */
 function ShareDialog({ spec, lang, name, onClose, social: given = null }) {
   const s = textOf(lang);
   // The name goes on the card only when the person asks for it.
@@ -548,20 +610,72 @@ function ShareDialog({ spec, lang, name, onClose, social: given = null }) {
   }, [blob, fileName]);
   const canNative = Boolean(file && typeof navigator !== "undefined" && navigator.canShare
                             && navigator.canShare({ files: [file] }));
+  const phone = useMemo(() => onPhone(), []);
 
   const nativeShare = async () => {
     try { await navigator.share({ files: [file], text, title: s.platform }); }
     catch { /* the person cancelled */ }
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setNote(s.copied); }
-    catch { setNote(s.copyFail); }
+    try { await navigator.clipboard.writeText(text); setNote({ text: s.copied, kind: "copied" }); }
+    catch { setNote({ text: s.copyFail, kind: "copy-failed" }); }
   };
-  const openSite = (on) => {
-    if (on !== "facebook") return;
-    setPlatform("facebook");
-    navigator.clipboard?.writeText(textOn("facebook"))
-      .then(() => setNote(s.facebookCopied), () => setNote(null));
+  const download = () => {
+    if (!png) return false;
+    const a = document.createElement("a");
+    a.href = png; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    return true;
+  };
+  // A site that opens in a new tab; when the browser blocks the tab, what
+  // was done with the picture and the text, and a link to the site.
+  const opened = (href, label, kind, said, done) => {
+    if (openTab(href)) setNote({ text: said, kind });
+    else setNote({ text: `${done} ${s.blocked}`, kind: "blocked", href, label });
+  };
+  const openSite = (event, key, label, on, href) => {
+    setPlatform(on);
+    const postText = textOn(on);
+    const textless = TEXTLESS.includes(key);
+    if (phone && canNative) {
+      // The share list takes the picture and the text to the app; an app
+      // that takes no text finds it on the clipboard.
+      event.preventDefault();
+      if (textless) navigator.clipboard?.writeText(postText).catch(() => {});
+      navigator.share({ files: [file], text: postText, title: s.platform }).catch(() => {});
+      setNote({ text: [fill(s.phonePick, { site: label }), textless ? s.phoneText : ""]
+                .filter(Boolean).join(" "), kind: "phone" });
+      return;
+    }
+    if (key === "instagram") {
+      // Instagram opens no post from a link: the picture is downloaded for
+      // the post and the text copied for its caption.
+      event.preventDefault();
+      download();
+      const copied = navigator.clipboard?.writeText(postText) ?? Promise.reject();
+      settled(copied).then((ok) => opened(href, label, "instagram",
+                                          ok ? s.instagramOpen : s.instagramNoText,
+                                          ok ? s.pictureAndText : s.pictureDownloaded));
+      return;
+    }
+    const extra = key === "facebook" ? ` ${s.facebookText}` : "";
+    if (blob && picturesCopy()) {
+      event.preventDefault();
+      let copying;
+      try { copying = navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]); }
+      catch (e) { copying = Promise.reject(e); }
+      settled(copying).then((ok) => {
+        if (!ok) download();
+        opened(href, label, ok ? "clipboard" : "downloaded",
+               fill(ok ? s.siteCopied : s.siteDownloaded, { site: label }) + extra,
+               ok ? s.pictureCopied : s.pictureDownloaded);
+      });
+      return;
+    }
+    // No picture on the clipboard here: the card is downloaded and the link
+    // opens the post as it is.
+    download();
+    setNote({ text: fill(s.siteDownloaded, { site: label }) + extra, kind: "downloaded" });
   };
 
   return (
@@ -611,14 +725,26 @@ function ShareDialog({ spec, lang, name, onClose, social: given = null }) {
         </div>
         <div style={D.sites}>
           <span style={D.sitesCap}>{s.shareOn}</span>
-          {SHARE_SITES.map(([key, label, on, href]) => (
-            <a key={key} href={href(textOn(on), url)} target="_blank" rel="noopener noreferrer"
-              style={D.site} data-share-site={key} onClick={() => openSite(on)}>{label}</a>
-          ))}
+          {SHARE_SITES.map(([key, label, on, href]) => {
+            const to = href(textOn(on), url);
+            return (
+              <a key={key} href={to} target="_blank" rel="noopener noreferrer"
+                style={{ ...D.site, ...(png ? null : D.off) }} data-share-site={key}
+                onClick={(e) => openSite(e, key, label, on, to)}>{label}</a>
+            );
+          })}
         </div>
+        {note && (
+          <p style={D.note} role="status" data-share-note={note.kind}>
+            {note.text}
+            {note.href && (
+              <> <a href={note.href} target="_blank" rel="noopener noreferrer" style={D.noteLink}
+                data-action="share-open">{note.label}</a></>
+            )}
+          </p>
+        )}
         <p style={D.hint}>{s.linkHint}</p>
         <p style={D.hint}>{s.lede}</p>
-        {note && <p style={D.note} role="status">{note}</p>}
       </div>
     </div>
   );
@@ -790,7 +916,8 @@ const D = {
   site: { ...BTN, minHeight: 38, padding: "0 14px", fontSize: 13.5, border: "1px solid var(--line)",
           color: "var(--text)", background: "var(--soft)" },
   hint: { fontSize: 12.5, lineHeight: 1.5, color: "var(--muted)", margin: "10px 0 0" },
-  note: { fontSize: 13, color: "var(--good, #2E7D4F)", margin: "8px 0 0" },
+  note: { fontSize: 13, lineHeight: 1.5, color: "var(--good, #2E7D4F)", margin: "10px 0 0" },
+  noteLink: { color: "var(--accent)", fontWeight: 700 },
 };
 
 return { Celebration, ShareDialog, drawAchievement, drawTwin, platformUrl, shareText, SHARE_TEXT,
