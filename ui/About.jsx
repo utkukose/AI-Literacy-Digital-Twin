@@ -117,7 +117,8 @@ const T = {
         "Bir yaprağa basınca o alanın ayrıntıları açılır. Grafiğin altındaki çubukla ikizinin geçmişte nasıl göründüğüne bakabilirsin. “İkizimi paylaş” düğmesi dijital ikizini merkezin ve platformun adını taşıyan bir kartla paylaşmana yarar."]],
       ["duyurular", "Duyurular", [
         "Okumadığın duyurular İkizim sekmesinin üstünde durur. Çarpıya basınca duyuru okundu olarak işaretlenir ve oradan kalkar.",
-        "“Tüm duyurular” listesinde okuduklarını yeniden açabilir, okunmadı olarak işaretleyebilir ya da silebilirsin. Bu bilgiler yalnızca kullandığın tarayıcıda tutulur."]],
+        "“Tüm duyurular” listesinde okuduklarını yeniden açabilir, okunmadı olarak işaretleyebilir ya da silebilirsin. Bu bilgiler yalnızca kullandığın tarayıcıda tutulur.",
+        "Özel günlerde ya da herkesin bilmesi gereken kritik bir konu olduğunda, platform açılırken animasyonlu bir pencere görebilirsin. Bazı pencereler “Okudum” düğmesine basmanı ister; böyle bir pencere sen onaylayana kadar her ziyarette yeniden açılır."]],
       ["vakalar", "Vakalar", [
         "Vakalar sekmesinin üstünde ikizinin senin için seçtiği vaka ve neden seçildiği yer alır. Yarım bıraktığın bir vaka listenin en üstünde durur.",
         "Listeden istediğin vakayı açabilirsin. Türkçe ve İngilizce sürümü olan bir vakanın dilini vakanın açılış ekranında seçersin."]],
@@ -435,7 +436,8 @@ const T = {
         "Pressing a petal opens the area's details. The slider under the chart shows how your twin looked in the past. “Share my twin” shares your digital twin as a card that names the center and the platform."]],
       ["duyurular", "Announcements", [
         "Announcements you have not read sit at the top of the My twin tab. Pressing the cross marks one as read and takes it off the top.",
-        "In “All announcements” you can open the ones you read again, mark them unread or delete them. This is kept in the browser you use only."]],
+        "In “All announcements” you can open the ones you read again, mark them unread or delete them. This is kept in the browser you use only.",
+        "On special days, or when there is a critical matter everyone should know about, a window with an animation may greet you as the platform opens. Some ask you to press “I have read it”; such a window opens again at each visit until you confirm it."]],
       ["vakalar", "Cases", [
         "At the top of the Cases tab is the case your twin chose for you and why. A case you left half-finished stays at the top of the list.",
         "You can open any case from the list. For a case in both Turkish and English, you choose the language on its opening screen."]],

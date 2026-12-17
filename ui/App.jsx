@@ -17,6 +17,7 @@ import { newsIn } from "./newsText.js";
 import { THEME_CSS, ThemeSwitch, THEME_PREFS } from "./theme.jsx";
 import { darkness, sunPosition } from "./campusSky.js";
 import { CREDITS } from "./credits.js";
+import { openingKit } from "./opening.jsx";
 
 /* ---------------------------------------------------------------------------
    The application.
@@ -444,6 +445,10 @@ export default function App() {
   const [demo, setDemo] = useState(null);
   // For someone who has not signed in: which parts of the campus are open.
   const [visitors, setVisitors] = useState(CLOSED);
+  // For someone who has not signed in: the special openings meant for everyone.
+  const [visitorOpenings, setVisitorOpenings] = useState(null);
+  // The special openings come before anything else that greets a person.
+  const [openingsDone, setOpeningsDone] = useState(false);
   const t = T[lang];
   // Before any screen below asks the server for anything.
   showLang(lang);
@@ -477,8 +482,10 @@ export default function App() {
   useEffect(() => {
     let stop = false;
     (async () => {
+      let demoNow = false;
       try {
         const status = await get("/demo/status");
+        demoNow = Boolean(status?.demo);
         if (!stop && status?.demo) setDemo(status);
       } catch { /* an older server, or none: not the demo */ }
       try {
@@ -511,6 +518,10 @@ export default function App() {
           const r = await get("/announcements");
           roles.announcements = r?.announcements ?? [];
         } catch { roles.announcements = []; }
+        try {
+          const r = await get("/me/openings");
+          roles.openings = r?.openings ?? [];
+        } catch { roles.openings = []; }
         // The account's pick wins; without one the browser decides, and the
         // account follows it.
         // Signed in already: the way to the sign-in form leads nowhere.
@@ -533,6 +544,13 @@ export default function App() {
             const open = await get("/public/campus");
             if (!stop) setVisitors({ ...CLOSED, ...open });
           } catch { /* everything stays closed */ }
+          // The special openings meant for everyone; none in the demo.
+          if (!demoNow) {
+            try {
+              const r = await get("/public/openings");
+              if (!stop) setVisitorOpenings(r?.openings ?? []);
+            } catch { /* none shown */ }
+          }
           if (!stop) setWho(null);
         } else { setOffline(true); setWho(null); }
       }
@@ -698,6 +716,7 @@ export default function App() {
             {tab === "about" && <About key={lang} lang={lang} standalone />}
           </main>
           <div style={S.footWrap}><Colophon lang={lang} /></div>
+          {visitorOpenings && <Openings lang={lang} list={visitorOpenings} visitor />}
         </div>
       );
     }
@@ -706,6 +725,7 @@ export default function App() {
         <style>{CSS}</style>
         {offline && <div style={S.offline}>{t.offline}</div>}
         <StudentApp lang={lang} onLang={chooseLang} themePref={themePref} onTheme={setThemePref} />
+        {visitorOpenings && <Openings lang={lang} list={visitorOpenings} visitor />}
       </>
     );
   }
@@ -819,12 +839,102 @@ export default function App() {
       {/* Carried once, by the shell, for every screen. */}
       <div style={S.footWrap}><Colophon lang={lang} /></div>
 
-      {current !== "contest" && (
+      <Openings lang={lang} list={who.openings ?? []} onDone={() => setOpeningsDone(true)} />
+      {openingsDone && current !== "contest" && (
         <ContestGreeting lang={lang} list={who.contestList} serverNow={who.contestsNow}
           news={who.announcements}
           onOpen={(id) => { window.location.hash = `yarisma/${id}`; window.scrollTo(0, 0); }} />
       )}
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Special openings: the windows the panel sets for a special day or a matter
+   everyone should know about. They come before anything else that greets a
+   person, the notices to confirm first, each as often as the panel says. The
+   server decides what a person signed in is due; a visitor's browser keeps
+   what it has shown them. Whatever the setting, an opening comes once in a
+   visit.
+   --------------------------------------------------------------------------- */
+
+const { OpeningWindow } = openingKit(React);
+const OPENINGS_VISIT = "yazem.openings.visit";        // shown in this visit: [id]
+const OPENINGS_SEEN = "yazem.openings.seen";          // a visitor's: { id: day last shown }
+const OPENINGS_CONFIRMED = "yazem.openings.confirmed"; // a visitor's: [id]
+
+function stored(store, key, empty) {
+  try { return JSON.parse(store.getItem(key) || "null") ?? empty; } catch { return empty; }
+}
+
+function keep(store, key, value) {
+  try { store.setItem(key, JSON.stringify(value)); } catch { /* shown again next time */ }
+}
+
+/* Today in Türkiye, as 2026-12-17. */
+function istanbulDay() {
+  try { return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }); }
+  catch { return new Date().toISOString().slice(0, 10); }
+}
+
+function openingsDue(list, visitor) {
+  const visit = stored(sessionStorage, OPENINGS_VISIT, []);
+  const seen = visitor ? stored(localStorage, OPENINGS_SEEN, {}) : {};
+  const confirmed = visitor ? stored(localStorage, OPENINGS_CONFIRMED, []) : [];
+  return (list ?? []).filter((o) => {
+    if (visit.includes(o.id)) return false;
+    if (!visitor) return true;
+    if (o.must_confirm) return !confirmed.includes(o.id);
+    if (o.repeat === "once") return !(String(o.id) in seen);
+    if (o.repeat === "daily") return seen[String(o.id)] !== istanbulDay();
+    return true;
+  });
+}
+
+function postSeen(path, body) {
+  fetch(`${API}${path}`, {
+    method: "POST", credentials: "include",
+    headers: { ...langHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  }).catch(() => { /* counted next time */ });
+}
+
+function Openings({ lang, list, visitor = false, onDone }) {
+  const [queue] = useState(() => openingsDue(list, visitor));
+  const [at, setAt] = useState(0);
+  const item = queue[at] ?? null;
+  useEffect(() => {
+    if (!item) { onDone?.(); return; }
+    keep(sessionStorage, OPENINGS_VISIT,
+         [...new Set([...stored(sessionStorage, OPENINGS_VISIT, []), item.id])].slice(-50));
+    if (visitor) {
+      const seen = stored(localStorage, OPENINGS_SEEN, {});
+      seen[String(item.id)] = istanbulDay();
+      keep(localStorage, OPENINGS_SEEN, Object.fromEntries(Object.entries(seen).slice(-50)));
+      postSeen(`/public/openings/${item.id}/seen`);
+    } else {
+      postSeen(`/me/openings/${item.id}/seen`, { confirmed: false });
+    }
+  }, [item?.id]);
+  if (!item) return null;
+  const next = () => setAt((k) => k + 1);
+  const confirm = () => {
+    if (visitor) {
+      keep(localStorage, OPENINGS_CONFIRMED,
+           [...new Set([...stored(localStorage, OPENINGS_CONFIRMED, []), item.id])].slice(-50));
+    } else {
+      postSeen(`/me/openings/${item.id}/seen`, { confirmed: true });
+    }
+    next();
+  };
+  const image = item.image
+    ? `${API}${visitor ? "/public" : ""}/openings/${item.id}/image?v=${encodeURIComponent(item.image)}`
+    : null;
+  return (
+    <OpeningWindow key={item.id} item={item} lang={lang} image={image}
+      count={queue.length > 1 ? { i: at + 1, n: queue.length } : null}
+      onClose={next} onConfirm={confirm}
+      onGo={() => { if (!item.must_confirm) next(); }} />
   );
 }
 

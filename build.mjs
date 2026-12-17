@@ -22,7 +22,7 @@ const SCREENS = [
              "newsText.js", "paper.js", "share.jsx"] },
   { name: "admin", entry: "AdminPanel.jsx",
     shared: ["avatarArt.jsx", "badgeArt.jsx", "language.js", "theme.jsx", "credits.js",
-             "contestArt.jsx", "share.jsx"] },
+             "contestArt.jsx", "share.jsx", "opening.jsx"] },
   { name: "editor", entry: "CaseEditor.jsx", shared: ["language.js", "theme.jsx", "credits.js"] },
   { name: "campus", entry: "CampusPlan.jsx",
     shared: ["campusGeometry.js", "language.js", "campusSky.js", "sha256.js", "credits.js",

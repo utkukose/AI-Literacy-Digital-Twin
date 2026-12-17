@@ -143,11 +143,6 @@ const T = {
     newMark: "Yeni nadir işaret", newMedal: "Yeni {g}", newContestBadge: "Yeni yarışma rozeti",
     cardLevel: "Seviye", cardTier: "Alan seviyesi", cardMark: "Nadir işaret",
     cardContest: "Yarışma rozeti",
-    shareLevel: "Yapay zekâ okuryazarlığında {n}. seviyeye ulaştım: {name}.",
-    shareTier: "{area} alanında {tier} seviyesine ulaştım.",
-    shareMark: "Nadir işaret kazandım: “{name}”.",
-    shareMedal: "{group} kazandım: “{name}”.",
-    shareContest: "Yarışma rozeti kazandım: “{name}”.",
     shareTwin: "İkizimi paylaş", shareThis: "Paylaş",
     socialHead: "Sosyal medya",
     socialLede: "Kazandıklarını ve dijital ikizini istediğin zaman sosyal medyada paylaşabilirsin. Her biri için bir kart ve LinkedIn, X, Instagram ve Facebook'a göre hazırlanmış bir metin açılır. Kart tarayıcında hazırlanır, platform onun bir kopyasını tutmaz. Adın ve soyadın yalnızca istersen karta yazılır.",
@@ -522,11 +517,6 @@ const T = {
     newMark: "New rare mark", newMedal: "New {g}", newContestBadge: "New contest badge",
     cardLevel: "Level", cardTier: "Area level", cardMark: "Rare mark",
     cardContest: "Contest badge",
-    shareLevel: "I reached level {n} in AI literacy: {name}.",
-    shareTier: "I reached the {tier} level in {area}.",
-    shareMark: "I earned a rare mark: “{name}”.",
-    shareMedal: "I earned a {group}: “{name}”.",
-    shareContest: "I earned a contest badge: “{name}”.",
     shareTwin: "Share my twin", shareThis: "Share",
     socialHead: "Social media",
     socialLede: "Share what you earned and your digital twin on social media whenever you like. Each opens a card and a text written for LinkedIn, X, Instagram and Facebook. The card is made in your browser and the platform keeps no copy. Your name is on it only if you want it there.",
@@ -1365,7 +1355,7 @@ function levelItem(t, level, name) {
   const sub = `${t.level} ${level}`;
   return { key: `level-${level}`, art, caption: t.levelUp, title: name, sub,
            spec: { type: "achievement", art, caption: t.cardLevel, title: name, sub,
-                   shareLine: fill(t.shareLevel, { n: level, name }) } };
+                   kind: "level", vars: { n: level, name } } };
 }
 
 function tierItem(t, lang, dim, tier) {
@@ -1374,7 +1364,7 @@ function tierItem(t, lang, dim, tier) {
   const tierName = BADGE_TIERS[tier - 1][lang];
   return { key: `tier-${dim}-${tier}`, art, caption: t.newAreaLevel, title: area, sub: tierName,
            spec: { type: "achievement", art, caption: t.cardTier, title: area, sub: tierName,
-                   shareLine: fill(t.shareTier, { area, tier: tierName }) } };
+                   kind: "tier", vars: { area, tier: tierName } } };
 }
 
 function awardItem(t, lang, a) {
@@ -1383,11 +1373,11 @@ function awardItem(t, lang, a) {
   const group = MEDAL_ONE[lang][a.category] ?? t.medalsHead;
   const marks = a.category === "marks";
   const caption = contest ? t.newContestBadge : marks ? t.newMark : fill(t.newMedal, { g: group });
-  const line = contest ? t.shareContest : marks ? t.shareMark : t.shareMedal;
   return { key: `award-${a.code}`, code: a.code, art, caption, title: a.name, what: a.what,
            spec: { type: "achievement", art, title: a.name, what: a.what,
                    caption: contest ? t.cardContest : marks ? t.cardMark : group,
-                   shareLine: fill(line, { name: a.name, group }) } };
+                   kind: contest ? "contest" : marks ? "mark" : "medal",
+                   vars: { name: a.name, group } } };
 }
 
 /* The twin as its card draws it. */

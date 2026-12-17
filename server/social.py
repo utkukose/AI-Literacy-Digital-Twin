@@ -1,14 +1,19 @@
-"""The university's and the centre's social media accounts, named in the text a
-person shares.
+"""What the text of a shared card says, and which accounts and tags it names.
 
-An administrator enters the accounts in the panel. The text of a share card
-names the accounts of the platform it is shared on, as they are at that
-moment, followed by the tags the panel sets for each language. An account left
-empty is left out of the text.
+An administrator sets these in the panel:
 
-On X and Instagram an account is named by its user name, which becomes a
-mention by itself. On LinkedIn and Facebook a page is named as it is written
-there; the person picks it from the suggestions when they write the post.
+* the university's and the centre's accounts on X and Instagram, where a user
+  name written in a post becomes a mention by itself. LinkedIn and Facebook
+  turn a name written in the text into nothing, so no account is kept for
+  them;
+* the tags under every post, in each language, and the tags added only on one
+  platform (LinkedIn, X, Instagram, Facebook);
+* the sentences of the text: what was earned, the twin's level and its
+  strongest area, and the line naming the centre and the platform. A sentence
+  left empty is the platform's own.
+
+The text of a card made after a change says what the panel says then. An
+account left empty is left out of the text.
 """
 
 from __future__ import annotations
@@ -22,26 +27,70 @@ from psycopg.types.json import Json
 # The key in app.platform_setting.
 KEY = "social_accounts"
 ACCOUNTS = ("sdu", "yazem")
-PLATFORMS = ("linkedin", "x", "instagram", "facebook")
+# The platforms where an account is named in the text.
+PLATFORMS = ("x", "instagram")
+# The platforms a text is written for, beside the one for anywhere.
+TAG_PLATFORMS = ("linkedin", "x", "instagram", "facebook")
+LANGS = ("tr", "en")
 
 # The tags under a post, until the panel sets others.
 HASHTAGS = {"tr": "#YapayZekaOkuryazarlığı #SDÜ #YAZEM", "en": "#AILiteracy #SDU #AIARC"}
 TAGS_MAX = 6
 TAG_MAX = 60
-NAME_MAX = 80
+
+# The sentences of the text, and the words in braces each may use. The share
+# window fills them in: {n} the level's number, {name} the level's or the
+# award's name, {area} an area, {tier} the area's level, {group} a medal's
+# group.
+TEXT_KEYS = {
+    "level": ("n", "name"),
+    "tier": ("area", "tier"),
+    "mark": ("name",),
+    "medal": ("group", "name"),
+    "contest": ("name",),
+    "twin": ("n", "name"),
+    "twin_best": ("area",),
+    "source": (),
+    "source_x": (),
+}
+TEXT_MAX = 240
+TEXTS = {
+    "tr": {
+        "level": "Yapay zekâ okuryazarlığında {n}. seviyeye ulaştım: {name}.",
+        "tier": "{area} alanında {tier} seviyesine ulaştım.",
+        "mark": "Nadir işaret kazandım: “{name}”.",
+        "medal": "{group} kazandım: “{name}”.",
+        "contest": "Yarışma rozeti kazandım: “{name}”.",
+        "twin": "Yapay zekâ okuryazarlığı dijital ikizim {n}. seviyede: {name}.",
+        "twin_best": "En güçlü alanım: {area}.",
+        "source": "SDÜ Yapay Zeka Uygulama ve Araştırma Merkezi (YAZEM) · SDÜ Yapay Zeka"
+                  " Okuryazarlığı - Kampüs İkizi Platformu",
+        "source_x": "SDÜ YAZEM · SDÜ Yapay Zeka Okuryazarlığı - Kampüs İkizi Platformu",
+    },
+    "en": {
+        "level": "I reached level {n} in AI literacy: {name}.",
+        "tier": "I reached the {tier} level in {area}.",
+        "mark": "I earned a rare mark: “{name}”.",
+        "medal": "I earned a {group}: “{name}”.",
+        "contest": "I earned a contest badge: “{name}”.",
+        "twin": "My AI literacy digital twin is at level {n}: {name}.",
+        "twin_best": "My strongest area: {area}.",
+        "source": "SDÜ Artificial Intelligence Application and Research Center (AIARC) · SDÜ AI"
+                  " Literacy - Campus Twin Platform",
+        "source_x": "SDU AIARC · SDÜ AI Literacy - Campus Twin Platform",
+    },
+}
 
 # A user name as each platform allows it.
 _USER = {
     "x": re.compile(r"[A-Za-z0-9_]{1,15}"),
     "instagram": re.compile(r"[A-Za-z0-9._]{1,30}"),
 }
-# A page named as it is written: letters of any language, digits, spaces and a
-# few marks; no line breaks, quotes or angle brackets.
-_PAGE = re.compile(r"[\w][\w .,&'’()\-]{0,78}[\w.)]?", re.UNICODE)
 _TAG = re.compile(r"\w{1,%d}" % TAG_MAX, re.UNICODE)
+_BRACED = re.compile(r"\{([^{}]*)\}")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 # Where a pasted link to an account points.
-_HOSTS = {"x": ("x.com", "twitter.com"), "instagram": ("instagram.com",),
-          "facebook": ("facebook.com", "fb.com"), "linkedin": ("linkedin.com",)}
+_HOSTS = {"x": ("x.com", "twitter.com"), "instagram": ("instagram.com",)}
 
 
 class Refused(ValueError):
@@ -58,28 +107,57 @@ class Refused(ValueError):
 
 def defaults() -> dict:
     return {"accounts": {a: {p: "" for p in PLATFORMS} for a in ACCOUNTS},
-            "hashtags": dict(HASHTAGS)}
+            "hashtags": dict(HASHTAGS),
+            "platform_tags": {p: "" for p in TAG_PLATFORMS},
+            "texts": {lang: {k: "" for k in TEXT_KEYS} for lang in LANGS}}
 
 
 def read(conn: psycopg.Connection) -> dict:
-    """The accounts and tags in use, with the default tags where none were
-    set, and when they were last changed."""
+    """What the panel set: the accounts, the tags (the platform's own where
+    none were set), the sentences (empty where the platform's own is used),
+    the platform's own sentences, and when this was last changed. Accounts
+    kept for LinkedIn and Facebook before they were dropped are not read."""
     out = defaults()
     row = conn.execute("SELECT value, updated_at FROM app.platform_setting WHERE key = %s",
                        (KEY,)).fetchone()
-    if row is not None and isinstance(row[0], dict):
-        stored = row[0]
-        for a in ACCOUNTS:
-            for p in PLATFORMS:
-                value = ((stored.get("accounts") or {}).get(a) or {}).get(p)
-                if isinstance(value, str):
-                    out["accounts"][a][p] = value
-        for lang in HASHTAGS:
-            value = (stored.get("hashtags") or {}).get(lang)
-            if isinstance(value, str):
-                out["hashtags"][lang] = value
+    stored = row[0] if row is not None and isinstance(row[0], dict) else {}
+
+    def text_at(*path):
+        value = stored
+        for key in path:
+            value = value.get(key) if isinstance(value, dict) else None
+        return value if isinstance(value, str) else None
+
+    for a in ACCOUNTS:
+        for p in PLATFORMS:
+            value = text_at("accounts", a, p)
+            if value is not None:
+                out["accounts"][a][p] = value
+    for lang in LANGS:
+        value = text_at("hashtags", lang)
+        if value is not None:
+            out["hashtags"][lang] = value
+        for k in TEXT_KEYS:
+            value = text_at("texts", lang, k)
+            if value is not None:
+                out["texts"][lang][k] = value
+    for p in TAG_PLATFORMS:
+        value = text_at("platform_tags", p)
+        if value is not None:
+            out["platform_tags"][p] = value
+    out["text_defaults"] = {lang: dict(TEXTS[lang]) for lang in LANGS}
     out["updated_at"] = row[1].isoformat() if row is not None else None
     return out
+
+
+def in_use(conn: psycopg.Connection) -> dict:
+    """What a share window needs: the accounts, the tags, and each sentence
+    as it is said now, the platform's own where the panel set none."""
+    out = read(conn)
+    return {"accounts": out["accounts"], "hashtags": out["hashtags"],
+            "platform_tags": out["platform_tags"],
+            "texts": {lang: {k: out["texts"][lang][k] or TEXTS[lang][k] for k in TEXT_KEYS}
+                      for lang in LANGS}}
 
 
 def _from_link(platform: str, text: str) -> str | None:
@@ -100,31 +178,19 @@ def clean_account(platform: str, field: str, text: str | None) -> str:
     text = " ".join((text or "").split())
     if not text:
         return ""
-    if platform in _USER:
-        name = _from_link(platform, text)
-        if name is None:
-            name = text.removeprefix("@")
-        if not _USER[platform].fullmatch(name or ""):
-            if platform == "x":
-                raise Refused(field, "X kullanıcı adı harf, rakam ve alt çizgiden oluşur, en çok 15"
-                                     " karakterdir: Ör. @kullanici_adi",
-                              "An X user name is made of letters, digits and underscores, at most"
-                              " 15 characters: e.g. @user_name")
-            raise Refused(field, "Instagram kullanıcı adı harf, rakam, nokta ve alt çizgiden oluşur,"
-                                 " en çok 30 karakterdir: Ör. @kullanici.adi",
-                          "An Instagram user name is made of letters, digits, full stops and"
-                          " underscores, at most 30 characters: e.g. @user.name")
-        return f"@{name}"
-    if _from_link(platform, text) is not None:
-        raise Refused(field, "Bağlantı yerine sayfanın adını yaz: Ör. @Süleyman Demirel"
-                             " Üniversitesi",
-                      "Write the page's name rather than a link: e.g. @Süleyman Demirel University")
-    name = text.removeprefix("@").strip()
-    if len(name) > NAME_MAX or not _PAGE.fullmatch(name):
-        raise Refused(field, "Sayfa adı harf, rakam, boşluk ve nokta, virgül, kısa çizgi gibi"
-                             f" işaretlerden oluşur, en çok {NAME_MAX} karakterdir.",
-                      "A page's name is made of letters, digits, spaces and marks such as full"
-                      f" stops, commas and hyphens, at most {NAME_MAX} characters.")
+    name = _from_link(platform, text)
+    if name is None:
+        name = text.removeprefix("@")
+    if not _USER[platform].fullmatch(name or ""):
+        if platform == "x":
+            raise Refused(field, "X kullanıcı adı harf, rakam ve alt çizgiden oluşur, en çok 15"
+                                 " karakterdir: Ör. @kullanici_adi",
+                          "An X user name is made of letters, digits and underscores, at most"
+                          " 15 characters: e.g. @user_name")
+        raise Refused(field, "Instagram kullanıcı adı harf, rakam, nokta ve alt çizgiden oluşur,"
+                             " en çok 30 karakterdir: Ör. @kullanici.adi",
+                      "An Instagram user name is made of letters, digits, full stops and"
+                      " underscores, at most 30 characters: e.g. @user.name")
     return f"@{name}"
 
 
@@ -146,15 +212,45 @@ def clean_tags(field: str, text: str | None) -> str:
     return " ".join(f"#{t}" for t in tags)
 
 
+def clean_text(key: str, field: str, text: str | None) -> str:
+    """One sentence of the text, on one line, using only the words in braces
+    it may use; '' for the platform's own."""
+    text = " ".join(_CONTROL.sub(" ", text or "").split())
+    if not text:
+        return ""
+    if len(text) > TEXT_MAX:
+        raise Refused(field, f"Bir paylaşım cümlesi en çok {TEXT_MAX} karakter olabilir.",
+                      f"A sentence of the text can be at most {TEXT_MAX} characters long.")
+    allowed = TEXT_KEYS[key]
+    for word in _BRACED.findall(text):
+        if word not in allowed:
+            if allowed:
+                listed = ", ".join("{" + w + "}" for w in allowed)
+                raise Refused(field, f"“{{{word}}}” bu cümlede kullanılamaz. Kullanılabilenler:"
+                                     f" {listed}",
+                              f"“{{{word}}}” cannot be used in this sentence. These can: {listed}")
+            raise Refused(field, f"“{{{word}}}” bu cümlede kullanılamaz. Bu cümle süslü parantez"
+                                 " içinde bir ad almaz.",
+                          f"“{{{word}}}” cannot be used in this sentence. It takes no word in"
+                          " braces.")
+    return text
+
+
 def clean(body: dict) -> dict:
     """What the panel sent, as it is kept. Refused names the first field that
     cannot be kept."""
     accounts = body.get("accounts") or {}
     hashtags = body.get("hashtags") or {}
+    platform_tags = body.get("platform_tags") or {}
+    texts = body.get("texts") or {}
     return {
         "accounts": {a: {p: clean_account(p, f"{a}.{p}", (accounts.get(a) or {}).get(p))
                          for p in PLATFORMS} for a in ACCOUNTS},
-        "hashtags": {lang: clean_tags(f"hashtags.{lang}", hashtags.get(lang)) for lang in HASHTAGS},
+        "hashtags": {lang: clean_tags(f"hashtags.{lang}", hashtags.get(lang)) for lang in LANGS},
+        "platform_tags": {p: clean_tags(f"platform_tags.{p}", platform_tags.get(p))
+                          for p in TAG_PLATFORMS},
+        "texts": {lang: {k: clean_text(k, f"texts.{lang}.{k}", (texts.get(lang) or {}).get(k))
+                         for k in TEXT_KEYS} for lang in LANGS},
     }
 
 

@@ -44,6 +44,7 @@ import demo
 import integrity
 import limits
 import mailer
+import openings
 import profile_check
 import profiles
 import public_campus
@@ -2283,10 +2284,92 @@ def celebrations_seen(body: Celebrated, user: Principal = Depends(current_user),
 @app.get("/me/social")
 def my_social(user: Principal = Depends(current_user),
               conn: psycopg.Connection = Depends(db)) -> dict:
-    """The university's and the centre's accounts and the tags a share card's
-    text names, as the panel sets them now."""
-    out = social.read(conn)
-    return {"accounts": out["accounts"], "hashtags": out["hashtags"]}
+    """The university's and the centre's accounts, the tags and the sentences
+    a share card's text uses, as the panel sets them now."""
+    return social.in_use(conn)
+
+
+# ---------------------------------------------------------------------------
+# Special openings
+# ---------------------------------------------------------------------------
+
+class OpeningSeen(BaseModel):
+    confirmed: bool = False
+
+
+@app.get("/me/openings")
+def my_openings(response: Response, user: Principal = Depends(current_user),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """The special openings to greet this person with now, in the order they
+    come: what each says in both languages, its animation and picture, and
+    whether it asks to be confirmed."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"openings": openings.due_for(conn, user.person_id)}
+
+
+@app.post("/me/openings/{opening_id}/seen", status_code=204)
+def opening_seen(opening_id: int, body: OpeningSeen, user: Principal = Depends(current_user),
+                 conn: psycopg.Connection = Depends(db)) -> Response:
+    """The person saw an opening, or confirmed reading it."""
+    if not openings.meant_for(conn, opening_id, user.person_id):
+        raise HTTPException(404, "not_shown")
+    openings.mark_seen(conn, opening_id, user.person_id, body.confirmed)
+    conn.commit()
+    return Response(status_code=204)
+
+
+@app.get("/openings/{opening_id}/image")
+def opening_image(opening_id: int, v: str | None = None, user: Principal = Depends(current_user),
+                  conn: psycopg.Connection = Depends(db)) -> Response:
+    """The picture of an opening shown to this person now. An administrator
+    sees any, for the panel's preview."""
+    if not (openings.meant_for(conn, opening_id, user.person_id)
+            or _is_admin(conn, user.person_id)):
+        raise HTTPException(404, "image_not_available")
+    return _opening_picture(conn, opening_id, v, "private")
+
+
+@app.get("/public/openings")
+def visitor_openings(response: Response, conn: psycopg.Connection = Depends(db)) -> dict:
+    """The special openings meant for everyone, shown now, for someone who has
+    not signed in. Their browser keeps which it has shown them. Not in the
+    demo."""
+    if demo.active():
+        raise HTTPException(404, "not_public")
+    response.headers["Cache-Control"] = "no-store"
+    return {"openings": openings.for_visitors(conn)}
+
+
+@app.post("/public/openings/{opening_id}/seen", status_code=204)
+def visitor_opening_seen(opening_id: int, conn: psycopg.Connection = Depends(db)) -> Response:
+    """A visitor saw an opening meant for everyone: counted as a number."""
+    if demo.active() or not openings.for_everyone_now(conn, opening_id):
+        raise HTTPException(404, "not_shown")
+    openings.count_visitor(conn, opening_id)
+    conn.commit()
+    return Response(status_code=204)
+
+
+@app.get("/public/openings/{opening_id}/image")
+def visitor_opening_image(opening_id: int, v: str | None = None,
+                          conn: psycopg.Connection = Depends(db)) -> Response:
+    if demo.active() or not openings.for_everyone_now(conn, opening_id):
+        raise HTTPException(404, "image_not_available")
+    return _opening_picture(conn, opening_id, v, "public")
+
+
+def _opening_picture(conn: psycopg.Connection, opening_id: int, v: str | None,
+                     scope: str) -> Response:
+    found = openings.image_of(conn, opening_id)
+    if found is None:
+        raise HTTPException(404, "image_not_available")
+    data, media_type, version = found
+    # The address carries the picture's version, so a browser may keep it for
+    # good: a new picture comes with a new address.
+    return Response(content=data, media_type=media_type, headers={
+        "Cache-Control": (f"{scope}, max-age=31536000, immutable" if v == version
+                          else f"{scope}, no-cache"),
+        "ETag": f'"{version}"', "Content-Disposition": "inline"})
 
 
 # ---------------------------------------------------------------------------

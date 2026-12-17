@@ -38,6 +38,7 @@ import demo
 import integrity
 import limits
 import mailer
+import openings
 import profile_check
 import profiles
 import public_campus
@@ -2073,26 +2074,35 @@ def hint_experiment(admin: Admin = Depends(current_admin),
 @router.get("/social")
 def get_social(admin: Admin = Depends(current_admin),
                conn: psycopg.Connection = Depends(db)) -> dict:
-    """The university's and the centre's accounts, and the tags under a
-    shared post, as the share cards name them."""
+    """The university's and the centre's accounts, the tags under a shared
+    post and the sentences of its text, as the share cards use them, with the
+    platform's own sentences beside them."""
     return social.read(conn)
 
 
 class SocialIn(BaseModel):
-    # {"sdu": {"linkedin": "@...", "x": "@...", ...}, "yazem": {...}}
+    # {"sdu": {"x": "@...", "instagram": "@..."}, "yazem": {...}}
     accounts: dict[str, dict[str, str | None]] = Field(default_factory=dict, max_length=4)
     # {"tr": "#... #...", "en": "#... #..."}
     hashtags: dict[str, str | None] = Field(default_factory=dict, max_length=4)
+    # {"linkedin": "#...", "x": "#...", "instagram": "#...", "facebook": "#..."}
+    platform_tags: dict[str, str | None] = Field(default_factory=dict, max_length=6)
+    # {"tr": {"level": "...", ...}, "en": {...}}
+    texts: dict[str, dict[str, str | None]] = Field(default_factory=dict, max_length=4)
 
 
 @router.put("/social")
 def put_social(body: SocialIn, admin: Admin = Depends(current_admin),
                conn: psycopg.Connection = Depends(db)) -> dict:
-    """Set the accounts and the tags. A share card made after this names them."""
+    """Set the accounts, the tags and the sentences of the text. A share card
+    made after this says what they say."""
     require_write(admin)
     sent = body.model_dump()
-    if any(len(v or "") > 400 for acc in sent["accounts"].values() for v in acc.values()) or any(
-            len(v or "") > 400 for v in sent["hashtags"].values()):
+    values = [v for acc in sent["accounts"].values() for v in acc.values()]
+    values += list(sent["hashtags"].values()) + list(sent["platform_tags"].values())
+    values += [v for lang in sent["texts"].values() for v in lang.values()]
+    if any(len(v or "") > 400 for v in values) or any(
+            len(lang) > 12 for lang in sent["texts"].values()):
         raise HTTPException(400, "too long")
     try:
         value = social.clean(sent)
@@ -2102,7 +2112,7 @@ def put_social(body: SocialIn, admin: Admin = Depends(current_admin),
     before = social.read(conn)
     social.write(conn, value)
     log(conn, admin, "social_accounts", "app.platform_setting", social.KEY,
-        {"accounts": before["accounts"], "hashtags": before["hashtags"]}, value)
+        {k: before[k] for k in ("accounts", "hashtags", "platform_tags", "texts")}, value)
     conn.commit()
     return social.read(conn)
 
@@ -3470,6 +3480,331 @@ def remove_announcement(announcement_id: int, admin: Admin = Depends(current_adm
         None)
     conn.commit()
     announcements.forget()
+
+
+# ---------------------------------------------------------------------------
+# Special openings
+# ---------------------------------------------------------------------------
+
+class OpeningIn(BaseModel):
+    # Loose here so that openings.clean can say what is wrong in plain words.
+    title_tr: str | None = Field(default=None, max_length=1000)
+    body_tr: str | None = Field(default=None, max_length=5000)
+    title_en: str | None = Field(default=None, max_length=1000)
+    body_en: str | None = Field(default=None, max_length=5000)
+    animation: str = Field(default="confetti", max_length=20)
+    palette: str = Field(default="festive", max_length=20)
+    image_alt_tr: str | None = Field(default=None, max_length=1000)
+    image_alt_en: str | None = Field(default=None, max_length=1000)
+    button_tr: str | None = Field(default=None, max_length=200)
+    button_en: str | None = Field(default=None, max_length=200)
+    link: str | None = Field(default=None, max_length=2000)
+    audience: str = Field(default="everyone", max_length=20)
+    roles: list[str] = Field(default_factory=list, max_length=3)
+    unit_ids: list[int] = Field(default_factory=list, max_length=openings.UNITS_MAX)
+    person_ids: list[int] = Field(default_factory=list, max_length=openings.PEOPLE_MAX)
+    repeat: str = Field(default="once", max_length=20)
+    must_confirm: bool = False
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    active: bool = True
+
+
+class OpeningAudienceIn(BaseModel):
+    audience: str = Field(default="everyone", max_length=20)
+    roles: list[str] = Field(default_factory=list, max_length=3)
+    unit_ids: list[int] = Field(default_factory=list, max_length=openings.UNITS_MAX)
+    person_ids: list[int] = Field(default_factory=list, max_length=openings.PEOPLE_MAX)
+
+
+class OpeningActiveIn(BaseModel):
+    active: bool
+
+
+_OPENING_COLUMNS = (
+    "o.id, o.title_tr, o.body_tr, o.title_en, o.body_en, o.animation, o.palette, o.image_sha256,"
+    " o.image_alt_tr, o.image_alt_en, o.button_tr, o.button_en, o.link, o.audience, o.roles,"
+    " o.repeat, o.must_confirm, o.starts_at, o.ends_at, o.active, o.visitor_views, o.created_at,"
+    " o.updated_at,"
+    " (SELECT coalesce(array_agg(u.unit_id ORDER BY u.unit_id), '{}')"
+    "    FROM app.opening_unit u WHERE u.opening_id = o.id),"
+    " (SELECT count(*) FROM app.opening_person x WHERE x.opening_id = o.id),"
+    " (SELECT count(*) FROM app.opening_seen x WHERE x.opening_id = o.id),"
+    " (SELECT count(*) FROM app.opening_seen x WHERE x.opening_id = o.id"
+    "     AND x.confirmed_at IS NOT NULL),"
+    " (SELECT coalesce(sum(x.times), 0) FROM app.opening_seen x WHERE x.opening_id = o.id)")
+
+
+def _opening_out(r, now: datetime) -> dict:
+    return {"id": r[0], "title_tr": r[1], "body_tr": r[2], "title_en": r[3], "body_en": r[4],
+            "animation": r[5], "palette": r[6],
+            "image": case_images.version_of(bytes(r[7])) if r[7] is not None else None,
+            "image_alt_tr": r[8], "image_alt_en": r[9], "button_tr": r[10], "button_en": r[11],
+            "link": r[12], "audience": r[13], "roles": list(r[14] or []), "repeat": r[15],
+            "must_confirm": r[16], "starts_at": r[17].isoformat(),
+            "ends_at": r[18].isoformat() if r[18] else None, "active": r[19],
+            "visitor_views": r[20], "created_at": r[21].isoformat(),
+            "updated_at": r[22].isoformat() if r[22] else None,
+            "unit_ids": list(r[23] or []), "people_count": r[24],
+            "seen": r[25], "confirmed": r[26], "views": int(r[27]) + r[20],
+            "state": openings.state_of(r[19], r[17], r[18], now)}
+
+
+def _opening(conn: psycopg.Connection, admin: Admin, opening_id: int) -> dict:
+    row = conn.execute(f"SELECT {_OPENING_COLUMNS} FROM app.opening o WHERE o.id = %s",
+                       (opening_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, say(admin.locale, "Böyle bir açılış yok.",
+                                     "There is no such opening."))
+    return _opening_out(row, conn.execute("SELECT now()").fetchone()[0])
+
+
+def _opening_people(conn: psycopg.Connection, opening_id: int) -> list[dict]:
+    """The people an opening was picked for, by name and username."""
+    rows = conn.execute(
+        "SELECT x.person_id, pp.full_name, pp.username::text FROM app.opening_person x"
+        " LEFT JOIN identity.person_profile pp ON pp.person_id = x.person_id"
+        " WHERE x.opening_id = %s ORDER BY pp.full_name NULLS LAST, x.person_id",
+        (opening_id,)).fetchall()
+    return [{"person_id": r[0], "name": r[1], "username": r[2]} for r in rows]
+
+
+def _opening_fields(conn: psycopg.Connection, admin: Admin, body: OpeningIn,
+                    before: datetime | None = None) -> dict:
+    """What the panel sent, as it is kept. before is the end the opening had,
+    which an edit may leave as it was even when it has passed."""
+    try:
+        fields = openings.clean(body.model_dump())
+    except openings.Refused as exc:
+        raise HTTPException(400, exc.text(admin.locale))
+    now = conn.execute("SELECT now()").fetchone()[0]
+    starts = _aware(body.starts_at) or now
+    ends = _aware(body.ends_at)
+    if ends is not None and ends <= now and ends != before:
+        raise HTTPException(400, say(
+            admin.locale, "Bitiş zamanı geçmişte kalıyor. Açılışı hemen kaldırmak için kapat"
+            " ya da sil.",
+            "The end is in the past. To take the opening down now, switch it off or remove it."))
+    if ends is not None and ends <= starts:
+        raise HTTPException(400, say(admin.locale, "Bitiş zamanı başlangıçtan sonra olmalı.",
+                                     "The end must come after the start."))
+    if fields["unit_ids"]:
+        fields["unit_ids"] = [r[0] for r in conn.execute(
+            "SELECT id FROM app.unit WHERE id = ANY(%s) ORDER BY id",
+            (fields["unit_ids"],)).fetchall()]
+    if fields["person_ids"]:
+        fields["person_ids"] = [r[0] for r in conn.execute(
+            "SELECT id FROM app.person WHERE id = ANY(%s) ORDER BY id",
+            (fields["person_ids"],)).fetchall()]
+        if not fields["person_ids"]:
+            raise HTTPException(400, say(admin.locale, "En az bir kişi seç.",
+                                         "Choose at least one person."))
+    fields.update(starts_at=starts, ends_at=ends)
+    return fields
+
+
+def _opening_audience(conn: psycopg.Connection, opening_id: int, fields: dict) -> None:
+    conn.execute("DELETE FROM app.opening_unit WHERE opening_id = %s", (opening_id,))
+    conn.execute("DELETE FROM app.opening_person WHERE opening_id = %s", (opening_id,))
+    if fields["unit_ids"]:
+        conn.execute("INSERT INTO app.opening_unit (opening_id, unit_id)"
+                     " SELECT %s, u FROM unnest(%s::bigint[]) AS u",
+                     (opening_id, fields["unit_ids"]))
+    if fields["person_ids"]:
+        conn.execute("INSERT INTO app.opening_person (opening_id, person_id)"
+                     " SELECT %s, x FROM unnest(%s::bigint[]) AS x",
+                     (opening_id, fields["person_ids"]))
+
+
+def _opening_logged(f: dict) -> dict:
+    """What the administrative log keeps of an opening: everything but the
+    people it was picked for, who are counted."""
+    out = {k: v for k, v in f.items() if k not in ("person_ids", "starts_at", "ends_at")}
+    out.update(people=len(f.get("person_ids") or []),
+               starts_at=f["starts_at"].isoformat() if f.get("starts_at") else None,
+               ends_at=f["ends_at"].isoformat() if f.get("ends_at") else None)
+    return out
+
+
+_OPENING_SET = (
+    "title_tr = %(title_tr)s, body_tr = %(body_tr)s, title_en = %(title_en)s,"
+    " body_en = %(body_en)s, animation = %(animation)s, palette = %(palette)s,"
+    " image_alt_tr = %(image_alt_tr)s, image_alt_en = %(image_alt_en)s,"
+    " button_tr = %(button_tr)s, button_en = %(button_en)s, link = %(link)s,"
+    " audience = %(audience)s, roles = %(roles)s, repeat = %(repeat)s,"
+    " must_confirm = %(must_confirm)s, starts_at = %(starts_at)s, ends_at = %(ends_at)s,"
+    " active = %(active)s")
+
+
+@router.get("/openings")
+def list_openings(admin: Admin = Depends(current_admin),
+                  conn: psycopg.Connection = Depends(db)) -> dict:
+    """Every special opening, those to come and the ended ones too, with how
+    many people saw each and confirmed it, and how many times visitors saw
+    it."""
+    now = conn.execute("SELECT now()").fetchone()[0]
+    rows = conn.execute(
+        f"SELECT {_OPENING_COLUMNS} FROM app.opening o"
+        " ORDER BY (o.active AND (o.ends_at IS NULL OR o.ends_at > now())) DESC,"
+        "          o.starts_at DESC, o.id DESC LIMIT 200").fetchall()
+    return {"openings": [_opening_out(r, now) for r in rows], "now": now.isoformat(),
+            "can_write": admin.admin_role in WRITE_ROLES}
+
+
+@router.get("/openings/{opening_id}")
+def get_opening(opening_id: int, admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """One opening, with the people it was picked for."""
+    return {**_opening(conn, admin, opening_id), "people": _opening_people(conn, opening_id)}
+
+
+@router.post("/openings/reach")
+def opening_reach(body: OpeningAudienceIn, admin: Admin = Depends(current_admin),
+                  conn: psycopg.Connection = Depends(db)) -> dict:
+    """How many accounts in use an audience takes in now; visitors come on
+    top for "everyone"."""
+    try:
+        chosen = openings.clean({**body.model_dump(), "title_tr": "-", "animation": "confetti"})
+    except openings.Refused as exc:
+        raise HTTPException(400, exc.text(admin.locale))
+    return {"count": openings.reach(conn, chosen), "visitors": chosen["audience"] == "everyone"}
+
+
+@router.post("/openings", status_code=201)
+def add_opening(body: OpeningIn, admin: Admin = Depends(current_admin),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    require_write(admin)
+    f = _opening_fields(conn, admin, body)
+    by = admin_user_id(conn, admin)
+    opening_id = conn.execute(
+        "INSERT INTO app.opening (title_tr, body_tr, title_en, body_en, animation, palette,"
+        "                         image_alt_tr, image_alt_en, button_tr, button_en, link,"
+        "                         audience, roles, repeat, must_confirm, starts_at, ends_at,"
+        "                         active, created_by)"
+        " VALUES (%(title_tr)s, %(body_tr)s, %(title_en)s, %(body_en)s, %(animation)s,"
+        "         %(palette)s, %(image_alt_tr)s, %(image_alt_en)s, %(button_tr)s, %(button_en)s,"
+        "         %(link)s, %(audience)s, %(roles)s, %(repeat)s, %(must_confirm)s,"
+        "         %(starts_at)s, %(ends_at)s, %(active)s, %(by)s) RETURNING id",
+        {**f, "by": by}).fetchone()[0]
+    _opening_audience(conn, opening_id, f)
+    log(conn, admin, "opening_add", "app.opening", str(opening_id), None, _opening_logged(f))
+    conn.commit()
+    return {**_opening(conn, admin, opening_id), "people": _opening_people(conn, opening_id)}
+
+
+@router.put("/openings/{opening_id}")
+def edit_opening(opening_id: int, body: OpeningIn, admin: Admin = Depends(current_admin),
+                 conn: psycopg.Connection = Depends(db)) -> dict:
+    require_write(admin)
+    before = conn.execute("SELECT ends_at FROM app.opening WHERE id = %s FOR UPDATE",
+                          (opening_id,)).fetchone()
+    if before is None:
+        raise HTTPException(404, say(admin.locale, "Böyle bir açılış yok.",
+                                     "There is no such opening."))
+    was = _opening(conn, admin, opening_id)
+    f = _opening_fields(conn, admin, body, before[0])
+    conn.execute(f"UPDATE app.opening SET {_OPENING_SET}, updated_by = %(by)s,"
+                 " updated_at = now() WHERE id = %(id)s",
+                 {**f, "by": admin_user_id(conn, admin), "id": opening_id})
+    _opening_audience(conn, opening_id, f)
+    log(conn, admin, "opening_edit", "app.opening", str(opening_id),
+        {k: was[k] for k in ("title_tr", "title_en", "animation", "audience", "repeat",
+                             "must_confirm", "starts_at", "ends_at", "active")},
+        _opening_logged(f))
+    conn.commit()
+    return {**_opening(conn, admin, opening_id), "people": _opening_people(conn, opening_id)}
+
+
+@router.put("/openings/{opening_id}/active")
+def switch_opening(opening_id: int, body: OpeningActiveIn, admin: Admin = Depends(current_admin),
+                   conn: psycopg.Connection = Depends(db)) -> dict:
+    """Switch an opening on or off, leaving everything else as it is."""
+    require_write(admin)
+    row = conn.execute("UPDATE app.opening SET active = %s, updated_by = %s, updated_at = now()"
+                       " WHERE id = %s RETURNING id",
+                       (body.active, admin_user_id(conn, admin), opening_id)).fetchone()
+    if row is None:
+        raise HTTPException(404, say(admin.locale, "Böyle bir açılış yok.",
+                                     "There is no such opening."))
+    log(conn, admin, "opening_active", "app.opening", str(opening_id), None,
+        {"active": body.active})
+    conn.commit()
+    return _opening(conn, admin, opening_id)
+
+
+@router.delete("/openings/{opening_id}", status_code=204)
+def remove_opening(opening_id: int, admin: Admin = Depends(current_admin),
+                   conn: psycopg.Connection = Depends(db)) -> None:
+    """Take an opening down for good, with the record of who saw it. The
+    administrative log keeps what it said."""
+    require_write(admin)
+    row = conn.execute(
+        "DELETE FROM app.opening WHERE id = %s"
+        " RETURNING title_tr, title_en, body_tr, body_en, animation, audience, repeat,"
+        "           must_confirm, starts_at, ends_at, image_key",
+        (opening_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, say(admin.locale, "Böyle bir açılış yok.",
+                                     "There is no such opening."))
+    log(conn, admin, "opening_remove", "app.opening", str(opening_id),
+        {"title_tr": row[0], "title_en": row[1], "body_tr": row[2], "body_en": row[3],
+         "animation": row[4], "audience": row[5], "repeat": row[6], "must_confirm": row[7],
+         "starts_at": row[8].isoformat(), "ends_at": row[9].isoformat() if row[9] else None},
+        None)
+    conn.commit()
+    if row[10]:
+        storage.drop(row[10])
+
+
+@router.post("/openings/{opening_id}/image")
+async def put_opening_image(opening_id: int, image: UploadFile = File(...),
+                            admin: Admin = Depends(current_admin),
+                            conn: psycopg.Connection = Depends(db)) -> dict:
+    """Show this picture inside the opening's animation, in place of any it
+    had. The bytes decide what the file is; its name and declared type are
+    ignored."""
+    require_write(admin)
+    _opening(conn, admin, opening_id)
+    data = await image.read(openings.IMAGE_MAX_BYTES + 1)
+    try:
+        stored = openings.store_image(conn, opening_id, data)
+    except openings.Refused as exc:
+        raise HTTPException(400, exc.text(admin.locale))
+    log(conn, admin, "opening_image_set", "app.opening", str(opening_id), None,
+        {k: stored[k] for k in ("sha256", "bytes", "width", "height")})
+    conn.commit()
+    if stored["replaced"]:
+        storage.drop(stored["replaced"])
+    return _opening(conn, admin, opening_id)
+
+
+@router.delete("/openings/{opening_id}/image")
+def remove_opening_image(opening_id: int, admin: Admin = Depends(current_admin),
+                         conn: psycopg.Connection = Depends(db)) -> dict:
+    require_write(admin)
+    _opening(conn, admin, opening_id)
+    dropped = openings.remove_image(conn, opening_id)
+    if dropped is None:
+        raise HTTPException(404, say(admin.locale, "Yüklenmiş bir görsel yok.",
+                                     "No picture has been uploaded."))
+    log(conn, admin, "opening_image_remove", "app.opening", str(opening_id), None, None)
+    conn.commit()
+    storage.drop(dropped)
+    return _opening(conn, admin, opening_id)
+
+
+@router.get("/openings/{opening_id}/image")
+def opening_image(opening_id: int, v: str | None = None, admin: Admin = Depends(current_admin),
+                  conn: psycopg.Connection = Depends(db)) -> Response:
+    """An opening's picture, for the panel's list and preview."""
+    found = openings.image_of(conn, opening_id)
+    if found is None:
+        raise HTTPException(404, "image_not_available")
+    data, media_type, version = found
+    return Response(content=data, media_type=media_type, headers={
+        "Cache-Control": ("private, max-age=31536000, immutable" if v == version
+                          else "private, no-cache"),
+        "ETag": f'"{version}"', "Content-Disposition": "inline"})
 
 
 # ---------------------------------------------------------------------------

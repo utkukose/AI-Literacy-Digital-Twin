@@ -33,17 +33,24 @@ const SHARE_TEXT = {
     platform: "SDÜ Yapay Zeka Okuryazarlığı - Kampüs İkizi Platformu",
     center: "SDÜ Yapay Zeka Uygulama ve Araştırma Merkezi (YAZEM)",
     hashtags: "#YapayZekaOkuryazarlığı #SDÜ #YAZEM",
-    centerShort: "SDÜ YAZEM",
     textFor: "Metin", platforms: { general: "Genel", linkedin: "LinkedIn", x: "X",
                                    instagram: "Instagram", facebook: "Facebook" },
     instagramHint: "Instagram'da paylaşmak için görseli indirip uygulamada gönderine ekleyebilir, bu metni açıklamaya yapıştırabilirsin.",
-    pageHint: "LinkedIn ve Facebook'ta sayfa etiketleri, gönderide @ yazıp sayfayı önerilerden seçtiğinde bağlantıya dönüşür.",
     facebookCopied: "Facebook metni kopyalandı. Facebook gönderiye metin aktarmadığı için metni gönderine yapıştırabilirsin.",
     shareOn: "Paylaş:",
     twinCaption: "DİJİTAL İKİZ", twinTitle: "Yapay zekâ okuryazarlığı dijital ikizim",
     levelLine: "Seviye {n} · {name}", areaNone: "henüz yok",
-    twinText: "Yapay zekâ okuryazarlığı dijital ikizim {n}. seviyede: {name}.",
-    twinBest: "En güçlü alanım: {area}.",
+    texts: {
+      level: "Yapay zekâ okuryazarlığında {n}. seviyeye ulaştım: {name}.",
+      tier: "{area} alanında {tier} seviyesine ulaştım.",
+      mark: "Nadir işaret kazandım: “{name}”.",
+      medal: "{group} kazandım: “{name}”.",
+      contest: "Yarışma rozeti kazandım: “{name}”.",
+      twin: "Yapay zekâ okuryazarlığı dijital ikizim {n}. seviyede: {name}.",
+      twin_best: "En güçlü alanım: {area}.",
+      source: "SDÜ Yapay Zeka Uygulama ve Araştırma Merkezi (YAZEM) · SDÜ Yapay Zeka Okuryazarlığı - Kampüs İkizi Platformu",
+      source_x: "SDÜ YAZEM · SDÜ Yapay Zeka Okuryazarlığı - Kampüs İkizi Platformu",
+    },
     celebrate: "Tebrikler!", next: "Sonraki", done: "Devam et", share: "Paylaş",
     of: "{i} / {n}",
     percent: (p) => `%${p}`,
@@ -60,17 +67,24 @@ const SHARE_TEXT = {
     platform: "SDÜ AI Literacy - Campus Twin Platform",
     center: "SDÜ Artificial Intelligence Application and Research Center (AIARC)",
     hashtags: "#AILiteracy #SDU #AIARC",
-    centerShort: "SDU AIARC",
     textFor: "Text", platforms: { general: "General", linkedin: "LinkedIn", x: "X",
                                   instagram: "Instagram", facebook: "Facebook" },
     instagramHint: "To share on Instagram, download the image, add it to a post in the app and paste this text as its caption.",
-    pageHint: "On LinkedIn and Facebook, a page's name becomes a link when you type @ in the post and pick the page from the suggestions.",
     facebookCopied: "The Facebook text was copied. Facebook takes no text with a shared link, so paste it into your post.",
     shareOn: "Share on:",
     twinCaption: "DIGITAL TWIN", twinTitle: "My AI literacy digital twin",
     levelLine: "Level {n} · {name}", areaNone: "not yet",
-    twinText: "My AI literacy digital twin is at level {n}: {name}.",
-    twinBest: "My strongest area: {area}.",
+    texts: {
+      level: "I reached level {n} in AI literacy: {name}.",
+      tier: "I reached the {tier} level in {area}.",
+      mark: "I earned a rare mark: “{name}”.",
+      medal: "I earned a {group}: “{name}”.",
+      contest: "I earned a contest badge: “{name}”.",
+      twin: "My AI literacy digital twin is at level {n}: {name}.",
+      twin_best: "My strongest area: {area}.",
+      source: "SDÜ Artificial Intelligence Application and Research Center (AIARC) · SDÜ AI Literacy - Campus Twin Platform",
+      source_x: "SDU AIARC · SDÜ AI Literacy - Campus Twin Platform",
+    },
     celebrate: "Congratulations!", next: "Next", done: "Continue", share: "Share",
     of: "{i} of {n}",
     percent: (p) => `${p}%`,
@@ -91,35 +105,57 @@ function platformUrl() {
   }
 }
 
-/* The platforms a post's text is written for. On X and Instagram the
-   accounts become mentions by themselves; LinkedIn and Facebook name pages. */
+/* The platforms a post's text is written for. */
 const TEXT_PLATFORMS = ["general", "linkedin", "x", "instagram", "facebook"];
+/* Where a user name written in a post becomes a mention by itself. LinkedIn
+   and Facebook make nothing of a name in the text, so a post there carries
+   tags alone. */
+const HANDLE_PLATFORMS = ["x", "instagram"];
 
 /* The accounts named on one platform, the university's first. */
 function handlesOn(social, platform) {
-  if (!social?.accounts || platform === "general") return "";
+  if (!social?.accounts || !HANDLE_PLATFORMS.includes(platform)) return "";
   return ["sdu", "yazem"].map((a) => social.accounts[a]?.[platform] ?? "")
     .filter(Boolean).join(" ");
 }
 
+/* The tags under a post: those of its language, then those the panel adds on
+   the platform it is written for, each once. */
+function tagsOn(social, lang, platform) {
+  const common = social?.hashtags ? (social.hashtags[lang] ?? "") : textOf(lang).hashtags;
+  const extra = platform === "general" ? "" : (social?.platform_tags?.[platform] ?? "");
+  const seen = new Set();
+  return `${common} ${extra}`.split(/\s+/).filter((tag) => {
+    const key = tag.toLocaleLowerCase(lang === "tr" ? "tr-TR" : "en-GB");
+    if (!tag || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join(" ");
+}
+
+/* A sentence of the text as the panel sets it, the platform's own where it
+   sets none. */
+function sentence(social, lang, key) {
+  return social?.texts?.[lang]?.[key] || textOf(lang).texts[key];
+}
+
 /* What the post says: what was earned, or the twin's level and its strongest
-   area, then the centre and the platform, their accounts on the platform it
-   is written for, the platform's address and the tags the panel sets. X
-   counts characters, so its post names the centre briefly; the card carries
-   the full name. */
+   area, then the centre and the platform, their accounts on X and Instagram,
+   the platform's address and the tags. X counts characters, so its post names
+   the centre briefly; the card carries the full name. */
 function shareText(spec, lang, url, social = null, platform = "general") {
-  const s = textOf(lang);
-  let head = spec.shareLine ?? "";
+  let head = spec.kind ? fill(sentence(social, lang, spec.kind), spec.vars ?? {})
+    : (spec.shareLine ?? "");
   if (spec.type === "twin") {
-    head = fill(s.twinText, { n: spec.level, name: spec.levelName });
+    head = fill(sentence(social, lang, "twin"), { n: spec.level, name: spec.levelName });
     const best = [...spec.areas].filter((a) => a.n > 0).sort((a, b) => b.p - a.p)[0];
-    if (best) head += ` ${fill(s.twinBest, { area: best.label })}`;
+    if (best) head += ` ${fill(sentence(social, lang, "twin_best"), { area: best.label })}`;
   }
-  const tags = social?.hashtags ? (social.hashtags[lang] ?? "") : s.hashtags;
-  const lines = [head, "", `${platform === "x" ? s.centerShort : s.center} · ${s.platform}`];
+  const lines = [head, "", sentence(social, lang, platform === "x" ? "source_x" : "source")];
   const handles = handlesOn(social, platform);
   if (handles) lines.push(handles);
   if (url) lines.push(url);
+  const tags = tagsOn(social, lang, platform);
   if (tags) lines.push(tags);
   return lines.join("\n");
 }
@@ -461,24 +497,26 @@ const SHARE_SITES = [
    text of the post, and the ways to share it. On a phone the phone's own
    sharing takes the picture and the text together; elsewhere the picture is
    downloaded and the post is opened with its text. */
-function ShareDialog({ spec, lang, name, onClose }) {
+function ShareDialog({ spec, lang, name, onClose, social: given = null }) {
   const s = textOf(lang);
   // The name goes on the card only when the person asks for it.
   const [withName, setWithName] = useState(false);
   const [png, setPng] = useState(null);
   const [blob, setBlob] = useState(null);
   const [note, setNote] = useState(null);
-  // The accounts and tags the panel sets, read when the dialog opens.
-  const [social, setSocial] = useState(null);
+  // The accounts, tags and sentences the panel sets, read when the dialog
+  // opens; the panel's preview hands over what is being typed.
+  const [loaded, setLoaded] = useState(null);
+  const social = given ?? loaded;
   const [platform, setPlatform] = useState("general");
   const url = useMemo(() => platformUrl(), []);
   const textOn = (on) => shareText(spec, lang, url, social, on);
   const text = textOn(platform);
   useEffect(() => {
     let stop = false;
-    if (loadSocial) {
+    if (loadSocial && !given) {
       Promise.resolve().then(loadSocial)
-        .then((x) => { if (!stop && x?.accounts) setSocial(x); })
+        .then((x) => { if (!stop && x?.accounts) setLoaded(x); })
         .catch(() => {});
     }
     return () => { stop = true; };
@@ -562,9 +600,6 @@ function ShareDialog({ spec, lang, name, onClose }) {
           data-text-for={platform} aria-labelledby="share-text-cap"
           onFocus={(e) => e.target.select()} />
         {platform === "instagram" && <p style={D.hint} data-note="instagram">{s.instagramHint}</p>}
-        {(platform === "linkedin" || platform === "facebook") && handlesOn(social, platform) && (
-          <p style={D.hint} data-note="pages">{s.pageHint}</p>
-        )}
         <div style={D.row}>
           {canNative && (
             <button type="button" style={D.primary} onClick={nativeShare}
@@ -759,5 +794,5 @@ const D = {
 };
 
 return { Celebration, ShareDialog, drawAchievement, drawTwin, platformUrl, shareText, SHARE_TEXT,
-         TEXT_PLATFORMS };
+         TEXT_PLATFORMS, HANDLE_PLATFORMS };
 }

@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Avatar } from "./avatarArt.jsx";
-import { AwardImage, awardSrc } from "./badgeArt.jsx";
+import { AwardImage, artSrc, awardSrc } from "./badgeArt.jsx";
 import { langHeaders, openingLang, pickLang, showLang } from "./language.js";
 import { THEME_CSS } from "./theme.jsx";
 import { CREDITS } from "./credits.js";
 import { shareKit } from "./share.jsx";
+import { openingKit } from "./opening.jsx";
 import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf, sceneWords,
          tryLine } from "./contestArt.jsx";
 
@@ -31,7 +32,7 @@ import { ContestScene, SCENE_CSS, SCENE_KEYS, SCENE_TEXT, closingWords, lessonOf
 const L = {
   tr: {
     app: "Yönetim Paneli",
-    tabs: ["Yayın", "Duyurular", "E-posta", "Sosyal medya", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
+    tabs: ["Yayın", "Duyurular", "Özel açılış", "E-posta", "Sosyal medya", "Doğru cevaplar", "İnceleme", "Kişiler", "Sorun bildirimleri", "İşaret ve madalya", "Yarışmalar", "Birimler", "Erişim", "Raporlar"],
     mail: {
       newHead: "Yeni e-posta",
       readOnly: "E-postayı yalnızca tam yetkili yöneticiler gönderebilir. Gönderilenleri buradaki listede görebilirsin.",
@@ -109,31 +110,110 @@ const L = {
     reach: "Ulaşacağı kişi", reachHint: "Yayımlamadan önce hesaplanır",
     topUnits: "En kalabalık birimler", save: "Hedeflemeyi kaydet", publish: "Yayımla",
     saved: "Kaydedildi", published: "Yayımlandı", notSaved: "Sunucuya ulaşılamadı. Değişiklik kaydedilmedi.",
-    socialHead: "Sosyal medya hesapları",
-    socialLede: "Kişilerin paylaştığı kartların metninde SDÜ'nün ve YAZEM'in hesapları, paylaşımın yapıldığı platforma göre etiketlenir: X metninde X hesapları, LinkedIn metninde LinkedIn sayfaları gibi. Boş bırakılan hesap metne girmez. Bir değişiklik, kaydedildikten sonra hazırlanan bütün paylaşımlarda yer alır.",
+    socialHead: "Sosyal medya paylaşımları",
+    socialLede: "Kişilerin paylaştığı kartların metni, etiketleri ve metinde anılan hesaplar bu bölümden yönetilir. X ve Instagram'da SDÜ'nün ve YAZEM'in kullanıcı adı metne yazılır ve kendiliğinden etikete dönüşür. LinkedIn ve Facebook metne yazılan hesap adını bağlantıya dönüştürmediği için bu iki platformun metnine yalnızca etiket (hashtag) eklenir. Bir değişiklik, kaydedildikten sonra hazırlanan bütün paylaşımlarda yer alır.",
+    socialAccountsHead: "X ve Instagram hesapları",
     socialAccount: { sdu: "SDÜ", yazem: "YAZEM" },
     socialPlatform: { linkedin: "LinkedIn", x: "X", instagram: "Instagram", facebook: "Facebook" },
-    socialHelp: {
-      linkedin: "Sayfanın LinkedIn'deki adı", x: "Kullanıcı adı", instagram: "Kullanıcı adı",
-      facebook: "Sayfanın Facebook'taki adı",
-    },
-    socialPlaceholder: {
-      linkedin: "@Süleyman Demirel Üniversitesi", x: "@kullanici_adi", instagram: "@kullanici.adi",
-      facebook: "@Sayfa Adı",
-    },
-    socialPageNote: "X ve Instagram'da kullanıcı adı metinde kendiliğinden etikete dönüşür. LinkedIn ve Facebook'ta sayfanın adı metne yazılır; paylaşan kişi gönderide @ yazıp sayfayı önerilerden seçtiğinde ad bağlantıya dönüşür. Hesabın bağlantısını yapıştırırsan X ve Instagram'da kullanıcı adı bağlantıdan alınır.",
-    socialTags: "Paylaşım etiketleri",
+    socialHelp: { x: "Kullanıcı adı", instagram: "Kullanıcı adı" },
+    socialPlaceholder: { x: "@kullanici_adi", instagram: "@kullanici.adi" },
+    socialAccountNote: "Hesabın bağlantısı yapıştırılırsa kullanıcı adı bağlantıdan alınır. Boş bırakılan hesap metne girmez.",
+    socialTags: "Etiketler (hashtag)",
+    socialTagsCommon: "Bütün platformlarda",
     socialTagsTr: "Türkçe paylaşımlarda", socialTagsEn: "İngilizce paylaşımlarda",
-    socialTagsHelp: "Boşlukla ayrılmış en çok 6 etiket yazılabilir. Başındaki # işareti yazılmasa da eklenir. Boş bırakılırsa metinde etiket yer almaz.",
+    socialPlatformTags: "Yalnızca bir platformda",
+    socialPlatformTagsHelp: "Bu etiketler, paylaşımın dili ne olursa olsun yalnızca o platformun metnine eklenir. LinkedIn ve Facebook'ta SDÜ ve YAZEM bu yolla anılabilir: Ör. #SüleymanDemirelÜniversitesi #SDÜYAZEM",
+    socialTagsHelp: "Her alana boşlukla ayrılmış en çok 6 etiket yazılabilir. Başındaki # işareti yazılmasa da eklenir. Aynı etiket bir metinde bir kez yer alır.",
+    socialTexts: "Paylaşım metni",
+    socialTextsHelp: "Kartın metni, kazanılanı anlatan cümleyle başlar; ardından merkezi ve platformu anan satır, hesaplar, platformun adresi ve etiketler gelir. Boş bırakılan cümlenin yerine platformun kendi cümlesi kullanılır; kutuda soluk görünen metin odur. Süslü parantez içindeki adlar paylaşım sırasında doldurulur.",
+    socialTextKey: {
+      level: "Seviye atlama", tier: "Alan seviyesi", mark: "Nadir işaret", medal: "Madalya",
+      contest: "Yarışma rozeti", twin: "Dijital ikiz", twin_best: "İkizin en güçlü alanı",
+      source: "Merkez ve platform satırı", source_x: "Merkez ve platform satırı (X için kısa)",
+    },
+    socialWord: { n: "seviyenin numarası", name: "kazanılanın adı", levelName: "seviyenin adı",
+                  area: "alanın adı", tier: "alan seviyesi", group: "madalyanın grubu" },
+    socialTextUses: "Kullanılabilen: {list}",
+    socialTextNone: "Süslü parantez içinde ad almaz.",
     socialSave: "Kaydet", socialSaved: "Kaydedildi. Bundan sonra hazırlanan paylaşımlarda yer alacak.",
     socialUpdated: "Son değişiklik: {d}",
     socialReadOnly: "Bu bölümü tam yetkili yöneticiler ve editörler değiştirebilir.",
-    socialPreview: "Örnek paylaşım metni",
-    socialSample: { tr: "Yapay zekâ okuryazarlığında 2. seviyeye ulaştım.",
-                    en: "I reached level 2 in AI literacy." },
+    socialPreview: "Önizleme",
+    socialPreviewHelp: "Kullanıcının göreceği kart ve metin, örnek bir başarıyla gösterilir. Kaydedilmemiş değişiklikler de önizlemeye yansır.",
+    socialPreviewKind: { level: "Seviye", tier: "Alan seviyesi", mark: "Nadir işaret", medal: "Madalya",
+                         contest: "Yarışma rozeti", twin: "Dijital ikiz" },
+    socialPreviewOpen: "Kullanıcının paylaşım penceresini aç",
+    socialPreviewCard: "Örnek paylaşım kartı",
+    socialSampleName: "Ad Soyad",
     socialXCount: "X'te {n}/280 karakter",
-    socialXOver: "X'in 280 karakterlik sınırı aşılmaktadır. Etiketleri ya da hesap adlarını kısaltabilirsin.",
+    socialXOver: "X'in 280 karakterlik sınırı aşılmaktadır. Metni, etiketleri ya da hesap adlarını kısaltabilirsin.",
     socialPreviewLang: { tr: "Türkçe", en: "İngilizce" },
+    opHead: "Özel açılış",
+    opLede: "Özel günler ya da herkesin bilmesi gereken kritik konular için, platform açıldığında görünen bir pencere hazırlanabilir. Animasyonu, içinde gösterilecek görsel, kime ve ne sıklıkla gösterileceği buradan ayarlanır. Bir ziyarette en çok üç açılış gösterilir; okundu onayı istenenler önce gelir.",
+    opNew: "Yeni özel açılış", opEdit: "Açılışı düzenle",
+    opTitle: "Başlık", opBody: "Metin", opBodyHint: "İsteğe bağlı. Satır başları korunur.",
+    opEnglish: "İngilizce sürüm", opTitleEn: "Başlık (İngilizce)", opBodyEn: "Metin (İngilizce)",
+    opEnHint: "İsteğe bağlı. Arayüzü İngilizce olan kişiler bu sürümü görür; yazılmazsa Türkçesi gösterilir.",
+    opChars: "{n}/{max} karakter",
+    opAnimation: "Animasyon",
+    opAnimations: { confetti: "Konfeti", fireworks: "Havai fişek", petals: "Gül yaprakları", snow: "Kar",
+                    light: "Işık halkası", remembrance: "Anma", alert: "Kritik uyarı" },
+    opAnimationHelp: {
+      confetti: "Renkli kâğıtlar yağar. Kutlamalar ve sevindirici haberler için.",
+      fireworks: "Gece göğünde havai fişekler patlar. 29 Ekim gibi bayramlar ve büyük kutlamalar için.",
+      petals: "Gül yaprakları süzülerek düşer. Isparta'ya ve bahara yakışır.",
+      snow: "Kar taneleri yavaşça yağar. Yeni yıl ve kış günleri için.",
+      light: "Görselin çevresinde bir ışık halkası döner, yıldızlar parlar. Ödüller ve onurlandırmalar için.",
+      remembrance: "Koyu, sade ve ağır bir açılış; hareket yok denecek kadar azdır. 10 Kasım gibi anma günleri ve yas için.",
+      alert: "Kırmızı çerçeveli, dikkat çeken bir bildirim. Kritik duyurular ve uyarılar için.",
+    },
+    opPalette: "Renkler",
+    opPalettes: { festive: "Renkli", flag: "Kırmızı ve beyaz", brand: "Platformun renkleri", gold: "Altın" },
+    opImage: "Görsel",
+    opImageHint: "Animasyonun ortasında gösterilir. PNG, JPEG ya da WebP biçiminde olabilir; tarayıcıda uzun kenarı en çok 1200 piksel olacak biçimde küçültülerek gönderilir.",
+    opImagePick: "Görsel seç", opImageChange: "Görseli değiştir", opImageRemove: "Görseli kaldır",
+    opImageWaiting: "Görsel, açılış kaydedildiğinde yüklenecek.",
+    opImageGone: "Görsel, açılış kaydedildiğinde kaldırılacak.",
+    opAlt: "Görselin açıklaması", opAltEn: "Görselin açıklaması (İngilizce)",
+    opAltHint: "Ekran okuyucular görselin yerine bu açıklamayı okur.",
+    opButton: "Düğme ve bağlantı", opLink: "Bağlantı",
+    opLinkHint: "İsteğe bağlı. https:// ile başlayan bir adres ya da platformun bir ekranı için # ile başlayan adresi yazılabilir: Ör. #yarisma, #kampus",
+    opButtonTr: "Düğmenin adı", opButtonEn: "Düğmenin adı (İngilizce)",
+    opAudience: "Kime gösterilsin",
+    opAudiences: { everyone: "Herkes (giriş yapmamış ziyaretçiler dâhil)", signed_in: "Giriş yapan herkes",
+                   groups: "Rol ve birime göre", people: "Seçilen kişiler" },
+    opRoles: "Roller", opUnits: "Birimler",
+    opUnitsHint: "Birim seçilmezse seçilen rollerdeki herkese gösterilir. Bir birim, altındaki birimleri de kapsar. Kişiler sayıldıkları birimle yer alır, ek birimler hesaba katılmaz.",
+    opPeopleHint: "Kutusunu işaretlediğin kişiler seçilir. Listede yalnızca kullanımda olan hesaplar yer alır.",
+    opReach: "Şu an {n} kişiye gösterilir.", opReachOne: "Şu an 1 kişiye gösterilir.",
+    opReachNone: "Şu an bu seçime uyan kimse yok.",
+    opReachVisitors: "Giriş yapmamış ziyaretçiler de bunlara eklenir.",
+    opRepeat: "Ne sıklıkla",
+    opRepeats: { once: "Her kişiye bir kez", daily: "Günde bir kez", every_visit: "Her ziyarette" },
+    opConfirm: "“Okudum” onayı iste",
+    opConfirmHint: "Pencere yalnızca “Okudum” düğmesiyle kapanır. Kişi onaylayana kadar her ziyarette gösterilir, onayladıktan sonra gösterilmez.",
+    opWhen: "Ne zaman", opStart: "Başlangıç", opEnd: "Bitiş",
+    opWhenHint: "Başlangıç boş bırakılırsa açılış hemen başlar. Bitiş boş bırakılırsa kapatılana kadar gösterilir.",
+    opActive: "Etkin", opActiveHint: "Etkin olmayan açılış kaydedilir ama kimseye gösterilmez.",
+    opSave: "Kaydet", opPreview: "Tam ekran önizle", opCancel: "Vazgeç",
+    opSaved: "Kaydedildi.", opAdded: "Açılış eklendi.",
+    opList: "Açılışlar", opNone: "Henüz özel açılış yok.",
+    opStates: { live: "yayında", scheduled: "planlandı", ended: "bitti", off: "kapalı" },
+    opSeen: "{n} kişi gördü", opSeenOne: "1 kişi gördü", opConfirmed: "{n} kişi onayladı",
+    opConfirmedOne: "1 kişi onayladı", opVisitors: "{n} ziyaretçi gösterimi",
+    opVisitorsOne: "1 ziyaretçi gösterimi",
+    opFromTo: "{from} – {to}", opOpenEnd: "{from} itibarıyla, bitişi yok",
+    opEditBtn: "Düzenle", opShow: "Önizle", opOff: "Kapat", opOn: "Etkinleştir", opRemove: "Sil",
+    opRemoveAsk: "Bu açılış ve kimlerin gördüğüne ilişkin kayıtlar silinsin mi?",
+    opRemoveYes: "Evet, sil", opRemoved: "Açılış silindi.",
+    opPreviewHead: "Önizleme", opPreviewHint: "Kaydedilmemiş değişiklikler de önizlemeye yansır.",
+    opPreviewLang: { tr: "Türkçe", en: "İngilizce" },
+    opReadOnly: "Özel açılışları tam yetkili yöneticiler ve editörler ekleyip değiştirebilir.",
+    opAudienceShort: { everyone: "Herkes", signed_in: "Giriş yapanlar", people: "{n} seçilen kişi",
+                       peopleOne: "1 seçilen kişi" },
+    opUnitsShort: "{n} birim", opAllUnits: "tüm birimler",
+    opConfirmShort: "okundu onayı",
+    opSample: "Örnek veri: Sunucuya bağlanınca gerçek açılışlar görünür, buradan kaydedilmez.",
     excludeWins: "Kurallar çakışırsa hariç kuralı geçerli olur.",
     importAll: "Hepsini yayına al",
     importConfirm: "{n} vaka şimdi yayına alınacak. Her vaka, kartında görünen gruplara "
@@ -717,7 +797,7 @@ const L = {
   },
   en: {
     app: "Admin Panel",
-    tabs: ["Publish", "Announcements", "E-mail", "Social media", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
+    tabs: ["Publish", "Announcements", "Special opening", "E-mail", "Social media", "Correct answers", "Review", "People", "Problem reports", "Marks and medals", "Contests", "Units", "Access", "Reports"],
     mail: {
       newHead: "New e-mail",
       readOnly: "Only full administrators can send e-mail. You can see the ones sent in the list here.",
@@ -797,31 +877,110 @@ const L = {
     reach: "People reached", reachHint: "Computed before publishing",
     topUnits: "Largest groups", save: "Save targeting", publish: "Publish",
     saved: "Saved", published: "Published", notSaved: "Offline, not saved",
-    socialHead: "Social media accounts",
-    socialLede: "The text of a card people share names the accounts of SDÜ and YAZEM on the platform it is shared on: X accounts in the X text, LinkedIn pages in the LinkedIn text, and so on. An account left empty stays out of the text. A change is used in every share made after it is saved.",
+    socialHead: "Social media sharing",
+    socialLede: "The text of the cards people share, its tags and the accounts it names are managed here. On X and Instagram the user names of SDÜ and YAZEM are written in the text and become mentions by themselves. LinkedIn and Facebook do not turn an account name written in the text into a link, so their texts carry tags (hashtags) alone. A change is used in every share made after it is saved.",
+    socialAccountsHead: "X and Instagram accounts",
     socialAccount: { sdu: "SDÜ", yazem: "YAZEM" },
     socialPlatform: { linkedin: "LinkedIn", x: "X", instagram: "Instagram", facebook: "Facebook" },
-    socialHelp: {
-      linkedin: "The page's name on LinkedIn", x: "User name", instagram: "User name",
-      facebook: "The page's name on Facebook",
-    },
-    socialPlaceholder: {
-      linkedin: "@Süleyman Demirel University", x: "@user_name", instagram: "@user.name",
-      facebook: "@Page Name",
-    },
-    socialPageNote: "On X and Instagram a user name becomes a mention in the text by itself. On LinkedIn and Facebook the page's name is written in the text; it becomes a link when the person sharing types @ in the post and picks the page from the suggestions. If you paste a link to the account, the user name is taken from it on X and Instagram.",
-    socialTags: "Tags under a post",
+    socialHelp: { x: "User name", instagram: "User name" },
+    socialPlaceholder: { x: "@user_name", instagram: "@user.name" },
+    socialAccountNote: "If a link to the account is pasted, the user name is taken from it. An account left empty stays out of the text.",
+    socialTags: "Tags (hashtags)",
+    socialTagsCommon: "On every platform",
     socialTagsTr: "Posts in Turkish", socialTagsEn: "Posts in English",
-    socialTagsHelp: "Up to 6 tags, separated by spaces. The # is added when it is left out. Left empty, the text has no tags.",
+    socialPlatformTags: "On one platform only",
+    socialPlatformTagsHelp: "These tags are added only to that platform's text, whatever the language of the post. On LinkedIn and Facebook, SDÜ and YAZEM can be named this way: e.g. #SuleymanDemirelUniversity #SDUAIARC",
+    socialTagsHelp: "Up to 6 tags in each field, separated by spaces. The # is added when it is left out. A tag appears once in a text.",
+    socialTexts: "The text of a share",
+    socialTextsHelp: "A card's text opens with the sentence about what was earned; then come the line naming the centre and the platform, the accounts, the platform's address and the tags. A sentence left empty is replaced by the platform's own, shown faintly in its box. The names in braces are filled in when a card is shared.",
+    socialTextKey: {
+      level: "A new level", tier: "An area level", mark: "A rare mark", medal: "A medal",
+      contest: "A contest badge", twin: "The digital twin", twin_best: "The twin's strongest area",
+      source: "The centre and platform line", source_x: "The centre and platform line (short, for X)",
+    },
+    socialWord: { n: "the level's number", name: "the award's name", levelName: "the level's name",
+                  area: "the area", tier: "the area's level", group: "the medal's group" },
+    socialTextUses: "Can use: {list}",
+    socialTextNone: "Takes no names in braces.",
     socialSave: "Save", socialSaved: "Saved. Shares made from now on use it.",
     socialUpdated: "Last changed: {d}",
     socialReadOnly: "Full administrators and editors can change this part.",
-    socialPreview: "A sample of the text",
-    socialSample: { tr: "Yapay zekâ okuryazarlığında 2. seviyeye ulaştım.",
-                    en: "I reached level 2 in AI literacy." },
+    socialPreview: "Preview",
+    socialPreviewHelp: "The card and the text a person will see, shown with a sample achievement. Changes not yet saved are in the preview too.",
+    socialPreviewKind: { level: "Level", tier: "Area level", mark: "Rare mark", medal: "Medal",
+                         contest: "Contest badge", twin: "Digital twin" },
+    socialPreviewOpen: "Open the person's share window",
+    socialPreviewCard: "Sample share card",
+    socialSampleName: "First Last",
     socialXCount: "{n}/280 characters on X",
-    socialXOver: "This is over X's limit of 280 characters. Shorten the tags or the account names.",
+    socialXOver: "This is over X's limit of 280 characters. Shorten the text, the tags or the account names.",
     socialPreviewLang: { tr: "Turkish", en: "English" },
+    opHead: "Special opening",
+    opLede: "For special days, or for critical matters everyone should know about, a window can be set to appear when the platform is opened. Its animation, the picture shown inside it, who sees it and how often are set here. At most three openings are shown on one visit; those asking to be confirmed come first.",
+    opNew: "New special opening", opEdit: "Edit the opening",
+    opTitle: "Title", opBody: "Text", opBodyHint: "Optional. Line breaks are kept.",
+    opEnglish: "English version", opTitleEn: "Title (English)", opBodyEn: "Text (English)",
+    opEnHint: "Optional. People whose interface is in English see this version; without it they see the Turkish one.",
+    opChars: "{n}/{max} characters",
+    opAnimation: "Animation",
+    opAnimations: { confetti: "Confetti", fireworks: "Fireworks", petals: "Rose petals", snow: "Snow",
+                    light: "Ring of light", remembrance: "Remembrance", alert: "Critical notice" },
+    opAnimationHelp: {
+      confetti: "Coloured paper falls. For celebrations and good news.",
+      fireworks: "Fireworks burst in a night sky. For national holidays such as 29 October and big celebrations.",
+      petals: "Rose petals drift down. Fitting for Isparta and for spring.",
+      snow: "Snowflakes fall slowly. For the new year and winter days.",
+      light: "A ring of light turns around the picture and stars twinkle. For awards and honours.",
+      remembrance: "A dark, plain and solemn window with hardly any motion. For days of remembrance such as 10 November, and mourning.",
+      alert: "A notice with a red frame that draws attention. For critical announcements and warnings.",
+    },
+    opPalette: "Colours",
+    opPalettes: { festive: "Colourful", flag: "Red and white", brand: "The platform's colours", gold: "Gold" },
+    opImage: "Picture",
+    opImageHint: "Shown in the middle of the animation. PNG, JPEG or WebP; it is scaled down in the browser to at most 1200 pixels on its longer side before it is sent.",
+    opImagePick: "Choose a picture", opImageChange: "Change the picture", opImageRemove: "Remove the picture",
+    opImageWaiting: "The picture is uploaded when the opening is saved.",
+    opImageGone: "The picture is removed when the opening is saved.",
+    opAlt: "Description of the picture", opAltEn: "Description of the picture (English)",
+    opAltHint: "Screen readers read this description in place of the picture.",
+    opButton: "Button and link", opLink: "Link",
+    opLinkHint: "Optional. An address starting with https://, or for a screen of the platform its address starting with #: e.g. #yarisma, #kampus",
+    opButtonTr: "Button label", opButtonEn: "Button label (English)",
+    opAudience: "Who sees it",
+    opAudiences: { everyone: "Everyone (visitors who have not signed in too)", signed_in: "Everyone signed in",
+                   groups: "By role and unit", people: "Chosen people" },
+    opRoles: "Roles", opUnits: "Units",
+    opUnitsHint: "With no unit chosen, everyone in the chosen roles sees it. A unit takes in the units under it. People are taken by the unit they are counted in; extra units do not count.",
+    opPeopleHint: "The people whose boxes you check are chosen. Only accounts in use are listed.",
+    opReach: "Shown to {n} people now.", opReachOne: "Shown to 1 person now.",
+    opReachNone: "Nobody fits this choice now.",
+    opReachVisitors: "Visitors who have not signed in come on top.",
+    opRepeat: "How often",
+    opRepeats: { once: "Once per person", daily: "Once a day", every_visit: "At each visit" },
+    opConfirm: "Ask for “I have read it”",
+    opConfirmHint: "The window closes only with the “I have read it” button. It is shown at each visit until the person confirms, and not after.",
+    opWhen: "When", opStart: "Start", opEnd: "End",
+    opWhenHint: "With no start, the opening starts at once. With no end, it is shown until it is switched off.",
+    opActive: "On", opActiveHint: "An opening that is off is saved but shown to nobody.",
+    opSave: "Save", opPreview: "Full-screen preview", opCancel: "Cancel",
+    opSaved: "Saved.", opAdded: "Opening added.",
+    opList: "Openings", opNone: "No special openings yet.",
+    opStates: { live: "live", scheduled: "scheduled", ended: "ended", off: "off" },
+    opSeen: "seen by {n} people", opSeenOne: "seen by 1 person", opConfirmed: "confirmed by {n}",
+    opConfirmedOne: "confirmed by 1", opVisitors: "{n} views by visitors",
+    opVisitorsOne: "1 view by a visitor",
+    opFromTo: "{from} – {to}", opOpenEnd: "from {from}, no end",
+    opEditBtn: "Edit", opShow: "Preview", opOff: "Switch off", opOn: "Switch on", opRemove: "Remove",
+    opRemoveAsk: "Remove this opening and the record of who saw it?",
+    opRemoveYes: "Yes, remove", opRemoved: "Opening removed.",
+    opPreviewHead: "Preview", opPreviewHint: "Changes not yet saved are in the preview too.",
+    opPreviewLang: { tr: "Turkish", en: "English" },
+    opReadOnly: "Full administrators and editors can add and change special openings.",
+    opAudienceShort: { everyone: "Everyone", signed_in: "Signed in", people: "{n} chosen people",
+                       peopleOne: "1 chosen person" },
+    opUnitsShort: "{n} units", opAllUnits: "all units",
+    opConfirmShort: "confirmation asked",
+    opSample: "Sample data: real openings appear once the server is reached, and nothing is saved from here.",
     excludeWins: "An exclude rule overrides an include rule.",
     importAll: "Import them all",
     importConfirm: "{n} cases will go live now, each for the groups its card shows, "
@@ -1625,6 +1784,21 @@ const admin = {
     return call(`/admin/awards/${id}/image`, { method: "POST", form: fd });
   },
   removeAwardImage: (id) => call(`/admin/awards/${id}/image`, { method: "DELETE" }),
+  openings: () => call("/admin/openings"),
+  opening: (id) => call(`/admin/openings/${id}`),
+  openingReach: (body) => call("/admin/openings/reach", { method: "POST", body }),
+  addOpening: (body) => call("/admin/openings", { method: "POST", body }),
+  editOpening: (id, body) => call(`/admin/openings/${id}`, { method: "PUT", body }),
+  switchOpening: (id, active) => call(`/admin/openings/${id}/active`, { method: "PUT", body: { active } }),
+  removeOpening: (id) => call(`/admin/openings/${id}`, { method: "DELETE" }),
+  setOpeningImage: (id, blob, name) => {
+    const fd = new FormData();
+    fd.append("image", blob, name);
+    return call(`/admin/openings/${id}/image`, { method: "POST", form: fd });
+  },
+  removeOpeningImage: (id) => call(`/admin/openings/${id}/image`, { method: "DELETE" }),
+  openingImageUrl: (id, version) =>
+    `${BASE}/admin/openings/${id}/image?v=${encodeURIComponent(version)}`,
   holders: (id) => call(`/admin/awards/${id}/holders`),
   grant: (id, person_id) => call(`/admin/awards/${id}/grant`, { method: "POST", body: { person_id } }),
   revoke: (id, person_id) => call(`/admin/awards/${id}/holders/${person_id}`, { method: "DELETE" }),
@@ -1837,9 +2011,9 @@ const APP_SUB = {
 };
 
 /* The tabs, in the order of t.tabs. */
-const TAB_KEYS = ["publish", "news", "mail", "social", "answers", "review", "people", "reports",
-                  "awards", "contests", "units", "access", "stats"];
-const TAB_ICON = ["weekly", "publish", "mail", "social", "check", "flag", "person", "bell",
+const TAB_KEYS = ["publish", "news", "openings", "mail", "social", "answers", "review", "people",
+                  "reports", "awards", "contests", "units", "access", "stats"];
+const TAB_ICON = ["weekly", "publish", "opening", "mail", "social", "check", "flag", "person", "bell",
                   "trophy", "target", "unit", "key", "chart"];
 
 const KIND_ICON = {
@@ -1869,7 +2043,7 @@ const ICONS = {
   spark: "✨", check: "✅", trophy: "🏆", scales: "⚖️", target: "🎯",
   clock: "⏱️", steps: "🧩", mail: "✉️", key: "🔑", person: "👤",
   unit: "🏛️", publish: "📣", chart: "📊", brief: "✍️", lock: "🛡️",
-  lens: "🔍", bell: "🔔", inbox: "📥", compass: "🧭", social: "💬",
+  lens: "🔍", bell: "🔔", inbox: "📥", compass: "🧭", social: "💬", opening: "🎉",
   // the seven areas
   verification: "🔍", privacy: "🔒", prompt_design: "✍️",
   integrity: "🔗", manipulation: "🎭", op_security: "🛡️", boundaries: "🚧",
@@ -2105,6 +2279,9 @@ export default function AdminPanel({ lang: hostLang, onLang, embedded }) {
         )}
         {current === "news" && (
           <Announcements t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
+        )}
+        {current === "openings" && (
+          <OpeningsTab t={t} lang={lang} narrow={narrow} live={live} offline={offline} />
         )}
         {current === "mail" && (
           <MailTab t={t} lang={lang} narrow={narrow} live={live} offline={offline}
@@ -4247,6 +4424,660 @@ function Announcements({ t, lang, narrow, live, offline }) {
   );
 }
 
+/* ---------------------------- special openings ----------------------------- */
+
+/* A window that greets people as they open the platform, for a special day or
+   a matter everyone should know about: written here with its animation, its
+   picture, who sees it and how often, previewed as people will see it, and
+   counted as they see it. */
+
+const OPENING_KIT = openingKit(React);
+const OPENING_LIMITS = { title: 120, body: 1200, button: 40, alt: 200 };
+const OPENING_ROLES = ["student", "academic", "admin_staff"];
+const OPENING_TONE = { live: GOOD, scheduled: WARN, ended: MUTED, off: MUTED };
+const EMPTY_OPENING = {
+  id: null, title_tr: "", body_tr: "", title_en: "", body_en: "", animation: "confetti",
+  palette: "festive", image: null, image_alt_tr: "", image_alt_en: "", button_tr: "",
+  button_en: "", link: "", audience: "everyone", roles: [...OPENING_ROLES], unit_ids: [],
+  people: [], repeat: "once", must_confirm: false, starts: "", ends: "", active: true,
+};
+
+const SAMPLE_OPENINGS = [
+  { id: 2, title_tr: "Planlı bakım: 20 Aralık 02.00–04.00",
+    body_tr: "Platform 20 Aralık Cumartesi 02.00 ile 04.00 arasında bakımda olacak. Bu saatlerde vaka çözülemez; yarım kalan vakalar kaldığı yerden sürer.",
+    title_en: "Planned maintenance: 20 December 02:00–04:00",
+    body_en: "The platform is down for maintenance on Saturday 20 December from 02:00 to 04:00. Cases cannot be solved then; a case left half done goes on where it stopped.",
+    animation: "alert", palette: "festive", image: null, image_alt_tr: null, image_alt_en: null,
+    button_tr: null, button_en: null, link: null, audience: "signed_in", roles: [], unit_ids: [],
+    people_count: 0, repeat: "once", must_confirm: true, starts_at: "2026-12-15T09:00:00+03:00",
+    ends_at: "2026-12-20T04:00:00+03:00", active: true, state: "live", seen: 214, confirmed: 188,
+    visitor_views: 0, views: 260 },
+  { id: 1, title_tr: "Cumhuriyetimizin 103. yılı kutlu olsun!",
+    body_tr: "Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk'ü ve silah arkadaşlarını saygı, minnet ve özlemle anarız.",
+    title_en: "Happy 103rd anniversary of the Republic!",
+    body_en: "We remember with respect, gratitude and longing Gazi Mustafa Kemal Atatürk, the founder of our Republic, and his comrades in arms.",
+    animation: "fireworks", palette: "flag", image: null, image_alt_tr: null, image_alt_en: null,
+    button_tr: null, button_en: null, link: null, audience: "everyone", roles: [], unit_ids: [],
+    people_count: 0, repeat: "once", must_confirm: false, starts_at: "2026-10-29T00:00:00+03:00",
+    ends_at: "2026-10-30T00:00:00+03:00", active: true, state: "ended", seen: 812, confirmed: 0,
+    visitor_views: 1460, views: 2290 },
+];
+
+function openingForm(item, people = []) {
+  return {
+    id: item.id, title_tr: item.title_tr ?? "", body_tr: item.body_tr ?? "",
+    title_en: item.title_en ?? "", body_en: item.body_en ?? "", animation: item.animation,
+    palette: item.palette, image: item.image ?? null, image_alt_tr: item.image_alt_tr ?? "",
+    image_alt_en: item.image_alt_en ?? "", button_tr: item.button_tr ?? "",
+    button_en: item.button_en ?? "", link: item.link ?? "", audience: item.audience,
+    roles: item.roles?.length ? item.roles : [...OPENING_ROLES], unit_ids: item.unit_ids ?? [],
+    people: people.map(mailBrief), repeat: item.repeat, must_confirm: item.must_confirm,
+    starts: localInput(item.starts_at), ends: localInput(item.ends_at), active: item.active,
+  };
+}
+
+function openingBody(form) {
+  const blank = (v) => (v.trim() ? v : null);
+  return {
+    title_tr: form.title_tr, body_tr: form.body_tr, title_en: blank(form.title_en),
+    body_en: blank(form.body_en), animation: form.animation, palette: form.palette,
+    image_alt_tr: blank(form.image_alt_tr), image_alt_en: blank(form.image_alt_en),
+    button_tr: blank(form.button_tr), button_en: blank(form.button_en), link: blank(form.link),
+    audience: form.audience, roles: form.audience === "groups" ? form.roles : [],
+    unit_ids: form.audience === "groups" ? form.unit_ids : [],
+    person_ids: form.audience === "people" ? form.people.map((x) => x.person_id) : [],
+    repeat: form.repeat, must_confirm: form.must_confirm,
+    starts_at: form.starts ? new Date(form.starts).toISOString() : null,
+    ends_at: form.ends ? new Date(form.ends).toISOString() : null, active: form.active,
+  };
+}
+
+/* The picture as the opening shows it: at most 1200 pixels on its longer side,
+   redrawn in the browser, so nothing written alongside the original (a
+   location, the device, dates) is sent. */
+async function prepareOpeningPicture(file, t) {
+  if (!PICTURE_TYPES.includes(file.type)) throw new Error(t.picType);
+  if (file.size > PICTURE_MAX) throw new Error(t.picTooBig);
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw new Error(t.picUnreadable); }
+  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+  const width = Math.round(bitmap.width * scale), height = Math.round(bitmap.height * scale);
+  if (Math.min(width, height) < 96) {
+    bitmap.close?.();
+    throw new Error(t.awPicTooSmall);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, width, height);
+  bitmap.close?.();
+  const encode = (type, quality) => new Promise((done) => canvas.toBlob(done, type, quality));
+  // WebP keeps a transparent background; a browser that cannot write it gets PNG.
+  let blob = await encode("image/webp", 0.9);
+  if (!blob || blob.type !== "image/webp") blob = await encode("image/png");
+  if (!blob) throw new Error(t.picUnreadable);
+  return blob;
+}
+
+/* Who an opening is for, in a few words. */
+function openingAudience(t, item) {
+  if (item.audience === "groups") {
+    const roles = (item.roles ?? []).map((r) => t.mail.role[r] ?? r).join(", ");
+    const units = item.unit_ids?.length
+      ? t.opUnitsShort.replace("{n}", item.unit_ids.length) : t.opAllUnits;
+    return `${roles} · ${units}`;
+  }
+  if (item.audience === "people") {
+    return plural(t.opAudienceShort, "people", item.people_count ?? 0)
+      .replace("{n}", item.people_count ?? 0);
+  }
+  return t.opAudienceShort[item.audience] ?? item.audience;
+}
+
+function openingWhen(t, lang, item) {
+  const from = eventTime(item.starts_at, lang);
+  return item.ends_at
+    ? t.opFromTo.replace("{from}", from).replace("{to}", eventTime(item.ends_at, lang))
+    : t.opOpenEnd.replace("{from}", from);
+}
+
+function OpeningsTab({ t, lang, narrow, live, offline }) {
+  const canWrite = live.who.can_write;
+  const [list, setList] = useState(null);
+  const [form, setForm] = useState(EMPTY_OPENING);
+  // A picture chosen but not sent yet ({ blob, url }), or "remove".
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [error, setError] = useState(null);
+  const [listNote, setListNote] = useState(null);
+  const [asking, setAsking] = useState(null);
+  const [unitFind, setUnitFind] = useState("");
+  const [reach, setReach] = useState(null);
+  const [previewLang, setPreviewLang] = useState(lang === "en" ? "en" : "tr");
+  const [full, setFull] = useState(null);
+  const pick = React.useRef(null);
+  const formRef = React.useRef(null);
+
+  const load = React.useCallback(async () => {
+    if (offline) { setList(SAMPLE_OPENINGS); return; }
+    try { setList((await admin.openings()).openings); }
+    catch (e) { setListNote({ ok: false, text: e.message }); setList([]); }
+  }, [offline]);
+  useEffect(() => { load(); }, [load]);
+
+  const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setFlash(null); setError(null); };
+  const toggle = (xs, v) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]);
+  const audience = {
+    audience: form.audience, roles: form.audience === "groups" ? form.roles : [],
+    unit_ids: form.audience === "groups" ? form.unit_ids : [],
+    person_ids: form.audience === "people" ? form.people.map((x) => x.person_id) : [],
+  };
+  const audienceKey = JSON.stringify(audience);
+  const audienceOk = form.audience === "groups" ? form.roles.length > 0
+    : form.audience === "people" ? form.people.length > 0 : true;
+
+  // How many it reaches, asked again a moment after the choice changes.
+  useEffect(() => {
+    if (!canWrite || !audienceOk) { setReach(null); return undefined; }
+    if (offline) {
+      setReach({ count: form.audience === "people" ? form.people.length : 412,
+                 visitors: form.audience === "everyone" });
+      return undefined;
+    }
+    let stop = false;
+    const id = setTimeout(() => {
+      admin.openingReach(JSON.parse(audienceKey))
+        .then((r) => { if (!stop) setReach(r); })
+        .catch(() => { if (!stop) setReach(null); });
+    }, 350);
+    return () => { stop = true; clearTimeout(id); };
+  }, [audienceKey, audienceOk, canWrite, offline]);
+
+  const enHalf = Boolean(form.body_en.trim()) && !form.title_en.trim();
+  const linkOk = !form.link.trim() || /^(https:\/\/\S+|#[a-z0-9][a-z0-9/_-]*)$/i.test(form.link.trim());
+  const buttonOk = form.link.trim() ? Boolean(form.button_tr.trim()) : !form.button_tr.trim() && !form.button_en.trim();
+  const ready = form.title_tr.trim().length > 0 && form.title_tr.length <= OPENING_LIMITS.title
+    && form.body_tr.length <= OPENING_LIMITS.body && form.title_en.length <= OPENING_LIMITS.title
+    && form.body_en.length <= OPENING_LIMITS.body && !enHalf && linkOk && buttonOk && audienceOk;
+
+  const choose = async (file) => {
+    if (!file) return;
+    setError(null);
+    try {
+      const blob = await prepareOpeningPicture(file, t);
+      setPending({ blob, url: await asDataUrl(blob) });
+      setFlash(null);
+    } catch (e) { setError(e.message); }
+  };
+
+  const fresh = () => {
+    setForm(EMPTY_OPENING); setPending(null); setError(null); setUnitFind("");
+  };
+
+  const save = async () => {
+    if (offline) { setFlash({ ok: false, text: t.notSaved }); return; }
+    setBusy(true); setError(null); setFlash(null);
+    let saved;
+    try {
+      saved = form.id ? await admin.editOpening(form.id, openingBody(form))
+        : await admin.addOpening(openingBody(form));
+    } catch (e) {
+      setError(e.message); setBusy(false); return;
+    }
+    try {
+      if (pending?.blob) {
+        saved = { ...saved, ...(await admin.setOpeningImage(saved.id, pending.blob,
+                                                            pictureName(`acilis-${saved.id}`, pending.blob))) };
+      } else if (pending === "remove" && saved.image) {
+        saved = { ...saved, ...(await admin.removeOpeningImage(saved.id)) };
+      }
+    } catch (e) {
+      // The opening is kept; the picture waits to be tried again.
+      setForm(openingForm(saved, saved.people ?? form.people));
+      setError(e.message); setBusy(false); load(); return;
+    }
+    setFlash({ ok: true, text: form.id ? t.opSaved : t.opAdded });
+    fresh();
+    setBusy(false);
+    load();
+  };
+
+  const edit = async (item) => {
+    setFlash(null); setError(null); setPending(null); setUnitFind("");
+    let people = [];
+    if (!offline && item.audience === "people") {
+      try { people = (await admin.opening(item.id)).people ?? []; }
+      catch (e) { setError(e.message); }
+    }
+    setForm(openingForm(item, people));
+    const box = formRef.current;
+    if (box) window.scrollTo(0, Math.max(0, box.getBoundingClientRect().top + window.scrollY - 84));
+  };
+
+  const flip = async (item) => {
+    if (offline) { setListNote({ ok: false, text: t.notSaved }); return; }
+    setBusy(true); setListNote(null);
+    try { await admin.switchOpening(item.id, !item.active); load(); }
+    catch (e) { setListNote({ ok: false, text: e.message }); }
+    finally { setBusy(false); }
+  };
+
+  const remove = async (id) => {
+    if (offline) { setListNote({ ok: false, text: t.notSaved }); setAsking(null); return; }
+    setBusy(true); setListNote(null);
+    try {
+      await admin.removeOpening(id);
+      setListNote({ ok: true, text: t.opRemoved });
+      if (form.id === id) fresh();
+      load();
+    } catch (e) { setListNote({ ok: false, text: e.message }); }
+    finally { setBusy(false); setAsking(null); }
+  };
+
+  const imageOf = (item) => (item.image && item.id && !offline
+    ? admin.openingImageUrl(item.id, item.image) : null);
+  const shownImage = pending === "remove" ? null
+    : pending?.url ?? (form.id ? imageOf(form) : null);
+  const draft = {
+    id: form.id ?? 0, title_tr: form.title_tr.trim() || t.opTitle, body_tr: form.body_tr,
+    title_en: form.title_en.trim() || null, body_en: form.body_en.trim() ? form.body_en : null,
+    animation: form.animation, palette: form.palette, image_alt_tr: form.image_alt_tr,
+    image_alt_en: form.image_alt_en, button_tr: form.button_tr.trim() || null,
+    button_en: form.button_en.trim() || null, link: linkOk ? form.link.trim() || null : null,
+    must_confirm: form.must_confirm,
+  };
+  const units = (live.units ?? []).filter((u) => u.depth > 0 && !u.closed)
+    .filter((u) => !unitFind.trim()
+      || u.name.toLocaleLowerCase("tr").includes(unitFind.trim().toLocaleLowerCase("tr")));
+  const chars = (n, max) => t.opChars.replace("{n}", n).replace("{max}", max);
+  const coloured = OPENING_KIT.COLOURED.includes(form.animation);
+  const people = { ...t.mail, peopleHint: t.opPeopleHint };
+
+  const editor = canWrite ? (
+    <section style={S.card} data-panel="opening-form" ref={formRef}>
+      <div style={S.cardHead}>{form.id ? t.opEdit : t.opNew}</div>
+      <p style={{ ...S.note, marginTop: 0 }}>{t.opLede}</p>
+      {offline && <p style={{ ...S.note, marginTop: 0 }}>{t.opSample}</p>}
+
+      <label style={S.newsField}>
+        <span style={S.fieldCap}>{t.opTitle}</span>
+        <input value={form.title_tr} onChange={(e) => set({ title_tr: e.target.value })}
+          maxLength={OPENING_LIMITS.title + 20} style={{ ...S.input, width: "100%" }}
+          data-field="opening-title" />
+        <span style={S.newsCount}>{chars(form.title_tr.length, OPENING_LIMITS.title)}</span>
+      </label>
+      <label style={S.newsField}>
+        <span style={S.fieldCap}>{t.opBody}</span>
+        <textarea value={form.body_tr} onChange={(e) => set({ body_tr: e.target.value })}
+          rows={4} style={{ ...S.textarea, minHeight: 96 }} data-field="opening-body" />
+        <span style={S.newsCount}>
+          {t.opBodyHint} {chars(form.body_tr.length, OPENING_LIMITS.body)}</span>
+      </label>
+      <div style={S.newsEnglish} data-panel="opening-english">
+        <div style={S.fieldCap}>{t.opEnglish}</div>
+        <label style={S.newsField}>
+          <span style={S.newsCount}>{t.opTitleEn}</span>
+          <input value={form.title_en} onChange={(e) => set({ title_en: e.target.value })}
+            maxLength={OPENING_LIMITS.title + 20} style={{ ...S.input, width: "100%" }} lang="en"
+            data-field="opening-title-en" />
+        </label>
+        <label style={S.newsField}>
+          <span style={S.newsCount}>{t.opBodyEn}</span>
+          <textarea value={form.body_en} onChange={(e) => set({ body_en: e.target.value })}
+            rows={3} style={{ ...S.textarea, minHeight: 80 }} lang="en" data-field="opening-body-en" />
+        </label>
+        <p style={{ ...S.newsCount, margin: 0 }}>{t.opEnHint}</p>
+      </div>
+
+      <div style={OP.section}>
+        <div style={S.fieldCap}>{t.opAnimation}</div>
+        <div style={OP.anims} role="radiogroup" aria-label={t.opAnimation}>
+          {OPENING_KIT.ANIMATIONS.map((a) => (
+            <button key={a} type="button" role="radio" aria-checked={form.animation === a}
+              data-animation-pick={a} onClick={() => set({ animation: a })}
+              style={{ ...OP.anim, ...(form.animation === a ? OP.animOn : null) }}>
+              <span style={OP.animName}>{t.opAnimations[a]}</span>
+              <span style={OP.animHelp}>{t.opAnimationHelp[a]}</span>
+            </button>
+          ))}
+        </div>
+        {coloured && (
+          <>
+            <div style={{ ...S.fieldCap, marginTop: 10 }}>{t.opPalette}</div>
+            <div style={OP.swatches} role="radiogroup" aria-label={t.opPalette}>
+              {Object.keys(OPENING_KIT.PALETTES).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={form.palette === k}
+                  data-palette-pick={k} onClick={() => set({ palette: k })}
+                  style={{ ...OP.swatch, ...(form.palette === k ? OP.swatchOn : null) }}>
+                  <span style={OP.dots} aria-hidden="true">
+                    {OPENING_KIT.PALETTES[k].slice(0, 4).map((c, i) => (
+                      <span key={i} style={{ ...OP.dot, background: c, marginLeft: i ? -4 : 0 }} />
+                    ))}
+                  </span>
+                  {t.opPalettes[k]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div style={OP.section} data-panel="opening-image">
+        <div style={S.fieldCap}>{t.opImage}</div>
+        <p style={{ ...S.hint, marginTop: 2 }}>{t.opImageHint}</p>
+        <div style={OP.picture}>
+          {shownImage && <img src={shownImage} alt="" style={OP.thumb} data-opening-thumb />}
+          <input ref={pick} type="file" accept="image/png,image/jpeg,image/webp" hidden
+            data-field="opening-image" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
+          <button type="button" style={S.smallGhost} onClick={() => pick.current?.click()}
+            data-action="opening-image-pick">{shownImage ? t.opImageChange : t.opImagePick}</button>
+          {shownImage && (
+            <button type="button" style={S.smallGhost} data-action="opening-image-remove"
+              onClick={() => setPending(form.id && form.image ? "remove" : null)}>
+              {t.opImageRemove}</button>
+          )}
+        </div>
+        {pending?.blob && <p style={S.newsCount} data-image-waiting>{t.opImageWaiting}</p>}
+        {pending === "remove" && <p style={S.newsCount} data-image-gone>{t.opImageGone}</p>}
+        {shownImage && (
+          <div style={{ ...S.formGrid, marginTop: 8 }}>
+            <label style={S.formField}>
+              <span style={S.newsCount}>{t.opAlt}</span>
+              <input value={form.image_alt_tr} onChange={(e) => set({ image_alt_tr: e.target.value })}
+                maxLength={OPENING_LIMITS.alt} style={S.formInput} data-field="opening-alt" />
+            </label>
+            <label style={S.formField}>
+              <span style={S.newsCount}>{t.opAltEn}</span>
+              <input value={form.image_alt_en} onChange={(e) => set({ image_alt_en: e.target.value })}
+                maxLength={OPENING_LIMITS.alt} style={S.formInput} lang="en" data-field="opening-alt-en" />
+            </label>
+          </div>
+        )}
+        {shownImage && <p style={S.newsCount}>{t.opAltHint}</p>}
+      </div>
+
+      <div style={OP.section}>
+        <div style={S.fieldCap}>{t.opButton}</div>
+        <label style={S.newsField}>
+          <span style={S.newsCount}>{t.opLink}</span>
+          <input value={form.link} onChange={(e) => set({ link: e.target.value })}
+            inputMode="url" placeholder="https://" spellCheck={false}
+            style={{ ...S.input, width: "100%", fontFamily: MONO, fontSize: 13 }}
+            data-field="opening-link" />
+          <span style={S.newsCount}>{t.opLinkHint}</span>
+        </label>
+        <div style={S.formGrid}>
+          <label style={S.formField}>
+            <span style={S.newsCount}>{t.opButtonTr}</span>
+            <input value={form.button_tr} onChange={(e) => set({ button_tr: e.target.value })}
+              maxLength={OPENING_LIMITS.button} style={S.formInput} data-field="opening-button" />
+          </label>
+          <label style={S.formField}>
+            <span style={S.newsCount}>{t.opButtonEn}</span>
+            <input value={form.button_en} onChange={(e) => set({ button_en: e.target.value })}
+              maxLength={OPENING_LIMITS.button} style={S.formInput} lang="en"
+              data-field="opening-button-en" />
+          </label>
+        </div>
+      </div>
+
+      <div style={OP.section}>
+        <div style={S.fieldCap}>{t.opAudience}</div>
+        <div style={{ ...CA.choices, display: "grid", gap: 6, marginTop: 6 }} role="radiogroup"
+          aria-label={t.opAudience}>
+          {["everyone", "signed_in", "groups", "people"].map((k) => (
+            <label key={k} style={CA.choice}>
+              <input type="radio" name="opening-audience" checked={form.audience === k}
+                onChange={() => set({ audience: k })} data-field={`opening-audience-${k}`} />
+              {t.opAudiences[k]}
+            </label>
+          ))}
+        </div>
+        {form.audience === "groups" && (
+          <>
+            <div style={S.newsField}>
+              <span style={S.newsCount}>{t.opRoles}</span>
+              <div style={CA.choices}>
+                {OPENING_ROLES.map((r) => (
+                  <label key={r} style={CA.choice}>
+                    <input type="checkbox" checked={form.roles.includes(r)}
+                      data-field={`opening-role-${r}`}
+                      onChange={() => set({ roles: toggle(form.roles, r) })} />
+                    {t.mail.role[r]}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div style={S.newsField}>
+              <span style={S.newsCount}>{t.opUnits}</span>
+              <p style={{ ...S.hint, marginTop: 0 }}>{t.opUnitsHint}</p>
+              <input value={unitFind} onChange={(e) => setUnitFind(e.target.value)}
+                placeholder={t.mail.unitFind} style={{ ...S.input, width: "100%" }}
+                data-field="opening-unit-find" />
+              <div style={CA.pickList} data-list="opening-units">
+                {units.map((u) => (
+                  <label key={u.id} style={{ ...CA.pick, paddingLeft: 6 + (u.depth - 1) * 16 }}
+                    data-unit={u.id}>
+                    <input type="checkbox" checked={form.unit_ids.includes(u.id)}
+                      onChange={() => set({ unit_ids: toggle(form.unit_ids, u.id) })} />
+                    {u.name}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+        {form.audience === "people" && (
+          <MailPeople t={t} m={people} lang={lang} live={live} offline={offline}
+            people={form.people} onPeople={(chosen) => set({ people: chosen })}
+            takeAll={false} mailMarks={false} />
+        )}
+        {audienceOk && reach && (
+          <p style={S.mailReach} role="status" data-opening-reach={reach.count}>
+            {reach.count === 0 ? t.opReachNone
+              : plural(t, "opReach", reach.count).replace("{n}", reach.count)}
+            {reach.visitors && <> {t.opReachVisitors}</>}
+          </p>
+        )}
+      </div>
+
+      <div style={OP.section}>
+        <div style={S.fieldCap}>{t.opRepeat}</div>
+        <div style={{ ...CA.choices, marginTop: 6 }} role="radiogroup" aria-label={t.opRepeat}>
+          {["once", "daily", "every_visit"].map((k) => (
+            <label key={k} style={{ ...CA.choice, ...(form.must_confirm ? { opacity: 0.55 } : null) }}>
+              <input type="radio" name="opening-repeat" checked={form.repeat === k}
+                disabled={form.must_confirm} onChange={() => set({ repeat: k })}
+                data-field={`opening-repeat-${k}`} />
+              {t.opRepeats[k]}
+            </label>
+          ))}
+        </div>
+        <label style={{ ...CA.choice, marginTop: 10 }}>
+          <input type="checkbox" checked={form.must_confirm} data-field="opening-confirm"
+            onChange={(e) => set({ must_confirm: e.target.checked })} />
+          {t.opConfirm}
+        </label>
+        <p style={{ ...S.hint, marginTop: 4 }}>{t.opConfirmHint}</p>
+      </div>
+
+      <div style={OP.section}>
+        <div style={S.fieldCap}>{t.opWhen}</div>
+        <div style={S.newsDates}>
+          <label style={S.newsField}>
+            <span style={S.newsCount}>{t.opStart}</span>
+            <input type="datetime-local" value={form.starts} onChange={(e) => set({ starts: e.target.value })}
+              style={{ ...S.input, width: "100%", minWidth: 0 }} data-field="opening-starts" />
+          </label>
+          <label style={S.newsField}>
+            <span style={S.newsCount}>{t.opEnd}</span>
+            <input type="datetime-local" value={form.ends} onChange={(e) => set({ ends: e.target.value })}
+              style={{ ...S.input, width: "100%", minWidth: 0 }} data-field="opening-ends" />
+          </label>
+        </div>
+        <p style={{ ...S.hint, marginTop: 0 }}>{t.opWhenHint}</p>
+        <label style={{ ...CA.choice, marginTop: 6 }}>
+          <input type="checkbox" checked={form.active} data-field="opening-active"
+            onChange={(e) => set({ active: e.target.checked })} />
+          {t.opActive}
+        </label>
+        <p style={{ ...S.hint, marginTop: 4 }}>{t.opActiveHint}</p>
+      </div>
+
+      {error && <div style={{ ...S.errline, margin: "12px 0 0" }} role="alert" data-opening-error>{error}</div>}
+      <div style={S.actions}>
+        <button onClick={save} disabled={!ready || busy} data-action="opening-save"
+          style={{ ...S.primary, ...(!ready || busy ? S.disabled : null) }}>
+          {busy ? "…" : t.opSave}</button>
+        <button type="button" onClick={() => setFull({ item: draft, image: shownImage, lang: previewLang })}
+          style={S.ghost} data-action="opening-preview">{t.opPreview}</button>
+        {form.id && (
+          <button type="button" onClick={fresh} style={S.ghost} data-action="opening-cancel">
+            {t.opCancel}</button>
+        )}
+        {flash && (
+          <span style={{ ...S.flash, color: flash.ok ? GOOD : ACCENT }} role="status">{flash.text}</span>
+        )}
+      </div>
+    </section>
+  ) : (
+    <section style={S.card} data-readonly="openings">
+      <div style={S.cardHead}>{t.opHead}</div>
+      <p style={S.note}>{t.opLede}</p>
+      <p style={S.hint}>{t.opReadOnly}</p>
+    </section>
+  );
+
+  return (
+    <div style={{ ...S.split, gridTemplateColumns: narrow ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)",
+                  alignItems: "start" }}>
+      {editor}
+      <div style={S.stack}>
+        {canWrite && (
+          <section style={S.card} data-panel="opening-live">
+            <div style={S.rowTop}>
+              <div style={{ ...S.cardHead, marginBottom: 0 }}>{t.opPreviewHead}</div>
+              <div style={S.chips}>
+                {["tr", "en"].map((l) => (
+                  <button key={l} type="button" aria-pressed={previewLang === l}
+                    data-opening-preview-lang={l} onClick={() => setPreviewLang(l)}
+                    style={{ ...S.chip, ...S.chipSmall, ...(previewLang === l ? S.chipOn : null) }}>
+                    {t.opPreviewLang[l]}</button>
+                ))}
+              </div>
+            </div>
+            <p style={S.hint}>{t.opPreviewHint}</p>
+            <div style={OP.previewBox}>
+              <OPENING_KIT.OpeningWindow key={`${form.animation}-${form.palette}`} item={draft}
+                lang={previewLang} image={shownImage} contained height={500} preview
+                onClose={() => {}} onConfirm={() => {}} />
+            </div>
+          </section>
+        )}
+        <section style={S.card} data-panel="opening-list">
+          <div style={S.cardHead}>{t.opList}</div>
+          {list === null && <p style={S.hint}>…</p>}
+          {list?.length === 0 && <p style={S.hint}>{t.opNone}</p>}
+          {listNote && (
+            <p style={{ ...S.flash, color: listNote.ok ? GOOD : ACCENT, margin: "0 0 8px" }}
+              role="status">{listNote.text}</p>
+          )}
+          <div style={S.list}>
+            {(list ?? []).map((item) => (
+              <div key={item.id} style={S.newsRow} data-opening-item={item.id} data-state={item.state}>
+                <div style={S.rowTop}>
+                  <span style={{ display: "flex", gap: 10, alignItems: "center", minWidth: 0 }}>
+                    {imageOf(item) && <img src={imageOf(item)} alt="" style={OP.rowThumb} />}
+                    <span style={S.newsRowTitle} data-user-content
+                      lang={lang === "en" && item.title_en ? "en" : "tr"}>
+                      {lang === "en" && item.title_en ? item.title_en : item.title_tr}</span>
+                  </span>
+                  <span style={{ ...S.pill, color: inkOf(OPENING_TONE[item.state]),
+                                 borderColor: OPENING_TONE[item.state] }} data-opening-state>
+                    {t.opStates[item.state] ?? item.state}</span>
+                </div>
+                <div style={S.newsRowMeta}>
+                  {t.opAnimations[item.animation]} · {openingAudience(t, item)} · {item.must_confirm
+                    ? t.opConfirmShort : t.opRepeats[item.repeat]}
+                </div>
+                <div style={S.newsRowMeta}>{openingWhen(t, lang, item)}</div>
+                <div style={S.newsRowMeta} data-opening-counts data-seen={item.seen}
+                  data-confirmed={item.confirmed} data-visitors={item.visitor_views}>
+                  {[plural(t, "opSeen", item.seen).replace("{n}", item.seen),
+                    item.must_confirm && plural(t, "opConfirmed", item.confirmed).replace("{n}", item.confirmed),
+                    item.audience === "everyone"
+                      && plural(t, "opVisitors", item.visitor_views).replace("{n}", item.visitor_views)]
+                    .filter(Boolean).join(" · ")}
+                </div>
+                {asking === item.id ? (
+                  <div style={S.confirm}>
+                    <p style={S.confirmBody}>{t.opRemoveAsk}</p>
+                    <div style={S.actions}>
+                      <button onClick={() => remove(item.id)} disabled={busy} style={S.smallPrimary}
+                        data-action="opening-remove-yes">{t.opRemoveYes}</button>
+                      <button onClick={() => setAsking(null)} style={S.smallGhost}>{t.cancel}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={S.reviewActions}>
+                    {canWrite && (
+                      <button onClick={() => edit(item)} style={S.smallGhost}
+                        data-action="opening-edit">{t.opEditBtn}</button>
+                    )}
+                    <button onClick={() => setFull({ item, image: imageOf(item), lang: previewLang })}
+                      style={S.smallGhost} data-action="opening-show">{t.opShow}</button>
+                    {canWrite && (
+                      <button onClick={() => flip(item)} disabled={busy} style={S.smallGhost}
+                        data-action="opening-switch">{item.active ? t.opOff : t.opOn}</button>
+                    )}
+                    {canWrite && (
+                      <button onClick={() => setAsking(item.id)} style={S.smallGhost}
+                        data-action="opening-remove">{t.opRemove}</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      {full && (
+        <OPENING_KIT.OpeningWindow item={full.item} lang={full.lang} image={full.image} preview
+          onClose={() => setFull(null)} onConfirm={() => setFull(null)} onGo={() => {}} />
+      )}
+    </div>
+  );
+}
+
+const OP = {
+  section: { marginTop: 16, paddingTop: 12, borderTop: `1px solid ${LINE}` },
+  anims: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 8,
+           marginTop: 6 },
+  anim: { textAlign: "left", padding: "9px 11px", borderRadius: 10, border: `1px solid ${LINE}`,
+          background: CARD, color: TEXT, cursor: "pointer", display: "grid", gap: 3, minHeight: 44,
+          alignContent: "start" },
+  animOn: { borderColor: ACCENT, boxShadow: `inset 0 0 0 1px ${ACCENT}`, background: "var(--soft)" },
+  animName: { fontSize: 13.5, fontWeight: 700 },
+  animHelp: { fontSize: 12, color: MUTED, lineHeight: 1.35 },
+  swatches: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 },
+  swatch: { display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", minHeight: 36,
+            borderRadius: 99, border: `1px solid ${LINE}`, background: CARD, color: TEXT,
+            cursor: "pointer", fontSize: 13 },
+  swatchOn: { borderColor: ACCENT, boxShadow: `inset 0 0 0 1px ${ACCENT}` },
+  dots: { display: "inline-flex", alignItems: "center" },
+  dot: { width: 14, height: 14, borderRadius: "50%", border: "1px solid rgba(0,0,0,.18)" },
+  picture: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 },
+  thumb: { width: 104, height: 78, objectFit: "contain", borderRadius: 8, border: `1px solid ${LINE}`,
+           background: "var(--soft)" },
+  rowThumb: { width: 52, height: 40, objectFit: "contain", borderRadius: 6, border: `1px solid ${LINE}`,
+              background: "var(--soft)", flexShrink: 0 },
+  previewBox: { position: "relative", height: 500, borderRadius: 12, overflow: "hidden",
+                border: `1px solid ${LINE}`, marginTop: 4,
+                background: "linear-gradient(180deg, var(--soft), var(--card))" },
+};
+
 /* --------------------------------- e-mail ---------------------------------- */
 
 /* An e-mail to people on the platform: written here, sent by a full
@@ -4685,7 +5516,8 @@ function sampleMailPeople({ q = "", role = "", state = "", unit = "" }, units) {
    filters narrow the accounts in use, a page at a time, each with a box. The
    box above the list takes everyone shown and a button everyone found. Those
    chosen stay chosen while the search changes and are listed below it. */
-function MailPeople({ t, m, lang, live, offline, people, onPeople }) {
+function MailPeople({ t, m, lang, live, offline, people, onPeople, takeAll: canTakeAll = true,
+                     mailMarks = true }) {
   const [q, setQ] = useState("");
   const [filters, setFilters] = useState({ role: "", unit: "", state: "" });
   const [list, setList] = useState(null);          // { items, total }
@@ -4831,7 +5663,7 @@ function MailPeople({ t, m, lang, live, offline, people, onPeople }) {
                   [x.faculty, x.department].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}
               </span>
             </span>
-            {x.mail_off && (
+            {mailMarks && x.mail_off && (
               <span style={{ ...S.pill, color: MUTED, borderColor: LINE, flexShrink: 0 }}
                 data-mail-off>{m.mailOff}</span>
             )}
@@ -4842,7 +5674,7 @@ function MailPeople({ t, m, lang, live, offline, people, onPeople }) {
             style={{ ...S.smallGhost, margin: 6 }} data-action="mail-more">{t.pfMore}</button>
         )}
       </div>
-      {list && total > shown.length && (
+      {canTakeAll && list && total > shown.length && (
         <div style={{ marginTop: 8 }}>
           <button type="button" onClick={takeAll} disabled={busy} style={S.smallGhost}
             data-action="mail-pick-all">
@@ -7821,16 +8653,29 @@ function TwinAccuracy({ t, lang, offline }) {
 
 /* ------------------------------ social media ------------------------------- */
 
-/* The university's and the centre's accounts and the tags under a post, as
-   the text of a shared card names them. A card made after a change names the
-   new ones, and an account left empty stays out of the text. */
+/* What the text of a shared card says and names: the university's and the
+   centre's accounts on X and Instagram, where a user name written in a post
+   becomes a mention, the tags under a post, and the sentences of the text. A
+   card made after a change says what they say then. */
 const SOCIAL_ACCOUNTS = ["sdu", "yazem"];
-const SOCIAL_PLATFORMS = ["linkedin", "x", "instagram", "facebook"];
+const SOCIAL_PLATFORMS = ["x", "instagram"];
+const SOCIAL_TAG_PLATFORMS = ["linkedin", "x", "instagram", "facebook"];
+const SOCIAL_LANGS = ["tr", "en"];
+/* Each sentence, and the names in braces it may use (as server/social.py). */
+const SOCIAL_TEXT_WORDS = {
+  level: ["n", "name"], tier: ["area", "tier"], mark: ["name"], medal: ["group", "name"],
+  contest: ["name"], twin: ["n", "name"], twin_best: ["area"], source: [], source_x: [],
+};
+const SOCIAL_TEXT_KEYS = Object.keys(SOCIAL_TEXT_WORDS);
 const SHARE_KIT = shareKit(React);
+const byLang = (make) => Object.fromEntries(SOCIAL_LANGS.map((l) => [l, make(l)]));
 const SAMPLE_SOCIAL = {
   accounts: Object.fromEntries(SOCIAL_ACCOUNTS.map((a) => [a, Object.fromEntries(
     SOCIAL_PLATFORMS.map((p) => [p, ""]))])),
   hashtags: { tr: "#YapayZekaOkuryazarlığı #SDÜ #YAZEM", en: "#AILiteracy #SDU #AIARC" },
+  platform_tags: Object.fromEntries(SOCIAL_TAG_PLATFORMS.map((p) => [p, ""])),
+  texts: byLang(() => Object.fromEntries(SOCIAL_TEXT_KEYS.map((k) => [k, ""]))),
+  text_defaults: byLang((l) => ({ ...SHARE_KIT.SHARE_TEXT[l].texts })),
   updated_at: null,
 };
 
@@ -7838,11 +8683,13 @@ function socialForm(d) {
   return {
     accounts: Object.fromEntries(SOCIAL_ACCOUNTS.map((a) => [a, Object.fromEntries(
       SOCIAL_PLATFORMS.map((p) => [p, d?.accounts?.[a]?.[p] ?? ""]))])),
-    hashtags: { tr: d?.hashtags?.tr ?? "", en: d?.hashtags?.en ?? "" },
+    hashtags: byLang((l) => d?.hashtags?.[l] ?? ""),
+    platform_tags: Object.fromEntries(SOCIAL_TAG_PLATFORMS.map((p) => [p, d?.platform_tags?.[p] ?? ""])),
+    texts: byLang((l) => Object.fromEntries(SOCIAL_TEXT_KEYS.map((k) => [k, d?.texts?.[l]?.[k] ?? ""]))),
   };
 }
 
-/* What is typed, as the server will keep it, for the sample text. */
+/* What is typed, as the server will keep it, for the preview. */
 function socialShown(form) {
   const at = (v) => {
     const x = v.trim().replace(/\s+/g, " ");
@@ -7853,13 +8700,124 @@ function socialShown(form) {
   return {
     accounts: Object.fromEntries(SOCIAL_ACCOUNTS.map((a) => [a, Object.fromEntries(
       SOCIAL_PLATFORMS.map((p) => [p, at(form.accounts[a][p])]))])),
-    hashtags: { tr: tags(form.hashtags.tr), en: tags(form.hashtags.en) },
+    hashtags: byLang((l) => tags(form.hashtags[l])),
+    platform_tags: Object.fromEntries(SOCIAL_TAG_PLATFORMS.map((p) => [p, tags(form.platform_tags[p])])),
+    texts: byLang((l) => Object.fromEntries(SOCIAL_TEXT_KEYS.map(
+      (k) => [k, form.texts[l][k].replace(/\s+/g, " ").trim()]))),
   };
 }
 
 /* The length X counts: any address as 23 characters. */
 function xLength(text) {
   return [...text.replace(/https?:\/\/\S+/g, "x".repeat(23))].length;
+}
+
+/* A made-up achievement of each kind, and a made-up twin, for the preview. */
+const SOCIAL_SAMPLE = {
+  tr: {
+    caption: { level: "Seviye", tier: "Alan seviyesi", mark: "Nadir işaret", contest: "Yarışma rozeti" },
+    level: { n: 3, name: "Denetleyen", sub: "Seviye 3" },
+    tier: { area: "Doğrulama ve Halüsinasyon Tespiti", tier: "Sağlam" },
+    mark: { name: "Dürüst Tereddüt",
+            what: "Yanıldığın on adımda bunun önceden sezilip düşük bir güven (%50 ya da %60) seçilmesi. Bilmediğini bilmenin karşılığıdır." },
+    medal: { group: "Süper Madalya", name: "Kampüs Doğrulama Haftası",
+             what: "Doğrulama haftasında beş vakanın tamamlanması." },
+    contest: { name: "Bahar Doğrulama Yarışması" },
+    areas: {
+      prompt_design: "Görev ve Prompt Tasarımı", verification: "Doğrulama ve Halüsinasyon Tespiti",
+      integrity: "Atıf ve Akademik Dürüstlük", privacy: "Veri Mahremiyeti",
+      manipulation: "Manipülasyon Direnci", op_security: "Kurumsal Bilgi Güvenliği",
+      boundaries: "Sınır ve Yanlılık Bilinci",
+    },
+    short: {
+      prompt_design: "Prompt", verification: "Doğrulama", integrity: "Atıf", privacy: "Mahremiyet",
+      manipulation: "Manipülasyon", op_security: "Güvenlik", boundaries: "Sınırlar",
+    },
+    tiers: ["Temel", "Sağlam", "Usta"],
+  },
+  en: {
+    caption: { level: "Level", tier: "Area level", mark: "Rare mark", contest: "Contest badge" },
+    level: { n: 3, name: "Reviewer", sub: "Level 3" },
+    tier: { area: "Verification and Hallucination Detection", tier: "Solid" },
+    mark: { name: "Honest Doubt",
+            what: "On ten steps you got wrong, sense it beforehand and choose a low confidence (50% or 60%). It rewards knowing what you do not know." },
+    medal: { group: "Super Medal", name: "Campus Verification Week",
+             what: "Complete five cases in verification week." },
+    contest: { name: "Spring Verification Contest" },
+    areas: {
+      prompt_design: "Task and Prompt Design", verification: "Verification and Hallucination Detection",
+      integrity: "Citation and Academic Integrity", privacy: "Data Privacy",
+      manipulation: "Manipulation Resistance", op_security: "Institutional Information Security",
+      boundaries: "Limits and Bias Awareness",
+    },
+    short: {
+      prompt_design: "Prompt", verification: "Verify", integrity: "Integrity", privacy: "Privacy",
+      manipulation: "Manipulation", op_security: "Security", boundaries: "Limits",
+    },
+    tiers: ["Basic", "Solid", "Expert"],
+  },
+};
+const SOCIAL_SAMPLE_TWIN = [
+  ["prompt_design", 0.71, 14, 1], ["verification", 0.82, 22, 2], ["integrity", 0.64, 11, 0],
+  ["privacy", 0.58, 9, 0], ["manipulation", 0.49, 6, 0], ["op_security", 0, 0, 0],
+  ["boundaries", 0.55, 7, 0],
+];
+
+function socialSpec(kind, lang) {
+  const x = SOCIAL_SAMPLE[lang] ?? SOCIAL_SAMPLE.tr;
+  if (kind === "twin") {
+    return {
+      type: "twin", level: x.level.n, levelName: x.level.name, levelArt: artSrc("level", x.level.n),
+      areas: SOCIAL_SAMPLE_TWIN.map(([key, p, n, tier]) => ({
+        key, label: x.areas[key], short: x.short[key], p, n,
+        tierName: tier ? x.tiers[tier - 1] : null })),
+      avatar: null, initials: lang === "en" ? "FL" : "AS", tone: "#C46A5E",
+    };
+  }
+  const base = { type: "achievement", kind };
+  if (kind === "level") {
+    return { ...base, art: artSrc("level", x.level.n), caption: x.caption.level, title: x.level.name,
+             sub: x.level.sub, vars: { n: x.level.n, name: x.level.name } };
+  }
+  if (kind === "tier") {
+    return { ...base, art: artSrc("dim", "verification"), caption: x.caption.tier, title: x.tier.area,
+             sub: x.tier.tier, vars: { area: x.tier.area, tier: x.tier.tier } };
+  }
+  if (kind === "mark") {
+    return { ...base, art: artSrc("mark", "honest_doubt"), caption: x.caption.mark, title: x.mark.name,
+             what: x.mark.what, vars: { name: x.mark.name, group: x.caption.mark } };
+  }
+  if (kind === "medal") {
+    return { ...base, art: artSrc("medal", "super"), caption: x.medal.group, title: x.medal.name,
+             what: x.medal.what, vars: { name: x.medal.name, group: x.medal.group } };
+  }
+  return { ...base, art: artSrc("mark", "custom"), caption: x.caption.contest, title: x.contest.name,
+           vars: { name: x.contest.name } };
+}
+
+/* The card a person would see for the sample, drawn as their share window
+   draws it. */
+function SocialCard({ t, kind, lang }) {
+  const [png, setPng] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    setPng(null);
+    (async () => {
+      const canvas = document.createElement("canvas");
+      const spec = socialSpec(kind, lang);
+      const opts = { lang, url: SHARE_KIT.platformUrl(), name: null };
+      try {
+        if (spec.type === "twin") await SHARE_KIT.drawTwin(canvas, spec, opts);
+        else await SHARE_KIT.drawAchievement(canvas, spec, opts);
+      } catch { /* a card half drawn is still shown */ }
+      if (!stop) setPng(canvas.toDataURL("image/png"));
+    })();
+    return () => { stop = true; };
+  }, [kind, lang]);
+  return png ? (
+    <img src={png} alt={t.socialPreviewCard} style={S.socialCard} data-field="social-preview-card"
+      data-kind={kind} data-lang={lang} />
+  ) : <div style={{ ...S.socialCard, aspectRatio: "1200 / 630" }} data-field="social-preview-card" />;
 }
 
 function SocialMedia({ t, lang, narrow, live, offline }) {
@@ -7871,6 +8829,9 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
   const [flash, setFlash] = useState(null);
   const [preview, setPreview] = useState("x");
   const [previewLang, setPreviewLang] = useState(lang === "en" ? "en" : "tr");
+  const [previewKind, setPreviewKind] = useState("level");
+  const [textLang, setTextLang] = useState(lang === "en" ? "en" : "tr");
+  const [window_, setWindow] = useState(false);
 
   const load = React.useCallback(async () => {
     if (offline) { setData(SAMPLE_SOCIAL); setForm(socialForm(SAMPLE_SOCIAL)); return; }
@@ -7890,14 +8851,11 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
     );
   }
   const changed = JSON.stringify(form) !== JSON.stringify(socialForm(data));
-  const setAccount = (a, p, v) => {
-    setFlash(null);
-    setForm((f) => ({ ...f, accounts: { ...f.accounts, [a]: { ...f.accounts[a], [p]: v } } }));
-  };
-  const setTags = (l, v) => {
-    setFlash(null);
-    setForm((f) => ({ ...f, hashtags: { ...f.hashtags, [l]: v } }));
-  };
+  const edit = (change) => { setFlash(null); setForm((f) => change(f)); };
+  const setAccount = (a, p, v) => edit((f) => ({ ...f, accounts: { ...f.accounts, [a]: { ...f.accounts[a], [p]: v } } }));
+  const setTags = (l, v) => edit((f) => ({ ...f, hashtags: { ...f.hashtags, [l]: v } }));
+  const setPlatformTags = (p, v) => edit((f) => ({ ...f, platform_tags: { ...f.platform_tags, [p]: v } }));
+  const setText = (l, k, v) => edit((f) => ({ ...f, texts: { ...f.texts, [l]: { ...f.texts[l], [k]: v } } }));
   const save = async () => {
     setBusy(true); setError(null); setFlash(null);
     try {
@@ -7906,23 +8864,34 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
       setData(d); setForm(socialForm(d)); setFlash(t.socialSaved);
     } catch (e) {
       const d = e.detail;
-      setError({ field: d?.field ?? null, text: d?.message ?? e.message });
+      const field = d?.field ?? null;
+      // A sentence turned down in the other language is shown in its own.
+      const inLang = /^texts\.(tr|en)\./.exec(field ?? "");
+      if (inLang) setTextLang(inLang[1]);
+      setError({ field, text: d?.message ?? e.message });
     } finally { setBusy(false); }
   };
   const fieldError = (field) => error?.field === field && (
     <div style={S.errline} role="alert" data-error={field}>{error.text}</div>
   );
-
-  const text = SHARE_KIT.shareText(
-    { type: "achievement", shareLine: t.socialSample[previewLang] }, previewLang,
-    SHARE_KIT.platformUrl(), socialShown(form), preview);
+  const defaults = data?.text_defaults ?? SAMPLE_SOCIAL.text_defaults;
+  const shown = socialShown(form);
+  const spec = socialSpec(previewKind, previewLang);
+  const text = SHARE_KIT.shareText(spec, previewLang, SHARE_KIT.platformUrl(), shown, preview);
   const xCount = xLength(text);
+  const uses = (k) => (SOCIAL_TEXT_WORDS[k].length
+    ? t.socialTextUses.replace("{list}", SOCIAL_TEXT_WORDS[k]
+      .map((w) => `{${w}} ${t.socialWord[w === "name" && (k === "level" || k === "twin")
+        ? "levelName" : w]}`).join(", "))
+    : t.socialTextNone);
 
   return (
     <section style={S.card} data-panel="social">
       <div style={S.cardHead}>{t.socialHead}</div>
       <p style={S.note}>{t.socialLede}</p>
       {!canWrite && <p style={S.hint} data-readonly="social">{t.socialReadOnly}</p>}
+
+      <div style={S.socialSub}>{t.socialAccountsHead}</div>
       <div style={{ ...S.socialGrid, gridTemplateColumns: narrow ? "1fr" : "minmax(130px, 170px) 1fr 1fr" }}>
         {!narrow && (
           <>
@@ -7950,10 +8919,12 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
           </React.Fragment>
         ))}
       </div>
-      <p style={S.hint}>{t.socialPageNote}</p>
-      <div style={{ ...S.fieldCap, marginTop: 12 }}>{t.socialTags}</div>
+      <p style={S.hint}>{t.socialAccountNote}</p>
+
+      <div style={S.socialSub}>{t.socialTags}</div>
+      <div style={S.fieldCap}>{t.socialTagsCommon}</div>
       <div style={S.formGrid}>
-        {["tr", "en"].map((l) => (
+        {SOCIAL_LANGS.map((l) => (
           <label key={l} style={S.formField}>
             <span style={S.socialHelp}>{l === "tr" ? t.socialTagsTr : t.socialTagsEn}</span>
             <input value={form.hashtags[l]} disabled={!canWrite} maxLength={400}
@@ -7963,7 +8934,50 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
           </label>
         ))}
       </div>
+      <div style={{ ...S.fieldCap, marginTop: 12 }}>{t.socialPlatformTags}</div>
+      <div style={{ ...S.formGrid, gridTemplateColumns: narrow ? "1fr" : "1fr 1fr" }}>
+        {SOCIAL_TAG_PLATFORMS.map((p) => (
+          <label key={p} style={S.formField}>
+            <span style={S.socialHelp}>{t.socialPlatform[p]}</span>
+            <input value={form.platform_tags[p]} disabled={!canWrite} maxLength={400}
+              onChange={(e) => setPlatformTags(p, e.target.value)} spellCheck={false}
+              style={S.formInput} data-field={`social-ptags-${p}`} />
+            {fieldError(`platform_tags.${p}`)}
+          </label>
+        ))}
+      </div>
+      <p style={S.hint}>{t.socialPlatformTagsHelp}</p>
       <p style={S.hint}>{t.socialTagsHelp}</p>
+
+      <div style={S.socialSub}>{t.socialTexts}</div>
+      <p style={S.hint}>{t.socialTextsHelp}</p>
+      <div style={{ ...S.chips, margin: "8px 0" }} role="radiogroup" aria-label={t.socialTexts}>
+        {SOCIAL_LANGS.map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={textLang === l} data-text-lang={l}
+            onClick={() => setTextLang(l)}
+            style={{ ...S.chip, ...S.chipSmall, ...(textLang === l ? S.chipOn : null) }}>
+            {t.socialPreviewLang[l]}</button>
+        ))}
+      </div>
+      <div style={S.socialTexts} data-texts={textLang}>
+        {SOCIAL_TEXT_KEYS.map((k) => (
+          <label key={k} style={{ ...S.socialTextRow,
+                                  gridTemplateColumns: narrow ? "1fr" : "minmax(160px, 220px) 1fr" }}>
+            <span style={S.socialPlatform}>
+              <span style={S.fieldCap}>{t.socialTextKey[k]}</span>
+              <span style={S.socialHelp}>{uses(k)}</span>
+            </span>
+            <span style={S.formField}>
+              <input value={form.texts[textLang][k]} disabled={!canWrite} maxLength={400}
+                onChange={(e) => setText(textLang, k, e.target.value)}
+                placeholder={defaults?.[textLang]?.[k] ?? ""} lang={textLang}
+                style={S.formInput} data-field={`social-text-${textLang}-${k}`} />
+              {fieldError(`texts.${textLang}.${k}`)}
+            </span>
+          </label>
+        ))}
+      </div>
+
       {error && !error.field && <div style={S.errline} role="alert">{error.text}</div>}
       {canWrite && (
         <div style={S.actions}>
@@ -7979,7 +8993,16 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
 
       <div style={S.socialPreview} data-panel="social-preview">
         <div style={S.fieldCap}>{t.socialPreview}</div>
+        <p style={S.hint}>{t.socialPreviewHelp}</p>
         <div style={{ ...S.chips, margin: "8px 0" }}>
+          {Object.keys(t.socialPreviewKind).map((k) => (
+            <button key={k} type="button" aria-pressed={previewKind === k} data-preview-kind={k}
+              onClick={() => setPreviewKind(k)}
+              style={{ ...S.chip, ...S.chipSmall, ...(previewKind === k ? S.chipOn : null) }}>
+              {t.socialPreviewKind[k]}</button>
+          ))}
+        </div>
+        <div style={{ ...S.chips, margin: "0 0 10px" }}>
           {SHARE_KIT.TEXT_PLATFORMS.map((on) => (
             <button key={on} type="button" aria-pressed={preview === on} data-preview={on}
               onClick={() => setPreview(on)}
@@ -7987,19 +9010,32 @@ function SocialMedia({ t, lang, narrow, live, offline }) {
               {SHARE_KIT.SHARE_TEXT[lang === "en" ? "en" : "tr"].platforms[on]}</button>
           ))}
           <span style={{ width: 8 }} />
-          {["tr", "en"].map((l) => (
+          {SOCIAL_LANGS.map((l) => (
             <button key={l} type="button" aria-pressed={previewLang === l} data-preview-lang={l}
               onClick={() => setPreviewLang(l)}
               style={{ ...S.chip, ...S.chipSmall, ...(previewLang === l ? S.chipOn : null) }}>
               {t.socialPreviewLang[l]}</button>
           ))}
         </div>
-        <pre style={S.socialText} data-field="social-preview-text">{text}</pre>
-        {preview === "x" && (
-          <p style={xCount > 280 ? S.socialOver : S.hint} data-x-count={xCount}>
-            {xCount > 280 ? t.socialXOver : t.socialXCount.replace("{n}", xCount)}</p>
-        )}
+        <div style={{ ...S.socialShow, gridTemplateColumns: narrow ? "1fr" : "minmax(0, 1.1fr) minmax(0, 1fr)" }}>
+          <SocialCard t={t} kind={previewKind} lang={previewLang} />
+          <div>
+            <pre style={S.socialText} data-field="social-preview-text" lang={previewLang}>{text}</pre>
+            {preview === "x" && (
+              <p style={xCount > 280 ? S.socialOver : S.hint} data-x-count={xCount}>
+                {xCount > 280 ? t.socialXOver : t.socialXCount.replace("{n}", xCount)}</p>
+            )}
+          </div>
+        </div>
+        <div style={S.actions}>
+          <button type="button" style={S.ghost} data-action="social-preview-open"
+            onClick={() => setWindow(true)}>{t.socialPreviewOpen}</button>
+        </div>
       </div>
+      {window_ && (
+        <SHARE_KIT.ShareDialog spec={spec} lang={previewLang} name={t.socialSampleName}
+          social={shown} onClose={() => setWindow(false)} />
+      )}
     </section>
   );
 }
@@ -9770,6 +10806,13 @@ const S = {
   socialText: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit",
                 fontSize: 13.5, lineHeight: 1.5, color: TEXT },
   socialOver: { fontSize: 13, color: ACCENT, margin: "4px 0", fontWeight: 600 },
+  socialSub: { fontSize: 13.5, fontWeight: 700, margin: "18px 0 6px", paddingTop: 12,
+               borderTop: `1px solid ${LINE}` },
+  socialTexts: { display: "grid", gap: 8 },
+  socialTextRow: { display: "grid", gap: "4px 12px", alignItems: "start" },
+  socialShow: { display: "grid", gap: 12, alignItems: "start" },
+  socialCard: { display: "block", width: "100%", height: "auto", borderRadius: 8,
+                border: `1px solid ${LINE}`, background: CARD },
 
   rule: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
           padding: "8px 10px", border: `1px solid ${LINE}`, borderRadius: 9, marginBottom: 6 },
