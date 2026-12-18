@@ -535,7 +535,11 @@ const L = {
     twinAccIsPublic: "Şu an herkes görüyor.", twinAccIsPrivate: "Şu an yalnızca yöneticiler görüyor.",
     // problem reports
     reportsHead: "Vakalarla ilgili bildirimler",
-    reportsWhat: "Kişilerin vakalarda gördüğü sorunlar burada vaka vaka listelenir. Bildirenin adı gösterilmez, yalnızca rolü görünür. Bir bildirimi kapatırken yazdığın not bildirene gösterilir.",
+    reportsWhat: "Kişilerin vakalarda gördüğü sorunlar burada vaka vaka listelenir. Bildirenin yalnızca rolü görünür, adı ve kullanıcı adı ise yalnızca bildirirken bunu seçtiyse görünür. Bir bildirimi kapatırken yazdığın not bildirene gösterilir. Adını paylaşan bir bildirene, bildirimi düzeltildi olarak kapatırken Katkı madalyası verebilirsin.",
+    reporterNamed: "Bildiren: {name} · @{username}", reporterHidden: "Bildiren adını paylaşmadı",
+    medalGive: "{medal} madalyası ver", medalHeld: "{medal} madalyası bu kişide zaten var",
+    medalGiven: "Bildirim kapatıldı ve {medal} madalyası verildi. Kişi kutlamasını bir sonraki girişinde görecek.",
+    medalAlready: "Bildirim kapatıldı. {medal} madalyası bu kişide zaten vardı.",
     reportsOpen: "Açık", reportsClosed: "Kapatılmış",
     reportsNone: "Açık bildirim yok.",
     reportsNoneClosed: "Kapatılmış bildirim yok.",
@@ -1311,7 +1315,11 @@ const L = {
     twinAccIsPublic: "Everyone can see it now.", twinAccIsPrivate: "Only administrators can see it now.",
     // problem reports
     reportsHead: "Problem reports about cases",
-    reportsWhat: "Problems people found in cases, grouped by case. The writer is not named; only their role is shown. The note you write when closing a report is shown to its writer.",
+    reportsWhat: "Problems people found in cases, grouped by case. Only the writer's role is shown; their name and username are shown only if they chose so when reporting. The note you write when closing a report is shown to its writer. A writer who shared their name can be given the Contribution medal when you close their report as fixed.",
+    reporterNamed: "Reported by {name} · @{username}", reporterHidden: "The writer did not share their name",
+    medalGive: "Give the {medal} medal", medalHeld: "This person already holds the {medal} medal",
+    medalGiven: "The report was closed and the {medal} medal given. The person will see it celebrated at their next visit.",
+    medalAlready: "The report was closed. This person already held the {medal} medal.",
     reportsOpen: "Open", reportsClosed: "Closed",
     reportsNone: "No open reports.",
     reportsNoneClosed: "No closed reports.",
@@ -1710,8 +1718,9 @@ const admin = {
     call(`/admin/settings/${encodeURIComponent(key)}`, { method: "PUT", body: { value } }),
   twinAccuracy: () => call("/twin/accuracy"),
   caseReports: (state) => call(`/admin/reports?state=${state}`),
-  closeReport: (id, action, note) =>
-    call(`/admin/reports/${id}`, { method: "POST", body: { action, note: note || null } }),
+  closeReport: (id, action, note, medal = false) =>
+    call(`/admin/reports/${id}`, { method: "POST",
+                                   body: { action, note: note || null, medal: Boolean(medal) } }),
   closeCaseReports: (key, action, note) =>
     call(`/admin/cases/${encodeURIComponent(key)}/reports/close`,
          { method: "POST", body: { action, note: note || null } }),
@@ -9328,13 +9337,15 @@ const SAMPLE_PROFILE_OPTIONS = {
 };
 
 const SAMPLE_CASE_REPORTS = {
-  open_total: 3,
+  open_total: 3, medal: { active: true, name: "Katkı" },
   cases: [
     { case_key: "2026-W34-fabricated-citation", title: "Var Olmayan Kaynak", open: 2, reports: [
       { id: 11, step_key: "st2", step_index: 2, variant_key: "B", case_version: null,
         kind: "source", role: "student", state: "open",
         body: "İkinci künyedeki cilt numarası derginin sitesindekiyle aynı değil.",
-        created_at: "2026-10-17T10:12:00+03:00", closed_at: null, close_note: null },
+        created_at: "2026-10-17T10:12:00+03:00", closed_at: null, close_note: null,
+        show_name: true, reporter: { name: "Elif Aydın", username: "elif.aydin" },
+        medal: { held: false, possible: true } },
       { id: 12, step_key: null, step_index: null, variant_key: "A", case_version: null,
         kind: "wording", role: "academic", state: "open",
         body: "Bağlamın ikinci cümlesi yarım kalmış gibi okunuyor.",
@@ -9401,6 +9412,7 @@ function CaseReports({ t, lang, offline, onCount }) {
   const [data, setData] = useState(null);
   const [flash, setFlash] = useState(null);
   const [notes, setNotes] = useState({});
+  const [medals, setMedals] = useState({});
   const [bulk, setBulk] = useState(null);
   const [busy, setBusy] = useState(false);
   const [revise, revising] = useRevise(t, offline);
@@ -9418,10 +9430,15 @@ function CaseReports({ t, lang, offline, onCount }) {
   const act = async (fn) => {
     if (offline) { setFlash(t.notSaved); return; }
     setBusy(true); setFlash(null);
-    try { await fn(); setBulk(null); await load(); }
+    try {
+      const said = await fn();
+      setBulk(null); await load();
+      if (typeof said === "string") setFlash(said);
+    }
     catch (e) { setFlash(e.message); }
     finally { setBusy(false); }
   };
+  const medalName = data?.medal?.name ?? "";
   const note = (k) => (notes[k] ?? "").trim();
   const setNote = (k, v) => setNotes((m) => ({ ...m, [k]: v }));
 
@@ -9465,9 +9482,18 @@ function CaseReports({ t, lang, offline, onCount }) {
                 <ReportRow key={r.id} t={t} lang={lang} r={r} busy={busy}
                   bilingual={(g.locales ?? []).length > 1}
                   note={notes[r.id] ?? ""} setNote={(v) => setNote(r.id, v)}
+                  medalOn={Boolean(data?.medal?.active)} medalName={medalName}
+                  medal={Boolean(medals[r.id])}
+                  setMedal={(v) => setMedals((m) => ({ ...m, [r.id]: v }))}
                   close={(action) => act(async () => {
-                    await admin.closeReport(r.id, action, action === "reopen" ? null : note(r.id));
+                    const give = action === "fixed" && Boolean(medals[r.id]);
+                    const done = await admin.closeReport(r.id, action,
+                                                         action === "reopen" ? null : note(r.id), give);
                     setNote(r.id, "");
+                    setMedals((m) => ({ ...m, [r.id]: false }));
+                    if (done?.medal === "given") return t.medalGiven.replace("{medal}", medalName);
+                    if (done?.medal === "held") return t.medalAlready.replace("{medal}", medalName);
+                    return null;
                   })} />
               ))}
 
@@ -9502,7 +9528,8 @@ function CaseReports({ t, lang, offline, onCount }) {
   );
 }
 
-function ReportRow({ t, lang, r, busy, note, setNote, close, bilingual = false }) {
+function ReportRow({ t, lang, r, busy, note, setNote, close, bilingual = false,
+                    medalOn = false, medalName = "", medal = false, setMedal }) {
   const where = r.step_index ? t.reportStep.replace("{n}", r.step_index)
     : r.step_key ?? t.reportWhole;
   // Which language version it came from, once the case has two.
@@ -9522,6 +9549,25 @@ function ReportRow({ t, lang, r, busy, note, setNote, close, bilingual = false }
         <span style={S.reviewMeta}>{meta}</span>
       </div>
       <p style={S.reportBody} data-user-content>{r.body}</p>
+      {r.reporter ? (
+        <div style={S.reporter} data-reporter="named">
+          {t.reporterNamed.replace("{name}", r.reporter.name ?? "—")
+            .replace("{username}", r.reporter.username ?? "—")}
+        </div>
+      ) : (
+        <div style={{ ...S.reporter, color: MUTED, fontWeight: 400 }} data-reporter="hidden">
+          {t.reporterHidden}
+        </div>
+      )}
+      {r.state === "open" && medalOn && r.medal?.possible && (r.medal.held ? (
+        <div style={S.reportMedal} data-medal="held">{t.medalHeld.replace("{medal}", medalName)}</div>
+      ) : (
+        <label style={S.reportMedal}>
+          <input type="checkbox" checked={medal} onChange={(e) => setMedal(e.target.checked)}
+            data-field="report-medal" />
+          <span>{t.medalGive.replace("{medal}", medalName)}</span>
+        </label>
+      ))}
       {r.state === "open" ? (
         <div style={S.reportClose}>
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500}
@@ -9529,7 +9575,8 @@ function ReportRow({ t, lang, r, busy, note, setNote, close, bilingual = false }
             style={{ ...S.input, minHeight: 36, fontSize: 13 }} data-field="report-note" />
           <button disabled={busy} onClick={() => close("fixed")} style={S.smallPrimary}
             data-action="report-fixed">{t.markFixed}</button>
-          <button disabled={busy} onClick={() => close("dismissed")} style={S.smallGhost}
+          <button disabled={busy || medal} onClick={() => close("dismissed")}
+            style={{ ...S.smallGhost, ...(medal ? S.disabled : null) }}
             data-action="report-dismissed">{t.markDismissed}</button>
         </div>
       ) : (
@@ -11222,6 +11269,9 @@ const S = {
   reportBody: { fontSize: 14, lineHeight: 1.5, margin: 0, whiteSpace: "pre-wrap" },
   reportClose: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" },
   closeNote: { fontSize: 13, color: TEXT, flex: 1, minWidth: 160 },
+  reporter: { fontSize: 13, fontWeight: 600, color: TEXT, margin: "6px 0 0" },
+  reportMedal: { display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: TEXT,
+                 margin: "8px 0 0" },
 
   fileRow: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 4 },
   fileLabel: { position: "relative", display: "inline-flex", alignItems: "center",

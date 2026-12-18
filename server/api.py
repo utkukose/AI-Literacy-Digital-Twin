@@ -3093,6 +3093,8 @@ class ReportIn(BaseModel):
     body: str = Field(min_length=5, max_length=1000)
     # The language version on the screen the report is sent from.
     locale: Literal["tr", "en"] | None = None
+    # Whether the administrators may see the writer's name and username.
+    show_name: bool = False
 
 
 @app.post("/cases/{case_key}/report", status_code=201)
@@ -3103,7 +3105,7 @@ def report_problem(case_key: str, body: ReportIn, user: Principal = Depends(curr
     The report carries what was on the person's screen: the step, their variant
     and the version of the case that was live. The person is kept as their
     pseudonymous id; the panel shows only whether a student or staff member
-    wrote it.
+    wrote it, and their name and username only if they chose so.
     """
     row = conn.execute(
         "SELECT id, locales::text[] FROM app.case_registry WHERE case_key = %s",
@@ -3151,14 +3153,14 @@ def report_problem(case_key: str, body: ReportIn, user: Principal = Depends(curr
         user.pseudonym, case_key, case.variant_keys)
     report_id = conn.execute(
         "INSERT INTO app.case_report (case_id, step_key, variant_key, case_version,"
-        "  attempt_id, person_id, role_snap, kind, body)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s::app.person_role, %s::app.report_kind, %s)"
+        "  attempt_id, person_id, role_snap, kind, body, show_name)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s::app.person_role, %s::app.report_kind, %s, %s)"
         " RETURNING id",
         (case_id, body.step_key, variant, version[0] if version else None,
          attempt[0] if attempt else None, user.person_id, user.role, body.kind,
-         body.body.strip())).fetchone()[0]
+         body.body.strip(), body.show_name)).fetchone()[0]
     conn.commit()
-    return {"id": report_id, "state": "open"}
+    return {"id": report_id, "state": "open", "show_name": body.show_name}
 
 
 @app.get("/me/reports")
@@ -3168,7 +3170,7 @@ def my_reports(user: Principal = Depends(current_user),
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             "SELECT r.id, cr.case_key, cr.title_tr AS title, r.step_key, r.kind::text,"
-            "       r.state::text, r.created_at, r.closed_at, r.close_note,"
+            "       r.state::text, r.created_at, r.closed_at, r.close_note, r.show_name,"
             "       cr.locales::text[] AS locales, a.locale::text AS solved_in,"
             "       a.finished_at IS NOT NULL AS finished"
             " FROM app.case_report r JOIN app.case_registry cr ON cr.id = r.case_id"
@@ -3186,6 +3188,27 @@ def my_reports(user: Principal = Depends(current_user),
         r["created_at"] = r["created_at"].isoformat()
         r["closed_at"] = r["closed_at"].isoformat() if r["closed_at"] else None
     return {"reports": rows, "per_day": REPORTS_PER_DAY}
+
+
+class ReportName(BaseModel):
+    show_name: bool
+
+
+@app.put("/me/reports/{report_id}/name")
+def report_name(report_id: int, body: ReportName, user: Principal = Depends(current_user),
+                conn: psycopg.Connection = Depends(db)) -> dict:
+    """The person shows their name on a report of theirs, or hides it again.
+
+    The choice is theirs whatever became of the report; a medal it brought them
+    stays theirs too.
+    """
+    changed = conn.execute(
+        "UPDATE app.case_report SET show_name = %s WHERE id = %s AND person_id = %s",
+        (body.show_name, report_id, user.person_id)).rowcount
+    if changed == 0:
+        raise HTTPException(404, "no such report")
+    conn.commit()
+    return {"id": report_id, "show_name": body.show_name}
 
 
 # ---------------------------------------------------------------------------

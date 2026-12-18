@@ -34,6 +34,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import psycopg
+from psycopg.types.json import Json
 
 import case_images
 import case_loader as cl
@@ -51,6 +52,15 @@ DIMENSIONS = ("prompt_design", "verification", "integrity", "privacy", "manipula
 BUILT_IN = ("blind_spot", "even_hand", "honest_doubt", "first_sight", "unshaken", "held_line")
 # The conditions an administrator chooses from, in the order the panel offers them.
 RULE_KINDS = ("manual", "cases", "case", "area", "level", "streak", "calibration", "points")
+
+# The medal that thanks a person for a report that led to a correction. It
+# comes with the platform (migration 039) as a Super Medal given by hand, and
+# the demo brings it back from here each time it is made again.
+REPORT_MEDAL = {
+    "code": "katki", "category": "super", "name_tr": "Katkı", "name_en": "Contribution",
+    "what_tr": "Bir vakadaki bir sorunu adıyla bildirmek ve vakanın düzeltilmesine katkı sağlamak.",
+    "what_en": "Reporting a problem in a case under one's own name and helping to correct it.",
+}
 
 SUCCESS = scoring.SUCCESS_THRESHOLD
 EPS = 1e-6
@@ -182,6 +192,18 @@ BEST_TTL = 600.0
 # ---------------------------------------------------------------------------
 # The conditions: each returns the finished case that met it, or None
 # ---------------------------------------------------------------------------
+
+
+def add_report_medal(conn: psycopg.Connection) -> None:
+    """The Contribution medal as the platform brings it, unless it is there."""
+    m = REPORT_MEDAL
+    conn.execute(
+        "INSERT INTO app.award (code, category, name_tr, name_en, what_tr, what_en, rule, position)"
+        " SELECT %s, %s, %s, %s, %s, %s, %s,"
+        "        coalesce((SELECT max(position) + 1 FROM app.award WHERE category = %s), 0)"
+        " ON CONFLICT (code) DO NOTHING",
+        (m["code"], m["category"], m["name_tr"], m["name_en"], m["what_tr"], m["what_en"],
+         Json({"kind": "manual"}), m["category"]))
 
 def _even_hand(f: Facts, rule: dict) -> int | None:
     """All seven areas at once at 1.0 or above, none more than 0.5 apart."""

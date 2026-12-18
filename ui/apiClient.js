@@ -255,9 +255,13 @@ export const news = {
 
 export const reports = {
   /* A problem in a case, on one step or on the case as a whole. */
-  send: (caseKey, stepKey, kind, body, locale) =>
+  send: (caseKey, stepKey, kind, body, locale, showName = false) =>
     call(`/cases/${encodeURIComponent(caseKey)}/report`, {
-      method: "POST", body: { step_key: stepKey ?? null, kind, body, ...(locale ? { locale } : {}) } }),
+      method: "POST", body: { step_key: stepKey ?? null, kind, body, show_name: Boolean(showName),
+                              ...(locale ? { locale } : {}) } }),
+  /* Show the writer's name on a report of theirs, or hide it again. */
+  name: (id, showName) =>
+    call(`/me/reports/${id}/name`, { method: "PUT", body: { show_name: Boolean(showName) } }),
 };
 
 export const files = {

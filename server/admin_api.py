@@ -1814,7 +1814,9 @@ def case_reports(state: str = "open", admin: Admin = Depends(current_admin),
                  conn: psycopg.Connection = Depends(db)) -> dict:
     """Reports grouped by case, the case with the most open reports first.
 
-    The person behind a report is not named; the role is enough to read it.
+    The person behind a report is named only if they chose so when sending it,
+    or later; otherwise the role is all that is shown. For a named report the
+    panel also learns whether the writer may be given the Contribution medal.
     """
     if state not in ("open", "closed", "all"):
         raise HTTPException(400, "state is open, closed or all")
@@ -1825,12 +1827,22 @@ def case_reports(state: str = "open", admin: Admin = Depends(current_admin),
             "       r.case_version, r.kind::text, r.body, r.role_snap::text AS role,"
             "       r.state::text, r.created_at, r.closed_at, r.close_note,"
             # The language the case was solved in, while the attempt is kept.
-            "       a.locale::text AS locale"
+            "       a.locale::text AS locale, r.show_name,"
+            # The writer, only when they chose to be named.
+            "       CASE WHEN r.show_name THEN pp.full_name END AS reporter_name,"
+            "       CASE WHEN r.show_name THEN pp.username::text END AS reporter_username,"
+            "       CASE WHEN r.show_name THEN EXISTS ("
+            "         SELECT 1 FROM app.person_award pa JOIN app.award aw ON aw.id = pa.award_id"
+            "         WHERE aw.code = %(medal)s AND pa.person_id = r.person_id) END AS medal_held,"
+            "       CASE WHEN r.show_name THEN NOT p.staff AND p.status <> 'closed' END"
+            "         AS medal_possible"
             " FROM app.case_report r JOIN app.case_registry cr ON cr.id = r.case_id"
+            " JOIN app.person p ON p.id = r.person_id"
+            " LEFT JOIN identity.person_profile pp ON pp.person_id = r.person_id AND r.show_name"
             " LEFT JOIN app.attempt a ON a.id = r.attempt_id"
             " WHERE %(state)s = 'all' OR (%(state)s = 'open') = (r.state = 'open')"
             " ORDER BY r.created_at DESC",
-            {"state": state})
+            {"state": state, "medal": REPORT_MEDAL})
         rows = cur.fetchall()
     titles = _titles(conn, [r["case_key"] for r in rows], admin.locale)
     cases: dict[str, dict] = {}
@@ -1841,6 +1853,10 @@ def case_reports(state: str = "open", admin: Admin = Depends(current_admin),
         group["open"] += r["state"] == "open"
         r["created_at"] = r["created_at"].isoformat()
         r["closed_at"] = r["closed_at"].isoformat() if r["closed_at"] else None
+        name, username = r.pop("reporter_name"), r.pop("reporter_username")
+        r["reporter"] = {"name": name, "username": username} if r["show_name"] else None
+        held, possible = r.pop("medal_held"), r.pop("medal_possible")
+        r["medal"] = {"held": held, "possible": possible} if r["show_name"] else None
         group["reports"].append({k: v for k, v in r.items()
                                  if k not in ("case_key", "title", "locales")})
     for group in cases.values():
@@ -1849,7 +1865,22 @@ def case_reports(state: str = "open", admin: Admin = Depends(current_admin),
             r["step_index"] = steps.index(r["step_key"]) + 1 if r["step_key"] in steps else None
     ordered = sorted(cases.values(), key=lambda g: (-g["open"], g["title"] or ""))
     total = conn.execute("SELECT count(*) FROM app.case_report WHERE state = 'open'").fetchone()[0]
-    return {"cases": ordered, "open_total": total}
+    medal = _report_medal(conn)
+    return {"cases": ordered, "open_total": total,
+            "medal": {"active": bool(medal and medal[1]),
+                      "name": (medal[3] if admin.locale == "en" and medal[3] else medal[2])
+                      if medal else None}}
+
+
+# The medal that thanks a person for a report that led to a correction.
+REPORT_MEDAL = awards.REPORT_MEDAL["code"]
+
+
+def _report_medal(conn: psycopg.Connection):
+    """The Contribution medal as (id, active, name_tr, name_en), if it is given by hand."""
+    return conn.execute(
+        "SELECT id, active, name_tr, name_en FROM app.award"
+        " WHERE code = %s AND rule->>'kind' = 'manual'", (REPORT_MEDAL,)).fetchone()
 
 
 def _step_order(conn: psycopg.Connection, case_key: str) -> list[str]:
@@ -1863,6 +1894,8 @@ class ReportClose(BaseModel):
     action: str = Field(pattern="^(fixed|dismissed|reopen)$")
     # Shown to the person who wrote the report.
     note: str | None = Field(default=None, max_length=500)
+    # Give the writer the Contribution medal; only with a fix, one report at a time.
+    medal: bool = False
 
 
 def _close_reports(conn: psycopg.Connection, admin: Admin, where: str, args: tuple,
@@ -1893,14 +1926,55 @@ def _close_reports(conn: psycopg.Connection, admin: Admin, where: str, args: tup
 @router.post("/reports/{report_id}")
 def close_report(report_id: int, body: ReportClose, admin: Admin = Depends(current_admin),
                  conn: psycopg.Connection = Depends(db)) -> dict:
+    """Close a report, or open it again; a fix may thank its writer with the medal.
+
+    The medal goes only to a writer who chose to be named on the report, since
+    its list of holders names them; it is given once to a person, and never to
+    an administrator, editor or case author.
+    """
     require_write(admin)
+    medal = None
+    if body.medal:
+        if body.action != "fixed":
+            raise HTTPException(400, say(admin.locale,
+                                         "Madalya yalnızca düzeltilen bir bildirim için verilir.",
+                                         "The medal is given only for a report that was fixed."))
+        medal = _report_medal(conn)
+        if medal is None or not medal[1]:
+            raise HTTPException(409, say(admin.locale, "Katkı madalyası kapalı.",
+                                         "The Contribution medal is switched off."))
+        writer = conn.execute(
+            "SELECT r.person_id, r.show_name, p.staff FROM app.case_report r"
+            " JOIN app.person p ON p.id = r.person_id"
+            " WHERE r.id = %s AND p.status <> 'closed'", (report_id,)).fetchone()
+        if writer is None or not writer[1]:
+            raise HTTPException(409, say(admin.locale,
+                                         "Madalya yalnızca adını paylaşan bir bildirene verilebilir.",
+                                         "The medal can be given only to a writer who shared their"
+                                         " name."))
+        if writer[2]:
+            raise HTTPException(409, say(admin.locale,
+                                         "Yöneticiler, editörler ve vaka yazarları işaret ya da"
+                                         " madalya almaz.",
+                                         "Administrators, editors and case authors do not receive"
+                                         " marks or medals."))
     n = _close_reports(conn, admin, "id = %s", (report_id,), body)
     if n == 0:
         raise HTTPException(404, "no report in a state that allows this")
     log(conn, admin, "report_" + body.action, "app.case_report", str(report_id), None,
         {"note": body.note})
+    given = None
+    if medal is not None:
+        added = conn.execute(
+            "INSERT INTO app.person_award (person_id, award_id, granted_by)"
+            " VALUES (%s, %s, %s) ON CONFLICT DO NOTHING RETURNING earned_at",
+            (writer[0], medal[0], admin_user_id(conn, admin))).fetchone()
+        given = "given" if added else "held"
+        if added:
+            log(conn, admin, "award_grant", "app.person_award", f"{medal[0]}:{writer[0]}", None,
+                {"award": REPORT_MEDAL, "person_id": writer[0], "report": report_id})
     conn.commit()
-    return {"changed": n}
+    return {"changed": n, "medal": given}
 
 
 @router.post("/cases/{case_key}/reports/close")

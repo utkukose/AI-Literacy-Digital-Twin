@@ -319,7 +319,11 @@ const T = {
                    wording: "Metin anlaşılmıyor ya da yazım hatası var", technical: "Teknik bir sorun",
                    other: "Başka bir şey" },
     reportBody: "Ne gördüğünü kısaca yaz",
-    reportHint: "Örneğin hangi ifadenin neden yanlış olduğunu yaz. Adını ya da başkalarının bilgilerini yazma.",
+    reportHint: "Örneğin hangi ifadenin neden yanlış olduğunu yaz. Adını metne yazma, başkalarının bilgilerini de yazma.",
+    reportShowName: "Adım ve kullanıcı adım yönetime görünsün",
+    reportShowNameHint: "Yönetim gerekirse seninle konuşabilir ve bildirimin bir düzeltmeye yol açarsa sana Katkı madalyası verebilir. Kutuyu işaretlemezsen yalnızca rolün görünür.",
+    reportNamed: "Adın yönetime görünür.", reportUnnamed: "Adın yönetime görünmez.",
+    reportHideName: "Adımı gizle", reportShowNameBtn: "Adımı göster",
     reportSend: "Bildirimi gönder", reportCancel: "Vazgeç", backToCase: "Vakaya dön",
     reportSent: "Bildirimin alındı, teşekkürler. Yöneticiler inceleyip gerekirse vakayı düzeltecek.",
     reportExists: "Bu konuda henüz sonuçlanmamış bir bildirimin var.",
@@ -691,7 +695,11 @@ const T = {
                    wording: "The text is unclear or has a typo", technical: "A technical problem",
                    other: "Something else" },
     reportBody: "Describe what you saw",
-    reportHint: "For example, which statement is wrong and why. Do not include your name or anyone else's details.",
+    reportHint: "For example, which statement is wrong and why. Do not write your name in the text, nor anyone else's details.",
+    reportShowName: "Show my name and username to the administrators",
+    reportShowNameHint: "The administrators can then contact you if needed, and give you the Contribution medal if your report leads to a correction. Without it, only your role is shown.",
+    reportNamed: "Your name is shown to the administrators.", reportUnnamed: "Your name is not shown to the administrators.",
+    reportHideName: "Hide my name", reportShowNameBtn: "Show my name",
     reportSend: "Send the report", reportCancel: "Cancel", backToCase: "Back to the case",
     reportSent: "Your report has been received, thank you. The administrators will review it and correct the case if needed.",
     reportExists: "You already have an open report about this.",
@@ -1684,7 +1692,7 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
         </header>
         {role && <TestMode t={t} role={role} />}
         <div className="tw-first" data-panel="first">{toStart}{caseList}</div>
-        <MyReports t={t} lang={lang} list={myReports} />
+        <MyReports t={t} lang={lang} list={myReports} offline={offline} />
         {notes}
         {offline && <p style={S.offlineBox}>{t.offlineNote}</p>}
       </div>
@@ -1784,7 +1792,7 @@ function Home({ t, lang, setLang, twin, history, points, calib, offline, progres
       </div>
 
       {!narrow && withCases && caseList}
-      {withCases && <MyReports t={t} lang={lang} list={myReports} />}
+      {withCases && <MyReports t={t} lang={lang} list={myReports} offline={offline} />}
 
       {withCases && notes}
       {offline && <p style={S.offlineBox}>{t.offlineNote}</p>}
@@ -3083,6 +3091,7 @@ function ReportForm({ t, caseKey, steps, current, offline, onClose }) {
   const [where, setWhere] = useState(current ?? "case");
   const [kind, setKind] = useState(null);
   const [body, setBody] = useState("");
+  const [showName, setShowName] = useState(false);
   const [state, setState] = useState("idle");      // idle | sending | sent
   const [error, setError] = useState(null);
   const ready = kind && body.trim().length >= 5 && state === "idle";
@@ -3090,7 +3099,8 @@ function ReportForm({ t, caseKey, steps, current, offline, onClose }) {
     if (offline) { setError(t.reportOffline); return; }
     setState("sending"); setError(null);
     try {
-      await reports.send(caseKey, where === "case" ? null : where, kind, body.trim(), caseLang);
+      await reports.send(caseKey, where === "case" ? null : where, kind, body.trim(), caseLang,
+                         showName);
       setState("sent");
     } catch (e) {
       setState("idle");
@@ -3133,6 +3143,14 @@ function ReportForm({ t, caseKey, steps, current, offline, onClose }) {
       <textarea id="report-body" value={body} maxLength={1000} rows={4}
         onChange={(e) => setBody(e.target.value)} style={S.reportText}
         placeholder={t.reportHint} />
+      <label style={S.reportName}>
+        <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)}
+          data-field="report-show-name" style={S.reportNameBox} />
+        <span>
+          <span style={S.reportNameLabel}>{t.reportShowName}</span>
+          <span style={S.reportNameHint}>{t.reportShowNameHint}</span>
+        </span>
+      </label>
       {error && <div style={S.errorBox} role="alert">{error}</div>}
       <div style={S.reportActions}>
         <button onClick={send} disabled={!ready} data-action="send-report"
@@ -3145,9 +3163,22 @@ function ReportForm({ t, caseKey, steps, current, offline, onClose }) {
   );
 }
 
-/* The person's own reports, newest first, with what became of each. */
-function MyReports({ t, lang, list }) {
+/* The person's own reports, newest first, with what became of each and
+   whether their name shows on it, which they can change. */
+function MyReports({ t, lang, list, offline = false }) {
+  const [named, setNamed] = useState({});
+  const [busy, setBusy] = useState(null);
   if (!list?.length) return null;
+  const shows = (r) => named[r.id] ?? Boolean(r.show_name);
+  const flip = async (r) => {
+    if (offline) return;
+    setBusy(r.id);
+    try {
+      const done = await reports.name(r.id, !shows(r));
+      setNamed((m) => ({ ...m, [r.id]: done.show_name }));
+    } catch { /* the list stays as it was */ }
+    finally { setBusy(null); }
+  };
   return (
     <section style={S.card} data-panel="my-reports">
       <h2 style={S.cardTitle}>{t.myReports}</h2>
@@ -3169,6 +3200,15 @@ function MyReports({ t, lang, list }) {
                 <strong>{t.reportNote}:</strong> <span data-user-content>{r.close_note}</span>
               </p>
             )}
+            <div style={S.reportNameRow} data-report-name={shows(r) ? "shown" : "hidden"}>
+              <span>{shows(r) ? t.reportNamed : t.reportUnnamed}</span>
+              {!offline && (
+                <button onClick={() => flip(r)} disabled={busy === r.id} style={S.quiet}
+                  data-action="report-name">
+                  {shows(r) ? t.reportHideName : t.reportShowNameBtn}
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -7650,6 +7690,12 @@ const S = {
                  alignItems: "center", gap: 7 },
   reportChips: { display: "flex", flexWrap: "wrap", gap: 6 },
   reportKinds: { display: "grid", gap: 6 },
+  reportName: { display: "flex", gap: 10, alignItems: "flex-start", marginTop: 12, cursor: "pointer" },
+  reportNameBox: { width: 18, height: 18, marginTop: 2, flex: "none", accentColor: "var(--accent)" },
+  reportNameLabel: { display: "block", fontSize: 14, fontWeight: 600 },
+  reportNameHint: { display: "block", fontSize: 12.5, color: "var(--muted)", marginTop: 2, lineHeight: 1.45 },
+  reportNameRow: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center",
+                   fontSize: 12.5, color: "var(--muted)", marginTop: 6 },
   reportKind: { textAlign: "left", minHeight: 42, borderRadius: 9, border: `1px solid ${LINE}`,
                 borderColor: LINE, background: CARD, color: TEXT, fontFamily: DISPLAY, fontSize: 13.5,
                 padding: "8px 12px", cursor: "pointer" },
